@@ -167,11 +167,13 @@ ONGLETS.matieres = {
         }).join("")}
       </div>
       <p class="note-bas">Touche une matière pour changer son nom, sa couleur, son icône ou son prof.</p>
+      ${sectionVacances()}
       ${sectionSauvegarde()}`;
 
     elVue.onclick = e => {
-      const el = e.target.closest("[data-matiere], [data-exporter], [data-importer]");
+      const el = e.target.closest("[data-matiere], [data-exporter], [data-importer], [data-vacances], [data-ajouter-vacances], [data-voir-vacances]");
       if (!el) return;
+      if (clicVacances(el)) return;
       if ("exporter" in el.dataset) exporterDonnees();
       else if ("importer" in el.dataset) choisirFichierImport();
       else formulaireMatiere(D.matieres.find(m => m.id === el.dataset.matiere));

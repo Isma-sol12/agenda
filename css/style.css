@@ -638,3 +638,4 @@ dialog .boutons {
 }
 .vide.petit { padding: 16px; font-size: 14px; }
 .lien-section[data-aller] { margin: 8px 4px 0 auto; font-size: 14px; }
+.carte-maintenant.calme small { font-size: 14px; font-weight: 400; color: var(--texte-2); }

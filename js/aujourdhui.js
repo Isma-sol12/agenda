@@ -10,13 +10,20 @@ const JOURS_EVALUATIONS = 14;   // horizon des « prochaines évaluations »
 
 /* ---------- Utilitaires ---------- */
 
-/* Décalage (en jours) jusqu'au prochain jour d'école (lundi–vendredi), à partir de demain.
-   Vendredi → 3 (lundi), samedi → 2, dimanche → 1. Les vacances ne sont pas gérées. */
+/* Décalage (en jours) jusqu'au prochain jour d'école, à partir de demain.
+   Vendredi → 3 (lundi), samedi → 2… Les vacances sont sautées. */
 function decalageProchainJourEcole() {
-  for (let n = 1; n <= 7; n++) {
-    if (numeroJour(dateDepuisISO(aujourdhuiISO(n)))) return n;
+  for (let n = 1; n <= 90; n++) {
+    if (jourDeCours(aujourdhuiISO(n))) return n;
   }
   return 1;
+}
+
+/* Nom du prochain jour d'école : « Demain », « Lundi » ou, s'il est loin, « lun. 11 janv. » */
+function nomJourEcole(decalage) {
+  if (decalage === 1) return "Demain";
+  const iso = aujourdhuiISO(decalage);
+  return decalage <= 6 ? JOURS[numeroJour(dateDepuisISO(iso))] : dateCourte(iso);
 }
 
 /* Regroupe les périodes qui se suivent pour la même matière et la même salle
@@ -83,12 +90,17 @@ function carteMaintenant(blocs, estAujourdhui, nomJour) {
     }
   }
 
-  // Plus de cours aujourd'hui (ou week-end)
+  // Plus de cours aujourd'hui (vacances, week-end ou fin de journée)
+  const vacances = enVacances(aujourdhuiISO());
   const weekend = !numeroJour();
   const premier = blocs[0];
+  let titre;
+  if (vacances) titre = `${echapper(vacances.nom)} 🌴<br><small>jusqu'au ${dateCourte(vacances.fin)}</small>`;
+  else if (weekend) titre = "Bon week-end ! 😎";
+  else titre = "Les cours sont finis pour aujourd'hui 🎉";
   return `
     <div class="carte-maintenant calme">
-      <div class="titre">${weekend ? "Bon week-end ! 😎" : estAujourdhui ? "Pas de cours aujourd'hui" : "Les cours sont finis pour aujourd'hui 🎉"}</div>
+      <div class="titre">${titre}</div>
       ${premier ? `<div class="sous-titre">${nomJour} : premier cours à ${heureLisible(premier.debut)}
         (${echapper(matiere(premier.matiereId).nom)}, ${echapper(premier.salle || "—")})</div>` : ""}
     </div>`;
@@ -123,20 +135,20 @@ function vueAujourdhui() {
   const maintenant = minutesMaintenant();
 
   // Quel jour montrer ? Aujourd'hui tant qu'il reste des cours, sinon le prochain jour d'école
-  const coursAuj = aujourdhui ? regrouperCours(coursDuJour(aujourdhui)) : [];
+  const coursAuj = jourDeCours(aujourdhuiISO()) ? regrouperCours(coursDuJour(aujourdhui)) : [];
   const resteDesCours = coursAuj.some(b => minutes(b.fin) > maintenant);
   const decalage = decalageProchainJourEcole();
   const jourSuivant = numeroJour(dateDepuisISO(aujourdhuiISO(decalage)));
   const estAujourdhui = resteDesCours;
   const blocs = estAujourdhui ? coursAuj : regrouperCours(coursDuJour(jourSuivant));
-  const nomJourSuivant = decalage === 1 ? "Demain" : JOURS[jourSuivant];
+  const nomJourSuivant = nomJourEcole(decalage);
 
   // Devoirs : en retard + ceux pour le prochain jour d'école (et ceux d'aujourd'hui, si on est le matin)
   const dateDevoirs = aujourdhuiISO(decalage);
   const devoirs = D.devoirs.filter(d => !d.fait &&
     (d.dateRendu <= dateDevoirs))
     .sort((a, b) => a.dateRendu.localeCompare(b.dateRendu));
-  const nomDevoirs = decalage === 1 ? "demain" : JOURS[jourSuivant].toLowerCase();
+  const nomDevoirs = decalage <= 6 ? nomJourSuivant.toLowerCase() : `le ${nomJourSuivant}`;
 
   // Évaluations des 14 prochains jours
   const evaluations = D.evaluations
@@ -151,7 +163,7 @@ function vueAujourdhui() {
 
     ${carteMaintenant(blocs, estAujourdhui, nomJourSuivant)}
 
-    <p class="section-titre">${estAujourdhui ? "Mes cours aujourd'hui" : `Mes cours · ${nomJourSuivant.toLowerCase()}`}</p>
+    <p class="section-titre">${estAujourdhui ? "Mes cours aujourd'hui" : `Mes cours · ${decalage <= 6 ? nomJourSuivant.toLowerCase() : nomJourSuivant}`}</p>
     ${listeCours(blocs, estAujourdhui)}
 
     <p class="section-titre">Devoirs pour ${nomDevoirs}${devoirs.length ? ` · ${devoirs.length}` : ""}</p>

@@ -18,6 +18,7 @@ Application web (HTML/CSS/JavaScript) installable sur l'écran d'accueil, qui fo
 | `js/moyennes.js` | Onglet Moyennes |
 | `js/matieres.js` | Onglet Matières |
 | `js/sauvegarde.js` | Export / import JSON |
+| `js/vacances.js` | Vacances scolaires (jours sans cours) |
 | `js/demarrage.js` | Démarrage, mise à jour automatique, mode hors ligne |
 | `sw.js` | Service worker : met l'app en cache pour le mode hors ligne |
 | `manifest.webmanifest` + `icones/` | Installation sur l'écran d'accueil |

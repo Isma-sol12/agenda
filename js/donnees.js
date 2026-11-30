@@ -55,6 +55,19 @@ function horaireParDefaut(matieres) {
     });
 }
 
+/* Vacances scolaires genevoises 2026-2027 (premier et dernier jour sans cours, inclus).
+   ⚠️ À vérifier sur ge.ch – modifiables dans l'onglet Matières → Vacances. */
+const VACANCES_PAR_DEFAUT = [
+  ["Jeûne genevois",         "2026-09-10", "2026-09-10"],
+  ["Vacances d'automne",     "2026-10-19", "2026-10-23"],
+  ["Vacances de Noël",       "2026-12-24", "2027-01-08"],
+  ["Vacances de février",    "2027-02-15", "2027-02-19"],
+  ["Vacances de Pâques",     "2027-03-26", "2027-04-09"],
+  ["Pont de l'Ascension",    "2027-05-06", "2027-05-07"],
+  ["Lundi de Pentecôte",     "2027-05-17", "2027-05-17"],
+  ["Vacances d'été",         "2027-07-05", "2027-08-25"],
+];
+
 /* Crée un identifiant unique (pour retrouver un élément dans une liste) */
 function nouvelId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -75,6 +88,8 @@ function donneesInitiales() {
     // Chaque évaluation : { id, matiereId, type ("epreuve"|"recitation"|"oral"), date, chapitre,
     //                      coef (pondération), note (1–6, ou null tant qu'elle n'est pas connue) }
     evaluations: [],
+    // Chaque période de vacances : { id, nom, debut, fin } (dates incluses)
+    vacances: VACANCES_PAR_DEFAUT.map(([nom, debut, fin]) => ({ id: nouvelId(), nom, debut, fin })),
     // Les notes sont enregistrées dans les évaluations (champ « note »)
     reglages: {
       debutSemestre2: "2027-02-01",   // date à partir de laquelle on compte le 2e semestre

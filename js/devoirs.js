@@ -16,8 +16,10 @@ const etatDevoirs = {
    Sert à proposer automatiquement la date de rendu. */
 function prochainCours(matiereId) {
   const jours = new Set(D.horaire.cours.filter(c => c.matiereId === matiereId).map(c => c.jour));
-  for (let n = 1; n <= 14; n++) {
-    if (jours.has(numeroJour(dateDepuisISO(aujourdhuiISO(n))))) return aujourdhuiISO(n);
+  for (let n = 1; n <= 90; n++) {
+    const iso = aujourdhuiISO(n);
+    // On saute les week-ends et les vacances
+    if (jourDeCours(iso) && jours.has(numeroJour(dateDepuisISO(iso)))) return iso;
   }
   return null;   // matière sans cours dans l'horaire
 }
