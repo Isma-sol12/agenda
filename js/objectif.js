@@ -33,8 +33,8 @@ function noteNecessaire(matiereId, semestre, coef, objectif) {
   const seuil = objectif - 0.25;
   const x = (seuil * (sommeCoefs + coef) - sommePoints) / coef;
 
-  // Les notes sont au dixième : on arrondit vers le haut (4,21 → 4,3)
-  const note = Math.ceil(x * 10 - 1e-6) / 10;
+  // Les notes vont par demi-point : on arrondit vers le haut (4,1 → 4,5)
+  const note = Math.ceil(x * 2 - 1e-6) / 2;
   if (note <= 1) return { statut: "facile", note: 1 };
   if (note > 6) return { statut: "impossible", note };
   return { statut: "possible", note };

@@ -6,7 +6,7 @@
    sinon l'iPhone garde l'ancienne version en cache.
    ========================================================= */
 
-const VERSION = "agenda-v10";
+const VERSION = "agenda-v11";
 
 const FICHIERS = [
   "./",

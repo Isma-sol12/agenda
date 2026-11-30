@@ -30,6 +30,9 @@ function coefLisible(coef) {
   return "×" + String(coef).replace(".", ",");
 }
 
+/* Les notes possibles en Suisse : de 1 à 6, par demi-point */
+const NOTES_POSSIBLES = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
+
 /* Note avec virgule : 4.5 → « 4,5 » */
 function noteLisible(note) {
   return String(note).replace(".", ",");
@@ -152,14 +155,23 @@ function formulaireEvaluation(evaluation, preremplir = {}) {
         <label>Pondération <input type="number" name="coef" value="${ev.coef}" min="0.25" max="10" step="0.25"
           inputmode="decimal" required></label>
       </div>
-      <label>Note obtenue <input type="number" name="note" value="${ev.note ?? ""}" min="1" max="6" step="0.1"
-        inputmode="decimal" placeholder="à remplir après l'évaluation (1 à 6)"></label>`,
+      <fieldset>
+        <legend>Note obtenue</legend>
+        <!-- Boutons 1 · 1,5 · 2 … 6 (boutons radio déguisés) -->
+        <div class="choix-notes">
+          ${[null, ...NOTES_POSSIBLES,
+             // une ancienne note qui n'est pas un demi-point (ex. 4,8) reste affichée pour ne pas la perdre
+             ...(aNote(ev) && !NOTES_POSSIBLES.includes(Number(ev.note)) ? [Number(ev.note)] : [])]
+            .map(n => `
+            <label class="${n !== null && n < 4 ? "insuffisante" : ""}">
+              <input type="radio" name="note" value="${n ?? ""}" ${(aNote(ev) ? Number(ev.note) : null) === n ? "checked" : ""}>
+              <span>${n === null ? "—" : noteLisible(n)}</span>
+            </label>`).join("")}
+        </div>
+        <p class="aide">« — » = pas encore de note (à remplir après l'évaluation).</p>
+      </fieldset>`,
     valider(v) {
-      const note = v.note === "" ? null : Number(v.note.replace(",", "."));
-      if (note !== null && (isNaN(note) || note < 1 || note > 6)) {
-        alert("La note doit être entre 1 et 6.");
-        return false;
-      }
+      const note = !v.note ? null : Number(v.note);
       const valeurs = {
         type: v.type, matiereId: v.matiereId, chapitre: v.chapitre.trim(),
         date: v.date, coef: Number(v.coef), note,

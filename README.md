@@ -47,7 +47,7 @@ Ouvrir l'adresse dans **Edge** ou **Chrome** → icône **Installer** dans la ba
 ## Mettre à jour l'app
 
 1. Sur GitHub : **Add file** → **Upload files** → glisser les fichiers modifiés → **Commit changes**.
-2. Dans `sw.js`, augmenter le numéro : `agenda-v10` → `agenda-v11`.
+2. Dans `sw.js`, augmenter le numéro : `agenda-v11` → `agenda-v12`.
 3. Sur l'iPhone : ouvrir l'app avec Internet, la fermer complètement, la rouvrir.
 
 Les données (devoirs, notes…) ne sont pas touchées par une mise à jour.

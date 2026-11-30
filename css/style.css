@@ -674,3 +674,21 @@ dialog .boutons {
 .objectif-titre small { color: var(--texte-2); }
 .objectif-titre .lien { margin-left: auto; font-size: 13px; }
 .note-visee { font-size: 18px; color: var(--accent); }
+
+/* Choix de la note : grille de boutons 1 · 1,5 · … · 6 */
+.choix-notes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.choix-notes input { display: none; }
+.choix-notes span {
+  display: block;
+  padding: 9px 0;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--texte);
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  cursor: pointer;
+}
+.choix-notes input:checked + span { background: var(--succes); border-color: var(--succes); color: #fff; }
+.choix-notes .insuffisante input:checked + span { background: var(--danger); border-color: var(--danger); }
