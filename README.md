@@ -16,6 +16,7 @@ Application web (HTML/CSS/JavaScript) installable sur l'écran d'accueil, qui fo
 | `js/devoirs.js` | Onglet Devoirs |
 | `js/evaluations.js` | Évaluations (épreuves, récitations, oraux, pondération, notes) |
 | `js/moyennes.js` | Onglet Moyennes |
+| `js/objectif.js` | Note visée (note à obtenir pour atteindre un objectif) |
 | `js/matieres.js` | Onglet Matières |
 | `js/sauvegarde.js` | Export / import JSON |
 | `js/vacances.js` | Vacances scolaires (jours sans cours) |
@@ -46,7 +47,7 @@ Ouvrir l'adresse dans **Edge** ou **Chrome** → icône **Installer** dans la ba
 ## Mettre à jour l'app
 
 1. Sur GitHub : **Add file** → **Upload files** → glisser les fichiers modifiés → **Commit changes**.
-2. Dans `sw.js`, augmenter le numéro : `agenda-v8` → `agenda-v9`.
+2. Dans `sw.js`, augmenter le numéro : `agenda-v10` → `agenda-v11`.
 3. Sur l'iPhone : ouvrir l'app avec Internet, la fermer complètement, la rouvrir.
 
 Les données (devoirs, notes…) ne sont pas touchées par une mise à jour.

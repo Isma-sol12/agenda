@@ -94,6 +94,7 @@ function donneesInitiales() {
     reglages: {
       debutSemestre2: "2027-02-01",   // date à partir de laquelle on compte le 2e semestre
       derniereSauvegarde: null,       // date du dernier export (pour le rappel)
+      objectif: 4,                    // moyenne visée par défaut (chaque matière peut avoir la sienne)
     },
   };
 }

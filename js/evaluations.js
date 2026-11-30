@@ -76,6 +76,7 @@ function ligneEvaluation(ev) {
           <span class="type-eval type-${ev.type}">${nomType(ev.type)}</span>
           <span class="coef">${coefLisible(ev.coef)}</span>
           <span class="quand">${dateCourte(ev.date)}${passee ? "" : " · " + dateRelative(ev.date)}</span>
+          ${passee ? "" : etiquetteObjectif(ev)}
         </div>
       </div>
       ${droite}

@@ -6,7 +6,7 @@
    sinon l'iPhone garde l'ancienne version en cache.
    ========================================================= */
 
-const VERSION = "agenda-v9";
+const VERSION = "agenda-v10";
 
 const FICHIERS = [
   "./",
@@ -19,6 +19,7 @@ const FICHIERS = [
   "./js/devoirs.js",
   "./js/evaluations.js",
   "./js/moyennes.js",
+  "./js/objectif.js",
   "./js/aujourdhui.js",
   "./js/sauvegarde.js",
   "./js/vacances.js",

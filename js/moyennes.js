@@ -79,6 +79,7 @@ function ligneMatiereMoyenne({ m, evs, exacte, arrondie }) {
           <b class="${e.note < 4 ? "rouge" : ""}">${noteLisible(e.note)}</b>
         </button>`).join("")}
       ${exacte !== null ? `<p class="moyenne-exacte">Moyenne exacte : ${nombreLisible(exacte)}</p>` : ""}
+      ${blocObjectif(m)}
       <button class="lien-section" data-ajouter-note="${m.id}">+ Ajouter une note en ${echapper(m.nom)}</button>
     </div>`;
 
@@ -87,7 +88,7 @@ function ligneMatiereMoyenne({ m, evs, exacte, arrondie }) {
       ${pastille(m)}
       <div class="infos">
         <div class="titre">${echapper(m.nom)}</div>
-        <div class="sous-titre">${evs.length ? `${evs.length} note${evs.length > 1 ? "s" : ""}` : "Pas encore de note"}</div>
+        <div class="sous-titre">${evs.length ? `${evs.length} note${evs.length > 1 ? "s" : ""}${resumeObjectif(m, arrondie)}` : "Pas encore de note"}</div>
       </div>
       <span class="moyenne ${sous4 ? "rouge" : ""}">${arrondie === null ? "–" : noteLisible(arrondie)}</span>
       <span class="chevron ${ouverte ? "ouvert" : ""}">›</span>
@@ -169,7 +170,7 @@ ONGLETS.moyennes = {
     elVue.innerHTML = vueMoyennes();
 
     elVue.onclick = e => {
-      const el = e.target.closest("[data-periode], [data-matiere-moy], [data-evaluation], [data-ajouter-note], [data-reglage-semestre]");
+      const el = e.target.closest("[data-periode], [data-matiere-moy], [data-evaluation], [data-ajouter-note], [data-reglage-semestre], [data-objectif]");
       if (!el) return;
       const d = el.dataset;
       if (d.periode) {
@@ -180,6 +181,8 @@ ONGLETS.moyennes = {
         return formulaireEvaluation(D.evaluations.find(x => x.id === d.evaluation));
       } else if (d.ajouterNote) {
         return formulaireEvaluation(null, { matiereId: d.ajouterNote, date: aujourdhuiISO() });
+      } else if (d.objectif) {
+        return formulaireObjectif(D.matieres.find(m => m.id === d.objectif));
       } else if ("reglageSemestre" in d) {
         return formulaireSemestre();
       }

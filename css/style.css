@@ -639,3 +639,38 @@ dialog .boutons {
 .vide.petit { padding: 16px; font-size: 14px; }
 .lien-section[data-aller] { margin: 8px 4px 0 auto; font-size: 14px; }
 .carte-maintenant.calme small { font-size: 14px; font-weight: 400; color: var(--texte-2); }
+
+/* =========================================================
+   Note visée (objectif)
+   ========================================================= */
+.objectif-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 12%, var(--carte));
+  color: var(--accent);
+}
+.objectif-tag.facile { background: color-mix(in srgb, var(--succes) 14%, var(--carte)); color: #248a3d; }
+.objectif-tag.impossible { background: color-mix(in srgb, var(--danger) 12%, var(--carte)); color: var(--danger); }
+
+.bloc-objectif {
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--carte);
+  font-size: 14px;
+  border-left: 4px solid var(--accent);
+}
+.bloc-objectif.facile { border-left-color: var(--succes); }
+.bloc-objectif.impossible { border-left-color: var(--danger); }
+.objectif-titre {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+.objectif-titre small { color: var(--texte-2); }
+.objectif-titre .lien { margin-left: auto; font-size: 13px; }
+.note-visee { font-size: 18px; color: var(--accent); }
