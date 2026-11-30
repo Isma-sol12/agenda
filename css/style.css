@@ -1,0 +1,640 @@
+/* =========================================================
+   Agenda scolaire – feuille de style
+   Style épuré inspiré d'iOS, avec mode clair et sombre.
+   ========================================================= */
+
+/* ---------- Couleurs (mode clair) ---------- */
+:root {
+  --fond: #f5f5f7;
+  --carte: #ffffff;
+  --texte: #1c1c1e;
+  --texte-2: #6e6e73;
+  --bordure: #e5e5ea;
+  --accent: #0a84ff;
+  --danger: #ff3b30;
+  --succes: #34c759;
+  --rayon: 14px;
+  --hauteur-onglets: 64px;
+  color-scheme: light dark;
+}
+
+/* ---------- Couleurs (mode sombre, automatique) ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fond: #000000;
+    --carte: #1c1c1e;
+    --texte: #f5f5f7;
+    --texte-2: #98989f;
+    --bordure: #2c2c2e;
+    --danger: #ff453a;
+    --succes: #30d158;
+  }
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  background: var(--fond);
+  color: var(--texte);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: none; }
+
+/* ---------- En-tête ---------- */
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  /* safe-area : espace pour l'encoche / la barre d'état de l'iPhone */
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  background: color-mix(in srgb, var(--fond) 85%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.entete h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.5px; }
+
+.bouton-rond {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 24px;
+  line-height: 36px;
+  text-align: center;
+}
+
+/* ---------- Contenu ---------- */
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 8px 16px calc(var(--hauteur-onglets) + env(safe-area-inset-bottom) + 24px);
+}
+
+.section-titre {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--texte-2);
+  margin: 20px 4px 8px;
+}
+
+/* Liste en forme de carte (comme les Réglages d'iOS) */
+.liste {
+  background: var(--carte);
+  border-radius: var(--rayon);
+  overflow: hidden;
+}
+.ligne {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--bordure);
+  width: 100%;
+  text-align: left;
+}
+.ligne:last-child { border-bottom: none; }
+.ligne .infos { flex: 1; min-width: 0; }
+.ligne .titre { font-weight: 600; }
+.ligne .sous-titre { font-size: 14px; color: var(--texte-2); }
+.ligne .droite { color: var(--texte-2); font-size: 14px; text-align: right; }
+
+/* Rond coloré avec l'icône de la matière */
+.pastille {
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+}
+
+/* Message quand une liste est vide */
+.vide {
+  text-align: center;
+  color: var(--texte-2);
+  padding: 32px 16px;
+}
+
+/* ---------- Barre d'onglets ---------- */
+.onglets {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-around;
+  padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
+  background: color-mix(in srgb, var(--carte) 85%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--bordure);
+}
+.onglets button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: var(--texte-2);
+  padding: 4px 0;
+}
+/* Icônes grises pour les onglets inactifs (seulement l'icône, pas la pastille rouge) */
+.onglets .ico { font-size: 22px; filter: grayscale(1); opacity: 0.6; }
+.onglets button.actif .ico { filter: none; opacity: 1; }
+.onglets button.actif {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ---------- Fenêtre modale ---------- */
+dialog {
+  margin: auto;
+  width: min(92vw, 480px);
+  border: none;
+  border-radius: 18px;
+  padding: 20px;
+  background: var(--carte);
+  color: var(--texte);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+
+/* =========================================================
+   Commandes réutilisables
+   ========================================================= */
+
+/* Choix « Jour / Semaine » (contrôle segmenté) */
+.segments {
+  display: flex;
+  background: var(--bordure);
+  border-radius: 10px;
+  padding: 2px;
+  margin-bottom: 12px;
+}
+.segments button {
+  flex: 1;
+  padding: 6px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.segments button.actif {
+  background: var(--carte);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Petit badge (ex. « En cours ») */
+.badge {
+  background: var(--accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* =========================================================
+   Onglet Horaire
+   ========================================================= */
+
+/* Sélecteur Lu Ma Me Je Ve */
+.puces-jours { display: flex; gap: 8px; }
+.puces-jours button {
+  flex: 1;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--carte);
+  font-weight: 600;
+}
+.puces-jours button.aujourdhui { color: var(--accent); }
+.puces-jours button.actif { background: var(--accent); color: #fff; }
+
+/* Ligne d'un cours avec un trait de la couleur de la matière */
+.ligne.cours { box-shadow: inset 4px 0 0 var(--couleur); }
+.ligne.en-cours { background: color-mix(in srgb, var(--accent) 8%, var(--carte)); }
+.heures {
+  width: 44px;
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.heures span { color: var(--texte-2); font-size: 13px; }
+.ligne.trou {
+  justify-content: center;
+  font-size: 13px;
+  color: var(--texte-2);
+  background: var(--fond);
+  padding: 6px;
+}
+
+/* Grille de la semaine */
+.semaine {
+  display: grid;
+  grid-template-columns: 38px repeat(5, 1fr);
+  gap: 3px;
+  background: var(--carte);
+  border-radius: var(--rayon);
+  padding: 8px 6px 10px 2px;
+}
+.sem-tete {
+  height: 26px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+}
+.sem-col.aujourdhui .sem-tete { color: var(--accent); }
+.sem-corps { position: relative; }
+.sem-heures span {
+  position: absolute;
+  right: 4px;
+  font-size: 10px;
+  color: var(--texte-2);
+  transform: translateY(-1px);
+}
+.bloc {
+  position: absolute;
+  left: 0; right: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  padding: 3px 4px;
+  text-align: left;
+  background: color-mix(in srgb, var(--couleur) 22%, var(--carte));
+  border-left: 3px solid var(--couleur);
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.bloc b {
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bloc small { font-size: 10px; color: var(--texte-2); }
+
+/* =========================================================
+   Formulaires (dans la fenêtre modale)
+   ========================================================= */
+.formulaire { display: flex; flex-direction: column; gap: 12px; }
+.formulaire h2 { font-size: 20px; }
+.formulaire label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--texte-2);
+  flex: 1;
+  min-width: 0;
+}
+.formulaire input,
+.formulaire select,
+.formulaire textarea {
+  font-size: 16px;        /* 16px minimum : évite le zoom automatique sur iPhone */
+  font-weight: 400;
+  color: var(--texte);
+  padding: 10px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  background: var(--fond);
+  width: 100%;
+  min-height: 44px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.formulaire .deux { display: flex; gap: 10px; }
+.boutons { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+.boutons .espace { flex: 1; }
+.btn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-weight: 600;
+  color: var(--accent);
+}
+.btn.principal { background: var(--accent); color: #fff; }
+.btn.danger { color: var(--danger); padding-left: 0; }
+
+/* =========================================================
+   Onglet Matières
+   ========================================================= */
+.chevron { color: var(--texte-2); font-size: 22px; line-height: 1; opacity: 0.5; }
+.a-completer { color: var(--accent); }
+.note-bas { font-size: 13px; color: var(--texte-2); text-align: center; margin: 12px 8px; }
+
+/* Formulaire : aperçu, couleurs et icônes */
+.apercu-matiere { display: flex; justify-content: center; }
+.pastille.grande { width: 64px; height: 64px; font-size: 32px; }
+
+.formulaire fieldset { border: none; display: flex; flex-direction: column; gap: 8px; }
+.formulaire legend { font-size: 13px; font-weight: 600; color: var(--texte-2); margin-bottom: 6px; }
+
+.choix-couleurs { display: grid; grid-template-columns: repeat(auto-fill, minmax(32px, 1fr)); gap: 8px; }
+.pastille-couleur, .choix-couleurs input[type=color] {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  padding: 0;
+  min-height: 0;
+  border: none;
+}
+.pastille-couleur.choisi { box-shadow: 0 0 0 2px var(--carte), 0 0 0 4px var(--texte); }
+/* Le sélecteur libre : un rond arc-en-ciel */
+.choix-couleurs input[type=color] {
+  background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red);
+  cursor: pointer;
+}
+.choix-couleurs input[type=color]::-webkit-color-swatch-wrapper { padding: 0; opacity: 0; }
+
+.choix-icones { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+.choix-icones button { font-size: 22px; height: 40px; border-radius: 10px; }
+.choix-icones button.choisi { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.icone-libre input { width: 100px !important; text-align: center; font-size: 20px !important; }
+
+/* La fenêtre peut défiler si le formulaire est long (petit écran) */
+dialog { max-height: 88vh; overflow-y: auto; }
+/* Boutons toujours visibles en bas de la fenêtre, même en défilant */
+dialog .boutons {
+  position: sticky;
+  bottom: -20px;          /* compense le padding du dialog */
+  background: var(--carte);
+  padding: 10px 0 14px;
+  margin-bottom: -14px;
+}
+
+/* =========================================================
+   Onglet Devoirs
+   ========================================================= */
+.section-titre.rouge { color: var(--danger); }
+
+.ligne.devoir { align-items: flex-start; cursor: pointer; }
+.ligne.devoir .titre { font-weight: 500; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Rond à cocher, bordé de la couleur de la matière */
+.case {
+  flex-shrink: 0;
+  width: 26px; height: 26px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 2px solid var(--couleur);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+.ligne.fait .case { background: var(--couleur); }
+.ligne.fait .titre { text-decoration: line-through; color: var(--texte-2); }
+
+.date-rendu { font-weight: 500; color: var(--texte); white-space: nowrap; }
+.relatif { font-size: 12px; }
+/* Devoirs en retard en rouge */
+.ligne.retard .date-rendu,
+.ligne.retard .relatif { color: var(--danger); }
+.ligne.retard { background: color-mix(in srgb, var(--danger) 6%, var(--carte)); }
+
+.lien-section {
+  display: block;
+  margin: 20px auto 8px;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+/* Boutons rapides pour la date */
+.raccourcis { display: flex; gap: 8px; flex-wrap: wrap; margin-top: -4px; }
+.raccourcis button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--fond);
+  border: 1px solid var(--bordure);
+  font-size: 14px;
+  font-weight: 600;
+}
+.raccourcis small { font-size: 12px; font-weight: 400; color: var(--texte-2); }
+.raccourcis button.choisi { border-color: var(--accent); color: var(--accent); }
+
+/* Pastille rouge sur l'icône de l'onglet */
+.onglets button { position: relative; }
+.badge-onglet {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 6px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+/* =========================================================
+   Évaluations
+   ========================================================= */
+.ligne.evaluation { align-items: center; }
+
+/* Pavé du compte à rebours */
+.rebours {
+  flex-shrink: 0;
+  width: 52px; height: 52px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--fond);
+  line-height: 1.1;
+}
+.rebours b { font-size: 20px; }
+.rebours span { font-size: 11px; color: var(--texte-2); }
+.rebours.bientot { background: color-mix(in srgb, #ff9500 16%, var(--carte)); color: #c76a00; }
+.rebours.urgent  { background: color-mix(in srgb, var(--danger) 14%, var(--carte)); color: var(--danger); }
+.rebours.bientot span, .rebours.urgent span { color: inherit; }
+
+/* Petites étiquettes : type, pondération, date */
+.etiquettes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: 12px; }
+.type-eval, .coef {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+/* Épreuve : bien visible ; récitation : plus discrète ; oral : violet */
+.type-epreuve    { background: var(--danger); color: #fff; }
+.type-recitation { background: color-mix(in srgb, #ff9500 20%, var(--carte)); color: #c76a00; }
+.type-oral       { background: color-mix(in srgb, #af52de 18%, var(--carte)); color: #8e3fb8; }
+.coef { background: var(--fond); color: var(--texte-2); }
+.quand { color: var(--texte-2); }
+
+/* Note obtenue */
+.note {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--succes);
+  font-variant-numeric: tabular-nums;
+}
+.note.insuffisante { color: var(--danger); }
+.lien-note { color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
+
+/* Type dans le formulaire (boutons radio déguisés en segments) */
+.choix-type label {
+  flex: 1;
+  padding: 7px 4px;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--texte);
+  cursor: pointer;
+}
+.choix-type label.actif { background: var(--carte); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.choix-type input { display: none; }
+.rebours.mot b { font-size: 15px; }
+
+/* =========================================================
+   Onglet Moyennes
+   ========================================================= */
+.carte-generale {
+  background: var(--carte);
+  border-radius: var(--rayon);
+  padding: 18px;
+  text-align: center;
+}
+.carte-generale .libelle { font-size: 14px; font-weight: 600; color: var(--texte-2); }
+.carte-generale .grande-note {
+  font-size: 56px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--succes);
+  font-variant-numeric: tabular-nums;
+}
+.carte-generale.insuffisante .grande-note { color: var(--danger); }
+.carte-generale .detail { font-size: 14px; color: var(--texte-2); }
+.carte-generale .alerte {
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--carte));
+}
+
+/* Ligne d'une matière : moyenne arrondie à droite */
+.moyenne {
+  font-size: 22px;
+  font-weight: 700;
+  min-width: 36px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rouge { color: var(--danger) !important; }
+.ligne.sous4 { background: color-mix(in srgb, var(--danger) 7%, var(--carte)); }
+.ligne.sous4 .titre { color: var(--danger); }
+.chevron { transition: transform 0.2s; }
+.chevron.ouvert { transform: rotate(90deg); }
+
+/* Détail des notes d'une matière */
+.detail-notes {
+  background: var(--fond);
+  padding: 6px 14px 4px 66px;
+  border-bottom: 1px solid var(--bordure);
+}
+.note-ligne {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 0;
+  font-size: 13px;
+  text-align: left;
+  border-bottom: 1px solid var(--bordure);
+}
+.note-ligne .chapitre {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--texte-2);
+}
+.note-ligne .type-eval, .note-ligne .coef { font-size: 11px; padding: 1px 5px; }
+.note-ligne b { font-size: 16px; min-width: 28px; text-align: right; }
+.moyenne-exacte { font-size: 13px; color: var(--texte-2); margin-top: 8px; }
+.detail-notes .lien-section { margin: 8px 0; font-size: 14px; }
+
+.lien { color: var(--accent); font-size: inherit; text-decoration: underline; }
+.aide { font-size: 14px; color: var(--texte-2); }
+
+/* =========================================================
+   Écran Aujourd'hui
+   ========================================================= */
+.date-du-jour {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texte-2);
+  margin: -4px 4px 12px;
+}
+.date-du-jour::first-letter { text-transform: uppercase; }
+
+/* Grande carte « En cours / Prochain cours » */
+.carte-maintenant {
+  background: color-mix(in srgb, var(--couleur, var(--accent)) 14%, var(--carte));
+  border-radius: var(--rayon);
+  padding: 14px 16px;
+}
+.carte-maintenant .etiquette {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: color-mix(in srgb, var(--couleur) 70%, var(--texte));
+  margin-bottom: 8px;
+}
+.ligne-carte { display: flex; align-items: center; gap: 12px; }
+.ligne-carte .infos { flex: 1; min-width: 0; }
+.ligne-carte .pastille { background: var(--carte) !important; }
+.carte-maintenant .titre { font-size: 20px; font-weight: 700; }
+.carte-maintenant .sous-titre { font-size: 14px; color: var(--texte-2); }
+.reste { text-align: right; display: flex; flex-direction: column; }
+.reste b { font-size: 18px; }
+.reste span { font-size: 12px; color: var(--texte-2); }
+.progression {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--couleur) 20%, var(--carte));
+  overflow: hidden;
+}
+.progression div { height: 100%; background: var(--couleur); border-radius: 3px; }
+.carte-maintenant.calme { background: var(--carte); text-align: center; }
+.carte-maintenant.calme .titre { font-size: 17px; }
+
+/* Liste compacte des cours du jour */
+.ligne.compact { padding: 9px 14px; }
+.ligne.compact .titre { font-weight: 600; }
+.ligne.fini { opacity: 0.45; }
+.salle {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--fond);
+  font-variant-numeric: tabular-nums;
+}
+.vide.petit { padding: 16px; font-size: 14px; }
+.lien-section[data-aller] { margin: 8px 4px 0 auto; font-size: 14px; }

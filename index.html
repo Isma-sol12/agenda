@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <!-- viewport-fit=cover : l'app occupe tout l'écran de l'iPhone (encoche comprise) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Agenda</title>
+
+  <!-- Réglages PWA / iPhone -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Agenda">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <link rel="icon" href="icones/icone-192.png">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- En-tête : titre de l'onglet actif + bouton d'action (ex. « + ») -->
+  <header class="entete">
+    <h1 id="titre">Aujourd'hui</h1>
+    <div id="actions-entete"></div>
+  </header>
+
+  <!-- Contenu de l'onglet actif (rempli par JavaScript) -->
+  <main id="vue"></main>
+
+  <!-- Barre d'onglets en bas de l'écran -->
+  <nav class="onglets" id="onglets">
+    <button data-onglet="aujourdhui"><span class="ico">☀️</span><span>Aujourd'hui</span></button>
+    <button data-onglet="horaire"><span class="ico">🗓️</span><span>Horaire</span></button>
+    <button data-onglet="devoirs"><span class="ico">📝</span><span>Devoirs</span></button>
+    <button data-onglet="moyennes"><span class="ico">📊</span><span>Moyennes</span></button>
+    <button data-onglet="matieres"><span class="ico">📚</span><span>Matières</span></button>
+  </nav>
+
+  <!-- Fenêtre modale réutilisable (formulaires d'ajout / modification) -->
+  <dialog id="modale"></dialog>
+
+  <!-- Ordre important : les données d'abord, puis l'app -->
+  <script src="js/donnees.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/horaire.js"></script>
+  <script src="js/matieres.js"></script>
+  <script src="js/devoirs.js"></script>
+  <script src="js/evaluations.js"></script>
+  <script src="js/moyennes.js"></script>
+  <script src="js/aujourdhui.js"></script>
+  <script src="js/sauvegarde.js"></script>
+  <script src="js/demarrage.js"></script>
+</body>
+</html>
