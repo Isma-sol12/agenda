@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agendo · Aujourd'hui V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   KIT COMMUN des maquettes d'onglets (direction Néon)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --orange: #FB923C; --rouge: #F87171; --jaune: #FACC15; --violet: #A78BFA;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --orange: #EA580C; --rouge: #DC2626; --jaune: #A16207; --violet: #6D4AFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 26px 14px 60px; transition: background .4s; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.page-tete { max-width: 1240px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header.page-tete h1 { font-size: 26px; font-weight: 800; }
+header.page-tete a { color: var(--violet); font-weight: 700; text-decoration: none; font-size: 14px; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; overflow: clip; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 280px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 60; }
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 50px 14px 104px; }
+.contenu::-webkit-scrollbar { display: none; }
+.contenu.sans-onglets { padding-bottom: 20px; }
+
+/* En-tête d'onglet */
+.tete { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.tete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; flex: 1; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); flex-shrink: 0; }
+.titre-barre { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+/* Éléments communs */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 7px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section h2.rouge { color: var(--rouge); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--violet); cursor: pointer; }
+.segments { display: flex; padding: 3px; border-radius: 13px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.segments span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--texte-2); cursor: pointer; }
+.segments span.actif { background: var(--degrade); color: #fff; }
+.puces { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.puces span { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; }
+.puces span.actif { border-color: var(--violet); color: var(--violet); background: rgba(124,92,255,.14); }
+.ligne { display: flex; align-items: center; gap: 11px; padding: 11px 13px; }
+.ligne + .ligne { border-top: 1px solid var(--bord); }
+.ligne .txt { flex: 1; min-width: 0; }
+.ligne .txt b { display: block; font-size: 15px; font-weight: 600; }
+.ligne .txt small { font-size: 12px; color: var(--texte-2); }
+.ligne .fl { color: var(--texte-2); font-size: 18px; }
+.pastille-m { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.epreuve { background: #F87171; color: #fff; } .tag.recitation { background: rgba(251,146,60,.2); color: var(--orange); } .tag.oral { background: rgba(167,139,250,.2); color: var(--violet); }
+.tag.coef { background: var(--carte); border: 1px solid var(--bord); } .tag.obj { background: rgba(124,92,255,.2); color: var(--violet); }
+.tag.important { background: var(--degrade); color: #fff; } .tag.retard { background: color-mix(in srgb, var(--rouge) 18%, transparent); color: var(--rouge); }
+.tag.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); } .tag.absent { background: rgba(250,204,21,.16); color: var(--jaune); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.fab { position: absolute; z-index: 25; right: 16px; bottom: 102px; width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--degrade); box-shadow: 0 12px 30px rgba(255,92,168,.45); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.inter.on { background: var(--degrade); } .inter.on::after { left: 21px; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 4px 26px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 82%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets span.o { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--texte-2); width: 66px; }
+.onglets svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 15px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas */
+.voile { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.feuille { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; padding: 10px 16px 22px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); max-height: 88%; overflow-y: auto; scrollbar-width: none; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.champ { width: 100%; border: 1px solid var(--bord); background: var(--fond); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.lib { display: block; font-size: 12px; font-weight: 700; color: var(--texte-2); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* =========================================================
+   AUJOURD'HUI · V2 — tableau de bord
+   Principes : une seule carte « héros » en dégradé, le reste en
+   cartes sobres ; plus d'espace ; chaque section répond à UNE question.
+   ========================================================= */
+body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 12px; }
+.telephone { width: 390px; height: 844px; border-radius: 54px; padding: 11px; background: #0c0c0e; box-shadow: 0 30px 80px rgba(0,0,0,.35); flex-shrink: 0; }
+.telephone .ecran { border-radius: 44px; }
+.telephone .ilot { top: 11px; width: 110px; height: 32px; }
+@media (max-width: 500px) {
+  body { padding: 0; justify-content: flex-start; }
+  .telephone { width: 100%; height: 100dvh; padding: 0; border-radius: 0; box-shadow: none; }
+  .telephone .ecran { border-radius: 0; } .telephone .ilot { display: none; }
+}
+.contenu { padding: 56px 18px 112px; }
+.bloc { margin-top: 22px; }
+.titre-section { display: flex; align-items: center; justify-content: space-between; margin: 0 2px 10px; }
+.titre-section h2 { font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
+.titre-section h2 small { font-size: 13px; font-weight: 600; color: var(--texte-2); margin-left: 6px; }
+.titre-section a { font-size: 13px; font-weight: 600; color: var(--texte-2); text-decoration: none; }
+.sobre { background: var(--carte); border: 1px solid var(--bord); border-radius: 22px; }
+
+/* ---------- A · En-tête ---------- */
+.entete { display: flex; align-items: flex-start; gap: 12px; }
+.entete .date { font-size: 13px; font-weight: 600; color: var(--texte-2); }
+.entete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; margin-top: 2px; }
+.anneau-avatar { position: relative; width: 48px; height: 48px; margin-left: auto; flex-shrink: 0; }
+.anneau-avatar svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.anneau-avatar .av { position: absolute; inset: 6px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); font-size: 15px; }
+.resume { margin-top: 8px; font-size: 15px; color: var(--texte-2); line-height: 1.45; }
+.resume b { color: var(--texte); font-weight: 600; }
+.progression-jour { margin-top: 14px; }
+.progression-jour .segments-j { display: flex; gap: 4px; height: 6px; }
+.progression-jour .segments-j i { flex: 1; border-radius: 3px; background: var(--bord); overflow: hidden; position: relative; }
+.progression-jour .segments-j i b { position: absolute; inset: 0; width: var(--p); background: var(--c); border-radius: 3px; }
+.progression-jour .segments-j i.annule { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--rouge) 40%, transparent) 0 3px, transparent 3px 6px); }
+.progression-jour .legende { display: flex; justify-content: space-between; margin-top: 7px; font-size: 12px; color: var(--texte-2); font-weight: 600; }
+
+/* ---------- B · Héros : cours en cours / prochain ---------- */
+.heros { position: relative; margin-top: 20px; padding: 18px; border-radius: 26px; overflow: hidden;
+  background: linear-gradient(var(--carte-pleine), var(--carte-pleine)) padding-box, linear-gradient(135deg, var(--c), #7C5CFF 55%, #FF5CA8) border-box; border: 1.5px solid transparent;
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--c) 22%, transparent); }
+.heros::before { content: ""; position: absolute; width: 220px; height: 220px; border-radius: 50%; right: -70px; top: -90px; background: var(--c); opacity: .18; filter: blur(40px); }
+.heros .statut { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+:root[data-theme="clair"] .heros .statut { color: color-mix(in srgb, var(--c) 70%, #000); }
+.point-vivant { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 70%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.heros .corps { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.heros .ico { width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; font-size: 30px; background: color-mix(in srgb, var(--c) 18%, transparent); flex-shrink: 0; }
+.heros .nom { font-size: 23px; font-weight: 800; letter-spacing: -.3px; line-height: 1.1; }
+.heros .heures { font-size: 14px; color: var(--texte-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.minuteur { position: relative; margin-left: auto; width: 74px; height: 74px; flex-shrink: 0; }
+.minuteur svg { transform: rotate(-90deg); }
+.minuteur .t { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.minuteur .t b { font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.minuteur .t small { font-size: 10px; color: var(--texte-2); font-weight: 600; margin-top: 2px; }
+.heros .infos { position: relative; display: flex; gap: 8px; margin-top: 14px; }
+.heros .infos span { flex: 1; padding: 9px 11px; border-radius: 14px; background: var(--carte); border: 1px solid var(--bord); font-size: 12px; color: var(--texte-2); }
+.heros .infos span b { display: block; font-size: 15px; color: var(--texte); margin-top: 1px; }
+
+/* ---------- G · Conseil (discret) ---------- */
+.conseil { display: flex; gap: 12px; align-items: flex-start; padding: 13px 14px; border-radius: 20px; background: rgba(124,92,255,.09); border: 1px solid rgba(167,139,250,.25); }
+.conseil .etoile { width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; font-size: 16px; background: var(--degrade); }
+.conseil p { font-size: 14px; line-height: 1.4; flex: 1; }
+.conseil p small { display: block; font-size: 12px; color: var(--texte-2); margin-top: 3px; }
+.conseil .act { display: flex; gap: 6px; margin-top: 9px; }
+.conseil .act button { border: 0; border-radius: 10px; padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.conseil .act .go { background: var(--degrade); color: #fff; }
+.conseil .act .plus-tard { background: var(--carte); border: 1px solid var(--bord); }
+.conseil .fermer { border: 0; background: none; color: var(--texte-2); font-size: 16px; cursor: pointer; }
+
+/* ---------- C · Programme ---------- */
+.programme { padding: 6px 0; }
+.creneau { display: grid; grid-template-columns: 52px 18px 1fr auto; align-items: center; column-gap: 8px; padding: 8px 14px; }
+.creneau .h { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.creneau .h small { display: block; font-size: 11px; color: var(--texte-2); font-weight: 500; }
+.creneau .rail { position: relative; align-self: stretch; display: flex; justify-content: center; }
+.creneau .rail::before { content: ""; position: absolute; top: -8px; bottom: -8px; width: 2px; background: var(--bord); }
+.creneau:first-child .rail::before { top: 50%; } .creneau:last-child .rail::before { bottom: 50%; }
+.creneau .rail i { position: relative; align-self: center; width: 12px; height: 12px; border-radius: 50%; background: var(--fond); border: 2.5px solid var(--c); z-index: 1; }
+.creneau .m { font-size: 15px; font-weight: 600; min-width: 0; }
+.creneau .m small { display: block; font-size: 12px; color: var(--texte-2); font-weight: 400; }
+.creneau .d { font-size: 12px; color: var(--texte-2); text-align: right; }
+.creneau.fini { opacity: .42; } .creneau.fini .rail i { background: var(--c); }
+.creneau.actuel { background: color-mix(in srgb, var(--c) 9%, transparent); }
+.creneau.actuel .rail i { background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent); }
+.creneau.annule .m { text-decoration: line-through; text-decoration-color: var(--rouge); color: var(--texte-2); }
+.creneau.annule .rail i { border-style: dashed; border-color: var(--rouge); }
+.creneau.pause { padding-top: 3px; padding-bottom: 3px; }
+.creneau.pause .m { font-size: 12px; font-weight: 500; color: var(--texte-2); }
+.creneau.pause .rail i { width: 6px; height: 6px; border: 0; background: var(--bord); }
+.voir-termines { display: block; width: calc(100% - 28px); margin: 2px 14px 6px; padding: 7px; border: 1px dashed var(--bord); border-radius: 12px; background: none; font-size: 12px; font-weight: 600; color: var(--texte-2); cursor: pointer; }
+
+/* ---------- D · À faire ---------- */
+.tache { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.tache + .tache { border-top: 1px solid var(--bord); }
+.coche { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--bord); flex-shrink: 0; display: grid; place-items: center; color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; transition: background .25s, border-color .25s; }
+.tache.faite .coche { background: var(--vert); border-color: var(--vert); animation: coche .45s cubic-bezier(.3,1.8,.5,1); }
+@keyframes coche { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } }
+.tache .txt { flex: 1; min-width: 0; }
+.tache .txt b { display: block; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .3s; }
+.tache.faite .txt b { color: var(--texte-2); text-decoration: line-through; }
+.tache .txt small { font-size: 12px; color: var(--texte-2); display: flex; align-items: center; gap: 6px; }
+.tache .txt small > i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+.echeance { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 9px; white-space: nowrap; background: var(--carte); border: 1px solid var(--bord); color: var(--texte-2); }
+.echeance.retard { background: color-mix(in srgb, var(--rouge) 14%, transparent); border-color: color-mix(in srgb, var(--rouge) 35%, transparent); color: var(--rouge); }
+.echeance.auj { background: color-mix(in srgb, var(--orange) 14%, transparent); border-color: color-mix(in srgb, var(--orange) 35%, transparent); color: var(--orange); }
+.priorite { display: flex; gap: 2px; align-items: flex-end; height: 14px; }
+.priorite i { width: 3px; border-radius: 2px; background: var(--bord); display: block; }
+.priorite i:nth-child(1) { height: 6px; } .priorite i:nth-child(2) { height: 10px; } .priorite i:nth-child(3) { height: 14px; }
+.priorite.p1 i:nth-child(1), .priorite.p2 i:nth-child(-n+2), .priorite.p3 i { background: var(--prio); }
+.onglets-taches { display: flex; gap: 6px; margin-bottom: 10px; }
+.onglets-taches span { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); color: var(--texte-2); cursor: pointer; }
+.onglets-taches span.actif { color: var(--texte); border-color: rgba(167,139,250,.6); background: rgba(124,92,255,.14); }
+.onglets-taches span em { font-style: normal; color: var(--rouge); }
+
+/* ---------- E · Évaluations (défilement horizontal) ---------- */
+.carrousel { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 18px; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 4px; }
+.carrousel::-webkit-scrollbar { display: none; }
+.carte-eval { flex: 0 0 232px; scroll-snap-align: start; padding: 15px; border-radius: 22px; background: var(--carte); border: 1px solid var(--bord); position: relative; overflow: hidden; }
+.carte-eval::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+.carte-eval .haut { display: flex; align-items: flex-start; justify-content: space-between; }
+.carte-eval .jours b { font-size: 28px; font-weight: 800; line-height: 1; display: block; }
+.carte-eval .jours small { font-size: 12px; color: var(--texte-2); font-weight: 600; }
+.carte-eval .jours.urgent b { color: var(--rouge); } .carte-eval .jours.bientot b { color: var(--orange); }
+.preparation { position: relative; width: 46px; height: 46px; }
+.preparation svg { transform: rotate(-90deg); }
+.preparation span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+.carte-eval .titre { font-size: 15px; font-weight: 700; margin-top: 12px; }
+.carte-eval .sous { font-size: 12px; color: var(--texte-2); margin-top: 2px; }
+.carte-eval .bas-e { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.carte-eval .reviser { border: 0; border-radius: 11px; padding: 7px 11px; font-size: 12px; font-weight: 700; background: rgba(124,92,255,.18); color: var(--violet); cursor: pointer; }
+
+/* ---------- F · Progression ---------- */
+.progression-sco { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 15px; }
+.progression-sco .moy b { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+.progression-sco .moy small { display: block; font-size: 12px; color: var(--texte-2); font-weight: 600; margin-top: 4px; }
+.progression-sco .tendance { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--vert); margin-top: 6px; }
+.progression-sco svg.spark { width: 100%; height: 52px; display: block; }
+.vers-objectif { grid-column: 1 / -1; }
+.vers-objectif .ligne-o { display: flex; justify-content: space-between; font-size: 12px; color: var(--texte-2); font-weight: 600; }
+.vers-objectif .rail-o { position: relative; height: 8px; border-radius: 4px; background: var(--bord); margin-top: 6px; }
+.vers-objectif .rail-o div { height: 100%; border-radius: 4px; background: var(--degrade); }
+.vers-objectif .rail-o i { position: absolute; top: -4px; width: 3px; height: 16px; border-radius: 2px; background: var(--jaune); }
+.acces-sim { grid-column: 1 / -1; display: flex; gap: 8px; }
+.acces-sim button { flex: 1; border: 1px solid var(--bord); background: var(--carte); border-radius: 13px; padding: 10px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* Contrôles de la maquette */
+.controles { width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: rgba(127,127,127,.12); font-size: 14px; }
+.controles label { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.controles input[type=range] { flex: 1; accent-color: #A78BFA; }
+.controles .ligne-c { display: flex; gap: 8px; }
+.controles button { flex: 1; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); border-radius: 12px; padding: 8px; font-weight: 700; cursor: pointer; }
+.controles a { color: var(--violet); font-weight: 700; text-decoration: none; text-align: center; }
+@media (max-width: 500px) { .controles { position: fixed; z-index: 99; left: 8px; right: 8px; bottom: 92px; width: auto; backdrop-filter: blur(14px); } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+  <symbol id="drapeau-fr" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></symbol>
+  <symbol id="drapeau-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></symbol>
+  <symbol id="drapeau-de" viewBox="0 0 30 18" preserveAspectRatio="xMidYMid slice"><rect width="30" height="6" fill="#000"/><rect y="6" width="30" height="6" fill="#DD0000"/><rect y="12" width="30" height="6" fill="#FFCE00"/></symbol>
+  <symbol id="drapeau-it" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></symbol>
+  <symbol id="drapeau-es" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#C60B1E"/><rect y="5" width="30" height="10" fill="#FFC400"/></symbol>
+  <symbol id="drapeau-pt" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE000" stroke-width="1.6"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".8"/></symbol>
+</defs></svg>
+<div class="telephone"><div class="ecran"><div class="ilot"></div>
+  <div class="contenu" id="contenu"></div>
+  <div id="barre"></div>
+</div></div>
+
+<div class="controles">
+  <label>🕒 Heure simulée <input type="range" id="curseur" min="420" max="1260" step="1" value="648"><b id="heure-affichee"></b></label>
+  <div class="ligne-c"><button data-heure="430">7h10</button><button data-heure="648">10h48</button><button data-heure="770">12h50</button><button data-heure="1110">18h30</button><button id="bascule">☀️</button></div>
+  <a href="20c-comparaison.html">Comparer V1 et V2 ›</a>
+</div>
+
+<script>
+/* =========================================================
+   KIT COMMUN : données d'exemple et gabarits des maquettes
+   (dans l'app, tout viendra des données de l'élève et des fichiers de langue)
+   ========================================================= */
+const M = {
+  fr: { nom: "Français", ico: "📖", c: "#F472B6", salle: "A305", prof: "Mme Roux" },
+  ma: { nom: "Mathématiques", ico: "📐", c: "#22D3EE", salle: "D305", prof: "M. Rossi" },
+  al: { nom: "Allemand", ico: "🇩🇪", c: "#FB923C", salle: "C204", prof: "Frau Weber" },
+  an: { nom: "Anglais", ico: "🇬🇧", c: "#A78BFA", salle: "BE05", prof: "Mr Clark" },
+  bi: { nom: "Biologie", ico: "🧬", c: "#A3E635", salle: "B203", prof: "M. Duval" },
+  ch: { nom: "Chimie", ico: "🧪", c: "#2DD4BF", salle: "B104", prof: "Mme Nguyen" },
+  ph: { nom: "Physique", ico: "⚛️", c: "#60A5FA", salle: "B104", prof: "M. Favre" },
+  hi: { nom: "Histoire", ico: "🏛️", c: "#FACC15", salle: "B202", prof: "M. Martin" },
+  ge: { nom: "Géographie", ico: "🌍", c: "#34D399", salle: "CE02", prof: "Mme Keller" },
+  sp: { nom: "Éducation physique", ico: "🏃", c: "#F87171", salle: "GYM3", prof: "Mme Costa" },
+  ph2:{ nom: "Philosophie", ico: "💭", c: "#94A3B8", salle: "A305", prof: "M. Blanc" },
+};
+const PERIODES = [["08:15","09:00"],["09:05","09:50"],["10:10","10:55"],["11:00","11:45"],["11:50","12:35"],["12:40","13:25"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:00","17:45"]];
+/* Horaire de la semaine : [jour 0-4, première période, dernière période, matière, semaine "AB"/"A"/"B"] */
+const SEMAINE = [
+  [0,0,1,"fr"],[0,2,3,"hi"],[0,5,5,"al"],[0,8,9,"ma"],
+  [1,0,1,"ge"],[1,2,3,"ma"],[1,4,4,"al"],[1,6,7,"bi"],[1,8,9,"sp"],
+  [2,0,1,"an"],[2,2,3,"ch","A"],[2,2,3,"ph","B"],
+  [3,0,1,"ph"],[3,2,3,"fr"],[3,6,7,"ph2"],
+  [4,2,3,"an"],[4,6,7,"bi"],[4,8,9,"al"],
+];
+const min = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const fmtH = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const virgule = x => String(x).replace(".", ",");
+
+const ICONES_ONGLETS = {
+  aujourdhui: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  horaire: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  devoirs: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  moyennes: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  matieres: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+};
+const NOMS_ONGLETS = { aujourdhui: "Aujourd'hui", horaire: "Horaire", devoirs: "Devoirs", moyennes: "Moyennes", matieres: "Matières" };
+function barreOnglets(actif) {
+  return `<nav class="onglets">${Object.keys(ICONES_ONGLETS).map(k =>
+    `<span class="o ${k === actif ? "actif" : ""}"><span class="pastille"><svg viewBox="0 0 24 24">${ICONES_ONGLETS[k]}</svg>${k === "devoirs" ? `<span class="compteur">2</span>` : ""}</span>${NOMS_ONGLETS[k]}</span>`).join("")}</nav>`;
+}
+/* Un téléphone : contenu + (facultatif) barre d'onglets + extra (feuille, FAB…) */
+function tel(contenu, onglet = null, extra = "") {
+  return `<div class="tel"><div class="ecran"><div class="ilot"></div>
+    <div class="contenu ${onglet ? "" : "sans-onglets"}">${contenu}</div>${onglet ? barreOnglets(onglet) : ""}${extra}</div></div>`;
+}
+const bloc = (n, titre, legende, telephone) => `<div class="bloc-maquette">${telephone}<h2><b>${n}</b>${titre}</h2><p class="legende">${legende}</p></div>`;
+function basculeTheme() {
+  document.getElementById("bascule").onclick = e => {
+    const clair = document.documentElement.dataset.theme !== "clair";
+    document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+    e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+  };
+}
+
+const PRENOM = "Bao";
+/* Journée de mardi (Collège André-Chavanne) */
+const JOUR = [
+  { m: "ge", de: "08:15", a: "09:50" },
+  { pause: "Pause", de: "09:50", a: "10:10" },
+  { m: "ma", de: "10:10", a: "11:45" },
+  { m: "al", de: "11:50", a: "12:35" },
+  { pause: "Pause de midi", de: "12:35", a: "13:30" },
+  { m: "bi", de: "13:30", a: "15:05", annule: true },
+  { m: "sp", de: "15:20", a: "16:55" },
+];
+const COURS = JOUR.filter(c => c.m && !c.annule);
+/* Tâches : priorité 1 (basse) à 3 (haute), échéance relative en jours */
+const TACHES = [
+  { m: "ph", txt: "Exercices p. 52", ech: -1, prio: 3, fait: false },
+  { m: "al", txt: "Vocabulaire Kapitel 4", ech: 0, prio: 2, fait: false },
+  { m: "ma", txt: "Série 3, exercices 1 à 8", ech: 3, prio: 3, fait: false },
+  { m: "an", txt: "Essay « My hero » (250 mots)", ech: 1, prio: 2, fait: false },
+  { m: "fr", txt: "Fiche de lecture ch. 3", ech: 2, prio: 1, fait: false },
+];
+const EVALS = [
+  { m: "al", type: "Récitation", titre: "Vocabulaire Kapitel 4", jours: 1, date: "mer. 2 déc.", prep: [2, 2], coef: 1 },
+  { m: "ma", type: "Épreuve", titre: "Fonctions affines", jours: 3, date: "ven. 4 déc.", prep: [3, 5], coef: 2 },
+  { m: "an", type: "Oral", titre: "Présentation « My hero »", jours: 9, date: "jeu. 10 déc.", prep: [0, 3], coef: 1 },
+];
+let minute = 648, filtre = "urgent", conseilMasque = false, voirTermines = false;
+
+/* ---------- Petits outils ---------- */
+const duree = n => n >= 60 ? `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, "0")}` : `${n} min`;
+const PRIO_COUL = { 1: "#94A3B8", 2: "#FB923C", 3: "#F87171" };
+const nomEch = e => e < 0 ? (e === -1 ? "Hier" : `${-e} j de retard`) : e === 0 ? "Aujourd'hui" : e === 1 ? "Demain" : ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"][(2 + e) % 7] + ".";
+function anneau(taille, epaisseur, ratio, couleur, fond = "var(--bord)") {
+  const r = (taille - epaisseur) / 2, l = 2 * Math.PI * r;
+  return `<svg width="${taille}" height="${taille}" viewBox="0 0 ${taille} ${taille}"><circle cx="${taille / 2}" cy="${taille / 2}" r="${r}" fill="none" stroke="${fond}" stroke-width="${epaisseur}"/>
+    <circle cx="${taille / 2}" cy="${taille / 2}" r="${r}" fill="none" stroke="${couleur}" stroke-width="${epaisseur}" stroke-linecap="round" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - Math.max(0, Math.min(1, ratio)))}"/></svg>`;
+}
+
+/* ---------- A · En-tête ---------- */
+function entete() {
+  const salut = minute < 11 * 60 ? "Bonjour" : minute < 18 * 60 ? "Bon après-midi" : "Bonsoir";
+  const restants = COURS.filter(c => min(c.de) > minute).length;
+  const urgentes = TACHES.filter(t => !t.fait && t.ech <= 0).length;
+  const finis = COURS.filter(c => min(c.a) <= minute).length;
+  const t0 = min(COURS[0].de), t1 = min(COURS.at(-1).a);
+  const ratio = Math.max(0, Math.min(1, (minute - t0) / (t1 - t0)));
+  let resume;
+  if (minute < t0) resume = `<b>${COURS.length} cours</b> aujourd'hui, de ${fmtH(t0)} à ${fmtH(t1)}. <b>${urgentes} tâches</b> à boucler et une <b>épreuve de maths</b> vendredi.`;
+  else if (minute < t1) resume = `Encore <b>${restants + (COURS.some(c => minute >= min(c.de) && minute < min(c.a)) ? 1 : 0)} cours</b> avant ${fmtH(t1)}. La biologie est <b>annulée</b>. ${urgentes ? `<b>${urgentes} tâches</b> urgentes.` : "Rien d'urgent."}`;
+  else resume = `Journée terminée 🎉 ${urgentes ? `Il reste <b>${urgentes} tâches</b> urgentes pour ce soir.` : "Tout est à jour."} Demain : <b>Anglais à 8h15</b>.`;
+  const segments = JOUR.filter(c => c.m).map(c => {
+    const p = c.annule ? 0 : Math.max(0, Math.min(1, (minute - min(c.de)) / (min(c.a) - min(c.de))));
+    return `<i class="${c.annule ? "annule" : ""}" style="--c:${M[c.m].c};--p:${p * 100}%"><b></b></i>`;
+  }).join("");
+  return `<div class="entete"><div><div class="date">Mardi 1 décembre</div><h1>${salut} ${PRENOM} 👋</h1></div>
+      <div class="anneau-avatar" title="Progression de la journée">${anneau(48, 3, ratio, "url(#dg-av)")}<svg width="0" height="0"><defs><linearGradient id="dg-av"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient></defs></svg><span class="av">B</span></div></div>
+    <p class="resume">${resume}</p>
+    <div class="progression-jour"><div class="segments-j">${segments}</div>
+      <div class="legende"><span>${finis}/${COURS.length} cours terminés</span><span>${minute < t1 ? `fin à ${fmtH(t1)}` : "journée finie"}</span></div></div>`;
+}
+
+/* ---------- B · Héros ---------- */
+function heros() {
+  const enCours = COURS.find(c => minute >= min(c.de) && minute < min(c.a));
+  const prochain = COURS.find(c => min(c.de) > minute);
+  const c = enCours || prochain;
+  if (!c) {
+    return `<div class="heros" style="--c:#7C5CFF"><span class="statut">🌙 Demain</span>
+      <div class="corps"><span class="ico">${M.an.ico}</span><div><div class="nom">Anglais</div><div class="heures">Mercredi · 8h15 – 9h50</div></div></div>
+      <div class="infos"><span>Salle<b>BE05</b></span><span>Prof<b>Mr Clark</b></span><span>À préparer<b>1 devoir</b></span></div></div>`;
+  }
+  const x = M[c.m], d = min(c.de), f = min(c.a);
+  let statut, minuteurHtml;
+  if (enCours) {
+    const reste = f - minute, ratio = (minute - d) / (f - d);
+    statut = `<span class="statut"><span class="point-vivant"></span>En cours</span>`;
+    minuteurHtml = `<div class="minuteur">${anneau(74, 6, ratio, "var(--c)")}<div class="t"><b>${reste >= 60 ? duree(reste).replace(" ", "") : reste}</b><small>${reste >= 60 ? "restant" : "min"}</small></div></div>`;
+  } else {
+    const dans = d - minute;
+    statut = `<span class="statut">⏭ Prochain cours</span>`;
+    minuteurHtml = `<div class="minuteur">${anneau(74, 6, Math.max(0, 1 - dans / 120), "var(--c)")}<div class="t"><small>dans</small><b>${dans >= 60 ? duree(dans).replace(" ", "") : dans}</b><small>${dans >= 60 ? "" : "min"}</small></div></div>`;
+  }
+  const suivant = COURS[COURS.indexOf(c) + 1];
+  return `<div class="heros" style="--c:${x.c}">${statut}
+    <div class="corps"><span class="ico">${x.ico}</span><div><div class="nom">${x.nom}</div><div class="heures">${fmtH(d)} – ${fmtH(f)}</div></div>${minuteurHtml}</div>
+    <div class="infos"><span>Salle<b>${x.salle}</b></span><span>Prof<b>${x.prof}</b></span><span>Ensuite<b>${suivant ? `${M[suivant.m].ico} ${fmtH(min(suivant.de))}` : "Fin"}</b></span></div></div>`;
+}
+
+/* ---------- G · Conseil : UNE recommandation, calculée selon une règle simple ---------- */
+function conseil() {
+  if (conseilMasque) return "";
+  const retard = TACHES.find(t => !t.fait && t.ech < 0);
+  const ev = EVALS.find(e => e.prep[0] / e.prep[1] < .8);
+  let texte, raison, action;
+  if (retard) { texte = `Commence par rattraper <b>« ${retard.txt} »</b> en ${M[retard.m].nom.toLowerCase()}.`; raison = "C'est en retard depuis hier : 15 minutes suffisent pour le rattraper."; action = "Marquer comme fait"; }
+  else if (ev) { texte = `Ce soir, révise <b>« ${ev.titre} »</b> en ${M[ev.m].nom.toLowerCase()}.`; raison = `${ev.type === "Épreuve" ? "L'épreuve" : ev.type === "Oral" ? "L'oral" : "La récitation"} est dans ${ev.jours} jours et tu as révisé ${ev.prep[0]} chapitres sur ${ev.prep[1]}.`; action = "Ouvrir la révision"; }
+  else return "";
+  return `<div class="bloc conseil"><span class="etoile">✨</span><p>${texte}<small>${raison}</small>
+      <span class="act"><button class="go" data-conseil="ok">${action}</button><button class="plus-tard" data-conseil="non">Plus tard</button></span></p>
+    <button class="fermer" data-conseil="non" aria-label="Masquer">✕</button></div>`;
+}
+
+/* ---------- C · Programme ---------- */
+function programme() {
+  const t1 = min(COURS.at(-1).a);
+  const termines = JOUR.filter(c => c.m && min(c.a) <= minute);
+  const lignes = JOUR.filter(c => voirTermines || min(c.a) > minute || minute >= t1).map(c => {
+    if (c.pause) return `<div class="creneau pause"><span class="h"></span><span class="rail"><i></i></span><span class="m">☕ ${c.pause} · ${duree(min(c.a) - min(c.de))}</span><span></span></div>`;
+    const x = M[c.m], fini = min(c.a) <= minute, actuel = !fini && minute >= min(c.de) && !c.annule;
+    return `<div class="creneau ${fini ? "fini" : ""} ${actuel ? "actuel" : ""} ${c.annule ? "annule" : ""}" style="--c:${x.c}">
+      <span class="h">${fmtH(min(c.de))}<small>${fmtH(min(c.a))}</small></span><span class="rail"><i></i></span>
+      <span class="m">${x.ico} ${x.nom}<small>${c.annule ? "Annulé aujourd'hui" : `${x.salle} · ${x.prof}`}</small></span>
+      <span class="d">${c.annule ? `<span class="tag annule">Annulé</span>` : actuel ? `<span class="tag important">Maintenant</span>` : fini ? "✓" : ""}</span></div>`;
+  }).join("");
+  const bouton = termines.length && minute < t1 ? `<button class="voir-termines" data-termines>${voirTermines ? "Masquer" : "Voir"} les cours terminés (${termines.length})</button>` : "";
+  return `<div class="bloc"><div class="titre-section"><h2>Programme</h2><a href="#">Horaire ›</a></div><div class="sobre programme">${voirTermines ? "" : bouton}${lignes}${voirTermines ? bouton : ""}</div></div>`;
+}
+
+/* ---------- D · À faire ---------- */
+function aFaire() {
+  const nb = { urgent: TACHES.filter(t => !t.fait && t.ech <= 0).length, bientot: TACHES.filter(t => !t.fait && t.ech > 0 && t.ech <= 3).length };
+  const liste = TACHES.filter(t => filtre === "urgent" ? t.ech <= 0 : t.ech > 0 && t.ech <= 3)
+    .sort((a, b) => a.ech - b.ech || b.prio - a.prio);
+  return `<div class="bloc"><div class="titre-section"><h2>À faire</h2><a href="#">Tout voir ›</a></div>
+    <div class="onglets-taches"><span class="${filtre === "urgent" ? "actif" : ""}" data-filtre="urgent">Urgent <em>${nb.urgent || ""}</em></span><span class="${filtre === "bientot" ? "actif" : ""}" data-filtre="bientot">Ces prochains jours · ${nb.bientot}</span></div>
+    <div class="sobre">${liste.length ? liste.map(t => `<div class="tache ${t.fait ? "faite" : ""}" style="--c:${M[t.m].c};--prio:${PRIO_COUL[t.prio]}">
+      <span class="coche" data-tache="${TACHES.indexOf(t)}">${t.fait ? "✓" : ""}</span>
+      <div class="txt"><b>${echapper(t.txt)}</b><small><i></i>${M[t.m].nom} · <span class="priorite p${t.prio}" title="Priorité"><i></i><i></i><i></i></span></small></div>
+      <span class="echeance ${t.ech < 0 ? "retard" : t.ech === 0 ? "auj" : ""}">${nomEch(t.ech)}</span></div>`).join("")
+      : `<p style="padding:18px;text-align:center;color:var(--texte-2);font-size:14px">Rien d'urgent 🎉</p>`}</div></div>`;
+}
+
+/* ---------- E · Évaluations ---------- */
+function evaluations() {
+  return `<div class="bloc"><div class="titre-section"><h2>Évaluations <small>3 à venir</small></h2><a href="#">Tout voir ›</a></div>
+    <div class="carrousel">${EVALS.map(e => {
+      const r = e.prep[0] / e.prep[1], coul = r >= .8 ? "var(--vert)" : r >= .4 ? "var(--orange)" : "var(--rouge)";
+      return `<div class="carte-eval" style="--c:${M[e.m].c}">
+        <div class="haut"><div class="jours ${e.jours <= 2 ? "urgent" : e.jours <= 7 ? "bientot" : ""}"><b style="${e.jours === 1 ? "font-size:22px" : ""}">${e.jours === 1 ? "Demain" : e.jours}</b><small>${e.jours === 1 ? e.date : `jours · ${e.date}`}</small></div>
+          <div class="preparation" title="Préparation">${anneau(46, 5, r, coul)}<span>${Math.round(r * 100)}%</span></div></div>
+        <div class="titre">${M[e.m].ico} ${M[e.m].nom}</div><div class="sous">${e.type} · ${e.titre}</div>
+        <div class="bas-e"><span class="tag coef">×${e.coef}</span><button class="reviser">📚 Fiche de révision</button></div></div>`;
+    }).join("")}</div></div>`;
+}
+
+/* ---------- F · Progression ---------- */
+function progression() {
+  const pts = [4.4, 4.5, 4.5, 4.6, 4.7], W = 170, H = 52;
+  const x = i => 4 + i * (W - 8) / (pts.length - 1), y = v => H - 6 - (v - 4.3) / .5 * (H - 12);
+  const ligne = pts.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  return `<div class="bloc"><div class="titre-section"><h2>Progression</h2><a href="#">Moyennes ›</a></div>
+    <div class="sobre progression-sco">
+      <div class="moy"><b>4,7</b><small>moyenne générale</small><span class="tendance">↗ +0,3 en 5 semaines</span></div>
+      <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="sp" x1="0" x2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+        <linearGradient id="spf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C5CFF" stop-opacity=".3"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></linearGradient></defs>
+        <polygon points="${x(0)},${H} ${ligne} ${x(pts.length - 1)},${H}" fill="url(#spf)"/>
+        <polyline points="${ligne}" fill="none" stroke="url(#sp)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="${x(pts.length - 1)}" cy="${y(pts.at(-1))}" r="4" fill="#FF5CA8"/></svg>
+      <div class="vers-objectif"><div class="ligne-o"><span>🎯 Objectif 5,0</span><span>encore 0,3</span></div>
+        <div class="rail-o"><div style="width:${(4.7 - 1) / 5 * 100}%"></div><i style="left:${(5 - 1) / 5 * 100}%"></i></div></div>
+      <div class="acces-sim"><button>🧮 Simulateur</button><button>📈 Détail par matière</button></div>
+    </div></div>`;
+}
+
+/* ---------- Assemblage ---------- */
+function afficher() {
+  document.getElementById("contenu").innerHTML = entete() + heros() + conseil() + programme() + aFaire() + evaluations() + progression();
+  document.getElementById("barre").innerHTML = barreOnglets("aujourdhui");
+  document.getElementById("heure-affichee").textContent = fmtH(minute);
+}
+
+/* ---------- Interactions ---------- */
+document.getElementById("contenu").addEventListener("click", e => {
+  const t = e.target.closest("[data-tache]"), f = e.target.closest("[data-filtre]"), c = e.target.closest("[data-conseil]");
+  if (t) { const tache = TACHES[t.dataset.tache]; tache.fait = !tache.fait; afficher(); }
+  else if (f) { filtre = f.dataset.filtre; afficher(); }
+  else if (c) { if (c.dataset.conseil === "ok") TACHES[0].fait = true; conseilMasque = true; afficher(); }
+  else if (e.target.closest("[data-termines]")) { voirTermines = !voirTermines; afficher(); }
+});
+const curseur = document.getElementById("curseur");
+curseur.addEventListener("input", () => { minute = Number(curseur.value); afficher(); });
+document.querySelectorAll("[data-heure]").forEach(b => b.onclick = () => { minute = Number(b.dataset.heure); curseur.value = minute; afficher(); });
+document.getElementById("bascule").onclick = e => {
+  const clair = document.documentElement.dataset.theme !== "clair";
+  document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+  e.target.textContent = clair ? "🌙" : "☀️";
+};
+afficher();
+</script>
+</body>
+</html>

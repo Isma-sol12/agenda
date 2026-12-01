@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendo · Aujourd'hui V1 / V2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   KIT COMMUN des maquettes d'onglets (direction Néon)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --orange: #FB923C; --rouge: #F87171; --jaune: #FACC15; --violet: #A78BFA;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --orange: #EA580C; --rouge: #DC2626; --jaune: #A16207; --violet: #6D4AFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 26px 14px 60px; transition: background .4s; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.page-tete { max-width: 1240px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header.page-tete h1 { font-size: 26px; font-weight: 800; }
+header.page-tete a { color: var(--violet); font-weight: 700; text-decoration: none; font-size: 14px; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; overflow: clip; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 280px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 60; }
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 50px 14px 104px; }
+.contenu::-webkit-scrollbar { display: none; }
+.contenu.sans-onglets { padding-bottom: 20px; }
+
+/* En-tête d'onglet */
+.tete { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.tete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; flex: 1; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); flex-shrink: 0; }
+.titre-barre { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+/* Éléments communs */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 7px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section h2.rouge { color: var(--rouge); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--violet); cursor: pointer; }
+.segments { display: flex; padding: 3px; border-radius: 13px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.segments span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--texte-2); cursor: pointer; }
+.segments span.actif { background: var(--degrade); color: #fff; }
+.puces { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.puces span { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; }
+.puces span.actif { border-color: var(--violet); color: var(--violet); background: rgba(124,92,255,.14); }
+.ligne { display: flex; align-items: center; gap: 11px; padding: 11px 13px; }
+.ligne + .ligne { border-top: 1px solid var(--bord); }
+.ligne .txt { flex: 1; min-width: 0; }
+.ligne .txt b { display: block; font-size: 15px; font-weight: 600; }
+.ligne .txt small { font-size: 12px; color: var(--texte-2); }
+.ligne .fl { color: var(--texte-2); font-size: 18px; }
+.pastille-m { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.epreuve { background: #F87171; color: #fff; } .tag.recitation { background: rgba(251,146,60,.2); color: var(--orange); } .tag.oral { background: rgba(167,139,250,.2); color: var(--violet); }
+.tag.coef { background: var(--carte); border: 1px solid var(--bord); } .tag.obj { background: rgba(124,92,255,.2); color: var(--violet); }
+.tag.important { background: var(--degrade); color: #fff; } .tag.retard { background: color-mix(in srgb, var(--rouge) 18%, transparent); color: var(--rouge); }
+.tag.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); } .tag.absent { background: rgba(250,204,21,.16); color: var(--jaune); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.fab { position: absolute; z-index: 25; right: 16px; bottom: 102px; width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--degrade); box-shadow: 0 12px 30px rgba(255,92,168,.45); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.inter.on { background: var(--degrade); } .inter.on::after { left: 21px; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 4px 26px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 82%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets span.o { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--texte-2); width: 66px; }
+.onglets svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 15px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas */
+.voile { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.feuille { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; padding: 10px 16px 22px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); max-height: 88%; overflow-y: auto; scrollbar-width: none; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.champ { width: 100%; border: 1px solid var(--bord); background: var(--fond); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.lib { display: block; font-size: 12px; font-weight: 700; color: var(--texte-2); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* =========================================================
+   Comparaison V1 / V2 de l'écran « Aujourd'hui »
+   Les deux maquettes sont chargées en direct (iframes) à la même heure.
+   ========================================================= */
+.cote { max-width: 1100px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 30px; }
+.colonne { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.colonne h2 { font-size: 20px; display: flex; gap: 8px; align-items: center; }
+.colonne h2 span { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 8px; }
+.v1 { background: var(--carte); border: 1px solid var(--bord); color: var(--texte-2); }
+.v2 { background: var(--degrade); color: #fff; }
+.cadre { width: 412px; height: 866px; border: 0; border-radius: 54px; overflow: hidden; background: transparent; }
+@media (max-width: 900px) { .cadre { width: 360px; height: 760px; transform-origin: top center; } }
+.choix-heure { max-width: 1100px; margin: 0 auto 22px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; font-weight: 700; }
+.choix-heure button { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 700; cursor: pointer; }
+.choix-heure button.actif { background: var(--degrade); color: #fff; border-color: transparent; }
+.tableau { max-width: 1100px; margin: 34px auto 0; }
+.tableau h2 { font-size: 22px; margin-bottom: 12px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; overflow: hidden; font-size: 14px; }
+th, td { padding: 12px 14px; text-align: left; vertical-align: top; line-height: 1.4; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--texte-2); background: rgba(127,127,127,.06); }
+tr + tr td { border-top: 1px solid var(--bord); }
+td:first-child { font-weight: 700; white-space: nowrap; }
+td.v2t { color: var(--texte); } td.v1t { color: var(--texte-2); }
+.principes { max-width: 1100px; margin: 26px auto 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.principe { padding: 16px; border-radius: 20px; background: var(--carte); border: 1px solid var(--bord); }
+.principe b { display: block; font-size: 16px; margin: 6px 0 4px; }
+.principe p { font-size: 13px; color: var(--texte-2); line-height: 1.45; }
+.principe .n { font-size: 24px; }
+@media (max-width: 760px) { .tableau { overflow-x: auto; } table { min-width: 640px; } }
+</style>
+</head>
+<body>
+<header class="page-tete"><h1>Aujourd'hui · <span class="degrade">V1 ↔ V2</span></h1><div><a href="index.html">← Toutes les maquettes</a> &nbsp; <button class="bascule" id="bascule-c">☀️ Mode clair</button></div></header>
+
+<div class="choix-heure">🕒 Même heure dans les deux :
+  <button data-h="430">7h10</button><button data-h="648" class="actif">10h48</button><button data-h="770">12h50</button><button data-h="1110">18h30</button>
+</div>
+
+<div class="cote">
+  <div class="colonne"><h2><span class="v1">V1</span>Liste d'informations</h2><iframe class="cadre" id="f1" src="20-aujourdhui.html"></iframe></div>
+  <div class="colonne"><h2><span class="v2">V2</span>Tableau de bord</h2><iframe class="cadre" id="f2" src="20b-aujourdhui-v2.html"></iframe></div>
+</div>
+
+<div class="principes">
+  <div class="principe"><span class="n">🎯</span><b>Une seule vedette</b><p>Seule la carte du cours actuel porte la couleur et le dégradé. Tout le reste est sobre : l'œil sait où regarder en premier.</p></div>
+  <div class="principe"><span class="n">❓</span><b>Une question par section</b><p>Où dois-je aller ? Que dois-je faire ? Qu'est-ce qui arrive ? Comment je m'en sors ? Chaque bloc répond à une seule de ces questions.</p></div>
+  <div class="principe"><span class="n">🧠</span><b>L'app réfléchit pour toi</b><p>Un résumé de la journée en une phrase et un seul conseil, calculé selon une règle claire : un retard d'abord, sinon l'évaluation la moins préparée.</p></div>
+  <div class="principe"><span class="n">🪶</span><b>Moins, mais mieux</b><p>Les cours terminés sont repliés, les tâches sont filtrées (urgent / prochains jours), les évaluations défilent sur le côté.</p></div>
+</div>
+
+<div class="tableau"><h2>Ce qui change</h2>
+<table>
+  <tr><th>Section</th><th>V1</th><th>V2</th></tr>
+  <tr><td>A · En-tête</td><td class="v1t">Date et salutation, pastille « absences ».</td><td class="v2t">Salutation, <b>résumé de la journée en une phrase</b>, <b>barre de progression</b> en segments (un par cours, l'annulé hachuré), anneau autour de l'avatar.</td></tr>
+  <tr><td>B · Prochain cours</td><td class="v1t">Carte en dégradé avec temps restant et barre.</td><td class="v2t">Carte <b>héros</b> plus aérée : heure début–fin, <b>minuteur circulaire</b>, salle / prof / cours suivant en trois pavés lisibles. Le soir : <b>le premier cours de demain</b>.</td></tr>
+  <tr><td>G · Conseil</td><td class="v1t">—</td><td class="v2t"><b>Nouveau.</b> Une recommandation discrète avec sa raison et une action directe (« Marquer comme fait », « Ouvrir la révision »). Masquable.</td></tr>
+  <tr><td>C · Programme</td><td class="v1t">Timeline horizontale (icônes seules).</td><td class="v2t">Liste verticale compacte : heures, matière, salle, prof, <b>pauses</b>, cours <b>annulé barré</b>. Les cours terminés sont <b>repliés</b>.</td></tr>
+  <tr><td>D · À faire</td><td class="v1t">Devoirs pour demain uniquement.</td><td class="v2t"><b>Urgent</b> (en retard + aujourd'hui) ou <b>prochains jours</b>, avec <b>échéance colorée</b> et <b>niveau de priorité</b>. Coche directe.</td></tr>
+  <tr><td>E · Évaluations</td><td class="v1t">Une seule, sans préparation.</td><td class="v2t"><b>Les 3 prochaines</b> en carrousel : jours restants, <b>anneau de préparation</b> (chapitres révisés), bouton <b>« Fiche de révision »</b>.</td></tr>
+  <tr><td>F · Progression</td><td class="v1t">— (stat « devoirs faits » retirée)</td><td class="v2t"><b>Nouveau.</b> Moyenne générale, <b>tendance</b> sur 5 semaines, barre vers l'objectif, accès au <b>simulateur</b>.</td></tr>
+</table></div>
+
+<script>
+/* Même heure dans les deux maquettes */
+function regler(h) {
+  for (const id of ["f1", "f2"]) {
+    const w = document.getElementById(id).contentWindow;
+    try {
+      w.document.querySelector(".controles").style.display = "none";
+      w.minute = h; w.eval(`minute = ${h}; afficher();`);
+    } catch (e) {}
+  }
+  document.querySelectorAll("[data-h]").forEach(b => b.classList.toggle("actif", Number(b.dataset.h) === h));
+}
+document.querySelectorAll("[data-h]").forEach(b => b.onclick = () => regler(Number(b.dataset.h)));
+for (const id of ["f1", "f2"]) document.getElementById(id).addEventListener("load", () => regler(Number(document.querySelector("[data-h].actif").dataset.h)));
+/* Thème : appliqué à la page et aux deux maquettes */
+document.getElementById("bascule-c").onclick = e => {
+  const clair = document.documentElement.dataset.theme !== "clair";
+  const t = clair ? "clair" : "sombre";
+  document.documentElement.dataset.theme = t;
+  for (const id of ["f1", "f2"]) try { document.getElementById(id).contentDocument.documentElement.dataset.theme = t; } catch (x) {}
+  e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+};
+</script>
+</body>
+</html>
