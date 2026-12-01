@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendo · Onglet Horaire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   KIT COMMUN des maquettes d'onglets (direction Néon)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --orange: #FB923C; --rouge: #F87171; --jaune: #FACC15; --violet: #A78BFA;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --orange: #EA580C; --rouge: #DC2626; --jaune: #A16207; --violet: #6D4AFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 26px 14px 60px; transition: background .4s; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.page-tete { max-width: 1240px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header.page-tete h1 { font-size: 26px; font-weight: 800; }
+header.page-tete a { color: var(--violet); font-weight: 700; text-decoration: none; font-size: 14px; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; overflow: clip; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 280px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 60; }
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 50px 14px 104px; }
+.contenu::-webkit-scrollbar { display: none; }
+.contenu.sans-onglets { padding-bottom: 20px; }
+
+/* En-tête d'onglet */
+.tete { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.tete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; flex: 1; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); flex-shrink: 0; }
+.titre-barre { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+/* Éléments communs */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 7px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section h2.rouge { color: var(--rouge); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--violet); cursor: pointer; }
+.segments { display: flex; padding: 3px; border-radius: 13px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.segments span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--texte-2); cursor: pointer; }
+.segments span.actif { background: var(--degrade); color: #fff; }
+.puces { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.puces span { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; }
+.puces span.actif { border-color: var(--violet); color: var(--violet); background: rgba(124,92,255,.14); }
+.ligne { display: flex; align-items: center; gap: 11px; padding: 11px 13px; }
+.ligne + .ligne { border-top: 1px solid var(--bord); }
+.ligne .txt { flex: 1; min-width: 0; }
+.ligne .txt b { display: block; font-size: 15px; font-weight: 600; }
+.ligne .txt small { font-size: 12px; color: var(--texte-2); }
+.ligne .fl { color: var(--texte-2); font-size: 18px; }
+.pastille-m { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.epreuve { background: #F87171; color: #fff; } .tag.recitation { background: rgba(251,146,60,.2); color: var(--orange); } .tag.oral { background: rgba(167,139,250,.2); color: var(--violet); }
+.tag.coef { background: var(--carte); border: 1px solid var(--bord); } .tag.obj { background: rgba(124,92,255,.2); color: var(--violet); }
+.tag.important { background: var(--degrade); color: #fff; } .tag.retard { background: color-mix(in srgb, var(--rouge) 18%, transparent); color: var(--rouge); }
+.tag.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); } .tag.absent { background: rgba(250,204,21,.16); color: var(--jaune); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.fab { position: absolute; z-index: 25; right: 16px; bottom: 102px; width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--degrade); box-shadow: 0 12px 30px rgba(255,92,168,.45); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.inter.on { background: var(--degrade); } .inter.on::after { left: 21px; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 4px 26px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 82%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets span.o { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--texte-2); width: 66px; }
+.onglets svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 15px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas */
+.voile { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.feuille { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; padding: 10px 16px 22px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); max-height: 88%; overflow-y: auto; scrollbar-width: none; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.champ { width: 100%; border: 1px solid var(--bord); background: var(--fond); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.lib { display: block; font-size: 12px; font-weight: 700; color: var(--texte-2); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* =========================================================
+   Onglet Horaire : vue semaine, vue jour, détail d'un cours
+   ========================================================= */
+.navigation-sem { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.navigation-sem .fleche-nav { width: 34px; height: 34px; border-radius: 12px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; color: var(--texte-2); }
+.navigation-sem .centre { text-align: center; font-size: 14px; font-weight: 700; }
+.navigation-sem .centre small { display: block; font-size: 12px; color: var(--texte-2); font-weight: 500; }
+.badge-ab { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff; background: var(--degrade); margin-left: 4px; }
+.indice-balayage { text-align: center; font-size: 11px; color: var(--texte-2); margin-top: 6px; }
+
+/* Vue semaine : colonnes jours, hauteur proportionnelle au temps */
+.semaine { position: relative; display: grid; grid-template-columns: 30px repeat(5, 1fr); gap: 3px; margin-top: 8px; }
+.semaine .jour { text-align: center; font-size: 12px; font-weight: 700; color: var(--texte-2); padding-bottom: 4px; }
+.semaine .jour b { display: block; font-size: 15px; color: var(--texte); }
+.semaine .jour.aujourdhui b { width: 26px; height: 26px; line-height: 26px; margin: 0 auto; border-radius: 50%; background: var(--degrade); color: #fff; }
+.colonne { position: relative; }
+.heures-col { position: relative; }
+.heures-col span { position: absolute; right: 2px; font-size: 9px; color: var(--texte-2); transform: translateY(-5px); font-variant-numeric: tabular-nums; }
+.bloc-s { position: absolute; left: 0; right: 0; border-radius: 8px; padding: 3px 4px; overflow: hidden; font-size: 9.5px; line-height: 1.15; background: color-mix(in srgb, var(--c) 28%, var(--carte-pleine)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 3px solid var(--c); }
+.bloc-s b { display: block; font-size: 14px; }
+.bloc-s span { display: block; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bloc-s small { color: var(--texte-2); }
+.bloc-s.annule { opacity: .55; background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--rouge) 14%, transparent) 0 5px, transparent 5px 10px); border-color: var(--rouge); }
+.bloc-s.annule span { text-decoration: line-through; text-decoration-color: var(--rouge); }
+.bloc-s.fini { opacity: .45; }
+.bloc-s .ab { position: absolute; top: 2px; right: 2px; font-size: 8px; font-weight: 800; padding: 0 3px; border-radius: 3px; background: rgba(0,0,0,.4); color: #fff; }
+.ligne-mtn-s { position: absolute; left: 30px; right: 0; height: 2px; background: #FF5CA8; box-shadow: 0 0 8px #FF5CA8; z-index: 3; }
+.ligne-mtn-s::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #FF5CA8; }
+.ligne-mtn-s i { position: absolute; left: -30px; top: -7px; font-size: 9px; font-style: normal; font-weight: 800; color: #fff; background: #FF5CA8; padding: 1px 3px; border-radius: 4px; }
+
+/* Vue jour */
+.bande-jours { display: flex; gap: 6px; margin-top: 10px; }
+.bande-jours span { flex: 1; text-align: center; padding: 7px 0; border-radius: 14px; background: var(--carte); border: 1px solid var(--bord); font-size: 11px; font-weight: 700; color: var(--texte-2); }
+.bande-jours span b { display: block; font-size: 18px; color: var(--texte); }
+.bande-jours span.actif { background: var(--degrade); border-color: transparent; color: #fff; }
+.bande-jours span.actif b { color: #fff; }
+.jour-vue { position: relative; margin-top: 12px; }
+.ligne-heure { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--bord); }
+.ligne-heure span { position: absolute; left: 0; top: -7px; font-size: 10px; color: var(--texte-2); background: var(--fond); padding-right: 4px; font-variant-numeric: tabular-nums; }
+.bloc-j { position: absolute; left: 44px; right: 0; border-radius: 14px; padding: 8px 12px; display: flex; gap: 10px; align-items: center; background: color-mix(in srgb, var(--c) 22%, var(--carte-pleine)); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); border-left: 4px solid var(--c); overflow: hidden; }
+.bloc-j .ico { font-size: 22px; }
+.bloc-j b { display: block; font-size: 15px; }
+.bloc-j > div { min-width: 0; }
+.bloc-j small { font-size: 12px; color: var(--texte-2); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bloc-j.court { padding: 4px 12px; } .bloc-j.court b { font-size: 14px; } .bloc-j.court .ico { font-size: 18px; }
+.bloc-j .droite { margin-left: auto; text-align: right; }
+.bloc-j.en-cours { box-shadow: 0 0 18px color-mix(in srgb, var(--c) 45%, transparent); }
+.bloc-j.annule { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--rouge) 12%, transparent) 0 6px, transparent 6px 12px); border-color: var(--rouge); }
+.bloc-j.annule b { text-decoration: line-through; text-decoration-color: var(--rouge); color: var(--texte-2); }
+.ligne-mtn-j { position: absolute; left: 38px; right: 0; height: 2px; background: #FF5CA8; box-shadow: 0 0 8px #FF5CA8; z-index: 3; }
+.ligne-mtn-j::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: #FF5CA8; }
+.pause-j { position: absolute; left: 44px; right: 0; display: grid; place-items: center; font-size: 11px; color: var(--texte-2); border-radius: 10px; border: 1px dashed var(--bord); }
+
+/* Détail d'un cours */
+.tete-cours { padding: 16px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 60%, #1a1640), rgba(124,92,255,.5)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+:root[data-theme="clair"] .tete-cours { background: linear-gradient(135deg, var(--c), #7C5CFF); }
+.tete-cours .l1 { display: flex; gap: 12px; align-items: center; }
+.tete-cours .ico { width: 54px; height: 54px; border-radius: 17px; display: grid; place-items: center; font-size: 28px; background: rgba(255,255,255,.16); }
+.tete-cours b { font-size: 23px; display: block; } .tete-cours small { opacity: .85; }
+.infos-cours { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.infos-cours div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.14); font-size: 12px; }
+.infos-cours div b { font-size: 15px; display: block; }
+.case-d { width: 24px; height: 24px; border-radius: 8px; border: 2.5px solid var(--c); flex-shrink: 0; }
+.actions-cours { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions-cours span { padding: 12px 10px; border-radius: 16px; background: var(--carte); border: 1px solid var(--bord); font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+  <symbol id="drapeau-fr" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></symbol>
+  <symbol id="drapeau-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></symbol>
+  <symbol id="drapeau-de" viewBox="0 0 30 18" preserveAspectRatio="xMidYMid slice"><rect width="30" height="6" fill="#000"/><rect y="6" width="30" height="6" fill="#DD0000"/><rect y="12" width="30" height="6" fill="#FFCE00"/></symbol>
+  <symbol id="drapeau-it" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></symbol>
+  <symbol id="drapeau-es" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#C60B1E"/><rect y="5" width="30" height="10" fill="#FFC400"/></symbol>
+  <symbol id="drapeau-pt" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE000" stroke-width="1.6"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".8"/></symbol>
+</defs></svg>
+<header class="page-tete"><h1>Agendo · <span class="degrade">Onglet Horaire</span></h1><div><a href="index.html">← Toutes les maquettes</a> &nbsp; <button class="bascule" id="bascule">☀️ Mode clair</button></div></header>
+<div class="galerie" id="galerie"></div>
+<script>
+/* =========================================================
+   KIT COMMUN : données d'exemple et gabarits des maquettes
+   (dans l'app, tout viendra des données de l'élève et des fichiers de langue)
+   ========================================================= */
+const M = {
+  fr: { nom: "Français", ico: "📖", c: "#F472B6", salle: "A305", prof: "Mme Roux" },
+  ma: { nom: "Mathématiques", ico: "📐", c: "#22D3EE", salle: "D305", prof: "M. Rossi" },
+  al: { nom: "Allemand", ico: "🇩🇪", c: "#FB923C", salle: "C204", prof: "Frau Weber" },
+  an: { nom: "Anglais", ico: "🇬🇧", c: "#A78BFA", salle: "BE05", prof: "Mr Clark" },
+  bi: { nom: "Biologie", ico: "🧬", c: "#A3E635", salle: "B203", prof: "M. Duval" },
+  ch: { nom: "Chimie", ico: "🧪", c: "#2DD4BF", salle: "B104", prof: "Mme Nguyen" },
+  ph: { nom: "Physique", ico: "⚛️", c: "#60A5FA", salle: "B104", prof: "M. Favre" },
+  hi: { nom: "Histoire", ico: "🏛️", c: "#FACC15", salle: "B202", prof: "M. Martin" },
+  ge: { nom: "Géographie", ico: "🌍", c: "#34D399", salle: "CE02", prof: "Mme Keller" },
+  sp: { nom: "Éducation physique", ico: "🏃", c: "#F87171", salle: "GYM3", prof: "Mme Costa" },
+  ph2:{ nom: "Philosophie", ico: "💭", c: "#94A3B8", salle: "A305", prof: "M. Blanc" },
+};
+const PERIODES = [["08:15","09:00"],["09:05","09:50"],["10:10","10:55"],["11:00","11:45"],["11:50","12:35"],["12:40","13:25"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:00","17:45"]];
+/* Horaire de la semaine : [jour 0-4, première période, dernière période, matière, semaine "AB"/"A"/"B"] */
+const SEMAINE = [
+  [0,0,1,"fr"],[0,2,3,"hi"],[0,5,5,"al"],[0,8,9,"ma"],
+  [1,0,1,"ge"],[1,2,3,"ma"],[1,4,4,"al"],[1,6,7,"bi"],[1,8,9,"sp"],
+  [2,0,1,"an"],[2,2,3,"ch","A"],[2,2,3,"ph","B"],
+  [3,0,1,"ph"],[3,2,3,"fr"],[3,6,7,"ph2"],
+  [4,2,3,"an"],[4,6,7,"bi"],[4,8,9,"al"],
+];
+const min = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const fmtH = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const virgule = x => String(x).replace(".", ",");
+
+const ICONES_ONGLETS = {
+  aujourdhui: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  horaire: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  devoirs: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  moyennes: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  matieres: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+};
+const NOMS_ONGLETS = { aujourdhui: "Aujourd'hui", horaire: "Horaire", devoirs: "Devoirs", moyennes: "Moyennes", matieres: "Matières" };
+function barreOnglets(actif) {
+  return `<nav class="onglets">${Object.keys(ICONES_ONGLETS).map(k =>
+    `<span class="o ${k === actif ? "actif" : ""}"><span class="pastille"><svg viewBox="0 0 24 24">${ICONES_ONGLETS[k]}</svg>${k === "devoirs" ? `<span class="compteur">2</span>` : ""}</span>${NOMS_ONGLETS[k]}</span>`).join("")}</nav>`;
+}
+/* Un téléphone : contenu + (facultatif) barre d'onglets + extra (feuille, FAB…) */
+function tel(contenu, onglet = null, extra = "") {
+  return `<div class="tel"><div class="ecran"><div class="ilot"></div>
+    <div class="contenu ${onglet ? "" : "sans-onglets"}">${contenu}</div>${onglet ? barreOnglets(onglet) : ""}${extra}</div></div>`;
+}
+const bloc = (n, titre, legende, telephone) => `<div class="bloc-maquette">${telephone}<h2><b>${n}</b>${titre}</h2><p class="legende">${legende}</p></div>`;
+function basculeTheme() {
+  document.getElementById("bascule").onclick = e => {
+    const clair = document.documentElement.dataset.theme !== "clair";
+    document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+    e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+  };
+}
+
+const T0 = min("08:15"), T1 = min("16:55");
+const MAINTENANT = min("10:48"), AUJOURDHUI = 1;   // mardi 10h48 (exemple)
+
+/* ===== 1 · Vue semaine ===== */
+function vueSemaine() {
+  const H = 470, px = m => (m - T0) / (T1 - T0) * H;
+  const jours = [["Lu", 30], ["Ma", 1], ["Me", 2], ["Je", 3], ["Ve", 4]];
+  let html = `<div class="semaine"><div></div>${jours.map(([j, n], i) => `<div class="jour ${i === AUJOURDHUI ? "aujourdhui" : ""}">${j}<b>${n}</b></div>`).join("")}`;
+  html += `<div class="heures-col" style="height:${H}px">${["08:15","10:10","12:00","14:00","16:00"].map(h => `<span style="top:${px(min(h))}px">${fmtH(min(h))}</span>`).join("")}</div>`;
+  for (let j = 0; j < 5; j++) {
+    html += `<div class="colonne" style="height:${H}px">${SEMAINE.filter(c => c[0] === j && (c[4] || "AB") !== "B").map(([, de, a, m, s]) => {
+      const d = min(PERIODES[de][0]), f = min(PERIODES[a][1]);
+      const annule = j === 1 && m === "bi", fini = j < AUJOURDHUI || (j === AUJOURDHUI && f <= MAINTENANT);
+      return `<div class="bloc-s ${annule ? "annule" : fini ? "fini" : ""}" style="--c:${M[m].c};top:${px(d)}px;height:${px(f) - px(d) - 2}px">${s ? `<i class="ab">${s}</i>` : ""}<b>${M[m].ico}</b><span>${M[m].nom}</span><small>${M[m].salle}</small></div>`;
+    }).join("")}</div>`;
+  }
+  html += `<div class="ligne-mtn-s" style="top:${px(MAINTENANT) + 46}px"><i>${fmtH(MAINTENANT)}</i></div></div>`;
+  return html;
+}
+
+/* ===== 2 · Vue jour ===== */
+function vueJour() {
+  const H = 700, px = m => (m - T0) / (T1 - T0) * H;
+  let html = `<div class="jour-vue" style="height:${H + 10}px">`;
+  ["08:15","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00"].forEach(h => html += `<div class="ligne-heure" style="top:${px(min(h))}px"><span>${fmtH(min(h))}</span></div>`);
+  SEMAINE.filter(c => c[0] === AUJOURDHUI).forEach(([, de, a, m]) => {
+    const d = min(PERIODES[de][0]), f = min(PERIODES[a][1]), x = M[m];
+    const annule = m === "bi", enCours = MAINTENANT >= d && MAINTENANT < f;
+    const court = f - d < 60;   // cours d'une seule période : présentation compacte
+    html += `<div class="bloc-j ${annule ? "annule" : ""} ${enCours ? "en-cours" : ""} ${court ? "court" : ""}" style="--c:${x.c};top:${px(d)}px;height:${px(f) - px(d) - 4}px">
+      <span class="ico">${x.ico}</span><div><b>${x.nom}</b><small>${fmtH(d)}–${fmtH(f)} · ${x.salle}${court ? "" : " · " + x.prof}</small></div>
+      <span class="droite">${annule ? `<span class="tag annule">Annulé</span>` : enCours ? `<span class="tag important">En cours</span>` : m === "ma" ? "" : ""}${m === "al" ? `<span class="tag coef">📝 1 devoir</span>` : ""}</span></div>`;
+  });
+  html += `<div class="pause-j" style="top:${px(min("09:50"))}px;height:${px(min("10:10")) - px(min("09:50")) - 3}px">☕ Pause · 20 min</div>`;
+  html += `<div class="ligne-mtn-j" style="top:${px(MAINTENANT)}px"></div></div>`;
+  return html;
+}
+
+const E = [];
+E.push(bloc(1, "Vue semaine",
+  "Du lundi au vendredi, hauteur proportionnelle à la durée. Le jour actuel est mis en avant, la ligne rose montre l'heure actuelle. En haut : « Semaine A », et on balaie vers la gauche ou la droite pour changer de semaine. Les cours finis sont estompés, le cours annulé est barré.",
+  tel(`<div class="tete"><h1>Horaire</h1><span class="bouton-icone">⤴︎</span><span class="avatar">B</span></div>
+    <div class="segments"><span>Jour</span><span class="actif">Semaine</span></div>
+    <div class="navigation-sem"><span class="fleche-nav">‹</span><span class="centre">30 nov. – 4 déc. <span class="badge-ab">Semaine A</span><small>semaine 49</small></span><span class="fleche-nav">›</span></div>
+    ${vueSemaine()}
+    <p class="indice-balayage">← balaie pour changer de semaine →</p>`, "horaire")));
+
+E.push(bloc(2, "Vue jour",
+  "Un jour à la fois : on balaie pour passer au jour suivant, ou on touche la bande des jours. Les cours sont détaillés (heure, salle, prof, devoirs liés), avec les pauses et la ligne « maintenant ».",
+  tel(`<div class="tete"><h1>Horaire</h1><span class="bouton-icone">⤴︎</span><span class="avatar">B</span></div>
+    <div class="segments"><span class="actif">Jour</span><span>Semaine</span></div>
+    <div class="bande-jours"><span>Lu<b>30</b></span><span class="actif">Ma<b>1</b></span><span>Me<b>2</b></span><span>Je<b>3</b></span><span>Ve<b>4</b></span></div>
+    ${vueJour()}`, "horaire")));
+
+E.push(bloc(3, "Détail d'un cours",
+  "Toucher un cours ouvre sa fiche : salle, prof, horaire, semaine A/B, devoirs liés et prochaine évaluation, actions (absent, retard, annulé aujourd'hui, partager ce cours, modifier).",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre"></span><span class="bouton-icone">✏️</span></div>
+    <div class="tete-cours" style="--c:${M.ma.c};margin-top:10px">
+      <div class="l1"><span class="ico">${M.ma.ico}</span><div><b>Mathématiques</b><small>Mardi · H3–H4 · toutes les semaines</small></div></div>
+      <div class="infos-cours"><div>📍 Salle<b>D305</b></div><div>👤 Prof<b>M. Rossi</b></div><div>🕒 Horaire<b>10h10 – 11h45</b></div><div>🗓️ Aussi<b>Lun 15h20</b></div></div>
+    </div>
+    <div class="section"><h2>Devoirs pour ce cours</h2><button>＋</button></div>
+    <div class="carte"><div class="ligne" style="--c:${M.ma.c}"><span class="case-d"></span><div class="txt"><b>Série 3, ex. 1 à 8</b><small>pour vendredi</small></div><span class="tag important">IMPORTANT</span></div>
+      <div class="ligne" style="--c:${M.ma.c}"><span class="case-d"></span><div class="txt"><b>Relire le chapitre 4</b><small>pour vendredi</small></div></div></div>
+    <div class="section"><h2>Prochaine évaluation</h2></div>
+    <div class="carte"><div class="ligne"><span style="font-size:26px;font-weight:800;color:var(--orange)">3 j</span><div class="txt"><b>Fonctions affines</b><small>vendredi</small></div><span class="tag epreuve">ÉPREUVE ×2</span></div></div>
+    <div class="section"><h2>Actions</h2></div>
+    <div class="actions-cours"><span>🙋 Absent</span><span>⏱️ En retard</span><span>🚫 Annulé aujourd'hui</span><span>📤 Partager ce cours</span></div>`, "horaire")));
+
+document.getElementById("galerie").innerHTML = E.join("");
+basculeTheme();
+</script>
+</body>
+</html>

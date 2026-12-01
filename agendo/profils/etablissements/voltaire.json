@@ -1,0 +1,72 @@
+{
+  "id": "voltaire",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "Collège Voltaire",
+  "types": [
+    "college"
+  ],
+  "verifie": false,
+  "_note": "Données des années précédentes, à confirmer.",
+  "complet": true,
+  "periodes": [
+    {
+      "nom": "H1",
+      "debut": "08:10",
+      "fin": "08:55"
+    },
+    {
+      "nom": "H2",
+      "debut": "09:00",
+      "fin": "09:45"
+    },
+    {
+      "nom": "H3",
+      "debut": "10:05",
+      "fin": "10:50"
+    },
+    {
+      "nom": "H4",
+      "debut": "10:55",
+      "fin": "11:40"
+    },
+    {
+      "nom": "H5",
+      "debut": "11:50",
+      "fin": "12:35"
+    },
+    {
+      "nom": "H6",
+      "debut": "12:40",
+      "fin": "13:25"
+    },
+    {
+      "nom": "H7",
+      "debut": "13:30",
+      "fin": "14:15"
+    },
+    {
+      "nom": "H8",
+      "debut": "14:20",
+      "fin": "15:05"
+    },
+    {
+      "nom": "H9",
+      "debut": "15:20",
+      "fin": "16:05"
+    },
+    {
+      "nom": "H10",
+      "debut": "16:10",
+      "fin": "16:55"
+    },
+    {
+      "nom": "H11",
+      "debut": "17:00",
+      "fin": "17:45"
+    }
+  ],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": false
+}

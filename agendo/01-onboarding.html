@@ -1,0 +1,1383 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agendo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+/* =========================================================
+   MAQUETTE – Agendo · Onboarding
+   Écran 1 : choix de la langue · Écran 2 : prénom
+   Direction « Néon », mode sombre / clair
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --champ: #151827; --page: #050608;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.8); --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --champ: #FFFFFF; --page: #DCDCE6;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); display: grid; place-items: center; transition: background .4s; }
+button, input { font: inherit; color: inherit; }
+
+/* ---------- Cadre de téléphone (grand écran) / plein écran (téléphone) ---------- */
+.telephone { width: 390px; height: 844px; border-radius: 54px; padding: 11px; background: #0c0c0e; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 44px; overflow: hidden; overflow: clip; background: var(--fond); transition: background .4s; }
+.ilot { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 110px; height: 32px; border-radius: 20px; background: #000; z-index: 20; }
+@media (max-width: 500px) {
+  body { display: block; }
+  .telephone { width: 100%; height: 100dvh; padding: 0; border-radius: 0; box-shadow: none; }
+  .ecran { border-radius: 0; } .ilot { display: none; }
+}
+
+/* Halos animés */
+.halo { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .9; animation: flotte 12s ease-in-out infinite alternate; pointer-events: none; }
+.halo.h1 { width: 320px; height: 320px; background: var(--halo-1); top: -80px; left: -100px; }
+.halo.h2 { width: 280px; height: 280px; background: var(--halo-2); top: 220px; right: -120px; animation-delay: -6s; }
+@keyframes flotte { to { transform: translate(40px, 30px) scale(1.15); } }
+
+/* ---------- Pages de l'onboarding (glissent de droite à gauche) ---------- */
+.page {
+  position: absolute; inset: 0; z-index: 1;
+  display: flex; flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 58px) 22px calc(env(safe-area-inset-bottom) + 26px);
+  transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .4s;
+}
+.page.apres { transform: translateX(100%); opacity: 0; pointer-events: none; }
+.page.avant { transform: translateX(-30%); opacity: 0; pointer-events: none; }
+
+/* Barre du haut */
+.haut { display: flex; align-items: center; gap: 14px; }
+.bouton-icone { width: 40px; height: 40px; border-radius: 14px; border: 1px solid var(--bord); background: var(--carte); backdrop-filter: blur(12px); display: grid; place-items: center; font-size: 18px; cursor: pointer; flex-shrink: 0; }
+.bouton-icone.cache { visibility: hidden; }
+.progression { flex: 1; }
+.rail { height: 8px; border-radius: 4px; background: var(--bord); overflow: hidden; }
+.rempli { height: 100%; border-radius: 4px; background: var(--neon); box-shadow: 0 0 12px rgba(255,92,168,.6); transition: width .8s cubic-bezier(.2,.8,.2,1); width: 0; }
+.progression small { display: block; margin-top: 6px; font-size: 12px; color: var(--texte-2); font-weight: 500; }
+
+/* Titres */
+h1 { font-size: 36px; font-weight: 800; line-height: 1.05; letter-spacing: -.8px; margin-top: 14px; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sous-titre { margin-top: 8px; font-size: 16px; color: var(--texte-2); line-height: 1.4; }
+
+/* ---------- Écran 1 : langue ---------- */
+.marque { display: flex; align-items: center; gap: 12px; margin-top: 26px; }
+.marque svg { width: 56px; height: 56px; filter: drop-shadow(0 8px 20px rgba(124,92,255,.45)); }
+.marque b { display: block; font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+.marque small { font-size: 14px; color: var(--texte-2); }
+.page-langue h1 { font-size: 30px; margin-top: 26px; }
+
+.langues { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.langue {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 11px 14px; border-radius: 18px; text-align: left; cursor: pointer;
+  background: var(--carte); border: 1.5px solid var(--bord); backdrop-filter: blur(12px);
+  transition: border-color .25s, box-shadow .25s, transform .15s;
+}
+.langue:active { transform: scale(.98); }
+.langue.choisie { border-color: transparent; background: linear-gradient(var(--fond), var(--fond)) padding-box, var(--neon) border-box; box-shadow: 0 0 20px rgba(124,92,255,.3); }
+:root[data-theme="clair"] .langue.choisie { background: linear-gradient(#fff, #fff) padding-box, var(--neon) border-box; }
+.drapeau { width: 34px; height: 34px; border-radius: 50%; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 0 1.5px var(--bord); }
+.drapeau svg { width: 100%; height: 100%; display: block; }
+.langue .nom { flex: 1; font-size: 18px; font-weight: 600; }
+.badge-detecte { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(34,211,238,.15); color: #22D3EE; white-space: nowrap; }
+:root[data-theme="clair"] .badge-detecte { color: #0891B2; }
+.coche { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; background: var(--degrade); transform: scale(0); transition: transform .3s cubic-bezier(.3,1.6,.5,1); }
+.langue.choisie .coche { transform: scale(1); }
+
+/* Aperçu des formats (date, compte à rebours, nombre) */
+.apercu-format { margin-top: 12px; font-size: 13px; color: var(--texte-2); text-align: center; min-height: 18px; }
+.apercu-format b { color: var(--texte); font-weight: 600; }
+
+/* ---------- Écran 2 : prénom ---------- */
+.question { margin-top: 48px; }
+.emoji-geant { font-size: 54px; display: inline-block; transform-origin: 70% 80%; }
+.page.active .emoji-geant { animation: salut 1.6s .5s ease-in-out 2; }
+@keyframes salut { 20%, 60% { transform: rotate(16deg); } 40%, 80% { transform: rotate(-8deg); } }
+.champ { display: block; margin-top: 30px; border-radius: 20px; padding: 2px; background: var(--bord); transition: background .3s, box-shadow .3s; }
+.champ:focus-within { background: var(--neon); box-shadow: 0 0 24px rgba(124,92,255,.35); }
+.champ input { width: 100%; border: 0; outline: 0; border-radius: 18px; padding: 18px 20px; font-size: 22px; font-weight: 600; background: var(--champ); }
+.champ input::placeholder { color: var(--texte-2); font-weight: 500; }
+.apercu { margin-top: 16px; min-height: 26px; font-size: 18px; font-weight: 600; color: var(--texte-2); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+.apercu.visible { opacity: 1; transform: none; }
+.apercu b { color: var(--texte); }
+
+/* Bas de page */
+.bas { margin-top: auto; padding-top: 14px; }
+.bouton-principal { width: 100%; border: 0; border-radius: 20px; padding: 18px; font-size: 18px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 30px rgba(255,92,168,.35); cursor: pointer; transition: transform .15s, opacity .3s, box-shadow .3s; }
+.bouton-principal:active { transform: scale(.97); }
+.bouton-principal:disabled { opacity: .35; box-shadow: none; cursor: default; }
+.note-bas { text-align: center; font-size: 13px; color: var(--texte-2); margin-top: 12px; }
+
+/* Apparition en cascade quand une page devient active */
+.page.active .apparait { animation: entree .6s cubic-bezier(.2,.8,.2,1) both; }
+.page.active .apparait:nth-child(2) { animation-delay: .08s; }
+.page.active .apparait:nth-child(3) { animation-delay: .16s; }
+.page.active .apparait:nth-child(4) { animation-delay: .24s; }
+@keyframes entree { from { opacity: 0; transform: translateY(16px); } }
+/* Fondu des textes quand on change de langue */
+.change { animation: fondu .35s; }
+@keyframes fondu { from { opacity: .2; } }
+.secoue { animation: secoue .4s; }
+@keyframes secoue { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; } }
+
+
+/* Un élément masqué reste masqué, même s'il a un style d'affichage */
+[hidden] { display: none !important; }
+
+/* =========================================================
+   Écran 3 : école (canton, type, année) + aperçu du profil
+   ========================================================= */
+.page-ecole .question, .page-matieres .question { margin-top: 22px; }
+.page-ecole h1, .page-matieres h1 { font-size: 32px; }
+.defile { overflow-y: auto; flex: 1; min-height: 0; margin: 0 -22px; padding: 0 22px 8px; scrollbar-width: none; }
+.defile::-webkit-scrollbar { display: none; }
+.etiquette-champ { display: block; font-size: 13px; font-weight: 600; color: var(--texte-2); margin: 16px 4px 7px; }
+.selecteur { position: relative; display: block; border-radius: 18px; padding: 2px; background: var(--bord); }
+.selecteur:focus-within { background: var(--neon); }
+.selecteur select { width: 100%; appearance: none; -webkit-appearance: none; border: 0; outline: 0; border-radius: 16px; padding: 14px 44px 14px 16px; font: inherit; font-size: 17px; font-weight: 600; color: var(--texte); background: var(--champ); cursor: pointer; }
+.selecteur::after { content: "▾"; position: absolute; right: 18px; top: 50%; transform: translateY(-50%); color: var(--texte-2); pointer-events: none; }
+.types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.type, .annee { border-radius: 16px; border: 1.5px solid var(--bord); background: var(--carte); cursor: pointer; transition: transform .15s, border-color .2s; }
+.type { display: flex; align-items: center; gap: 10px; padding: 12px; text-align: left; font-size: 15px; font-weight: 700; }
+.type span { font-size: 22px; }
+.type:active, .annee:active { transform: scale(.96); }
+.type.choisi, .annee.choisi { border-color: transparent; background: linear-gradient(var(--champ), var(--champ)) padding-box, var(--neon) border-box; box-shadow: 0 0 18px rgba(124,92,255,.28); }
+.annees { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.annee { padding: 12px 0; font-size: 18px; font-weight: 800; text-align: center; }
+.annee.choisi { background: var(--degrade); color: #fff; }
+.champ.petit { margin-top: 0; }
+.champ.petit input { font-size: 17px; padding: 14px 16px; }
+
+.carte-profil { margin-top: 18px; padding: 14px 16px; border-radius: 22px; background: linear-gradient(135deg, rgba(124,92,255,.22), rgba(255,92,168,.14)); border: 1px solid rgba(167,139,250,.35); }
+:root[data-theme="clair"] .carte-profil { background: linear-gradient(135deg, #EDE7FF, #FFE4F1); }
+.carte-profil .tete { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.carte-profil .tete svg { width: 26px; height: 26px; }
+.badge-exemple { margin-left: auto; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(250,204,21,.16); color: #FACC15; white-space: nowrap; }
+:root[data-theme="clair"] .badge-exemple { color: #A16207; }
+.carte-profil .nom-profil { font-size: 17px; font-weight: 800; margin-top: 8px; }
+.carte-profil ul { list-style: none; margin-top: 6px; display: flex; flex-direction: column; gap: 5px; font-size: 14px; }
+.carte-profil li { display: flex; gap: 8px; }
+.niveau { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bord); }
+.niveau:first-of-type { border-top: 0; padding-top: 0; }
+.niveau .titre-niveau { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.niveau .titre-niveau .badge-exemple { margin-left: auto; text-transform: none; letter-spacing: 0; }
+.niveau .contenu-niveau { font-size: 14px; margin-top: 3px; line-height: 1.4; }
+.niveau .contenu-niveau b { font-weight: 700; }
+.niveau.vide .contenu-niveau { color: var(--texte-2); font-style: italic; }
+.carte-profil .discret { font-size: 12px; color: var(--texte-2); margin-top: 8px; }
+
+/* =========================================================
+   Écran 4 : matières
+   ========================================================= */
+.groupe-titre { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); margin: 16px 4px 7px; }
+.liste-matieres { border-radius: 20px; background: var(--carte); border: 1px solid var(--bord); overflow: hidden; }
+.ligne-matiere { display: flex; align-items: center; gap: 12px; padding: 9px 12px; width: 100%; text-align: left; background: none; border: 0; cursor: pointer; }
+.ligne-matiere + .ligne-matiere { border-top: 1px solid var(--bord); }
+.case { width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 800; border: 2px solid var(--bord); transition: background .2s, border-color .2s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.ligne-matiere.cochee .case { background: var(--degrade); border-color: transparent; transform: scale(1.08); }
+.pastille-matiere { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 20px; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 35%, transparent); cursor: pointer; transition: transform .15s; }
+.pastille-matiere:active { transform: scale(.9); }
+.ligne-matiere:not(.cochee) .pastille-matiere { filter: grayscale(.7); opacity: .55; box-shadow: none; }
+.ligne-matiere .nom { flex: 1; font-size: 16px; font-weight: 600; }
+.ligne-matiere:not(.cochee) .nom { color: var(--texte-2); }
+.ligne-matiere .perso { font-size: 11px; color: var(--texte-2); display: block; font-weight: 500; }
+.ligne-matiere.ajouter .pastille-matiere { --c: #7C5CFF; filter: none; opacity: 1; border-style: dashed; }
+.ligne-matiere.ajouter .nom { color: #A78BFA; font-weight: 700; }
+:root[data-theme="clair"] .ligne-matiere.ajouter .nom { color: #6D4AFF; }
+
+/* =========================================================
+   Écran 5 : système de notes
+   ========================================================= */
+.page-notes .question { margin-top: 22px; }
+.page-notes h1 { font-size: 32px; }
+.carte-canton { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 11px 13px; border-radius: 16px; font-size: 13px; background: rgba(34,211,238,.1); border: 1px solid rgba(34,211,238,.35); }
+.carte-canton b { display: block; font-size: 14px; }
+.systemes { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.systeme { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; text-align: left; background: var(--carte); border: 1.5px solid var(--bord); cursor: pointer; }
+.systeme .grand { width: 54px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-size: 16px; font-weight: 800; background: rgba(124,92,255,.16); flex-shrink: 0; }
+.systeme b { display: block; font-size: 16px; }
+.systeme small { color: var(--texte-2); font-size: 13px; }
+.systeme.choisi { border-color: transparent; background: linear-gradient(var(--champ), var(--champ)) padding-box, var(--neon) border-box; box-shadow: 0 0 18px rgba(124,92,255,.28); }
+.systeme.choisi .grand { background: var(--degrade); color: #fff; }
+.exemple-calcul { margin-top: 12px; padding: 12px 14px; border-radius: 18px; background: var(--carte); border: 1px solid var(--bord); font-size: 13px; }
+.exemple-calcul .titre-ex { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.exemple-calcul .chaine { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.puce-note { padding: 4px 9px; border-radius: 9px; font-weight: 700; background: var(--champ); border: 1px solid var(--bord); }
+.puce-note small { color: var(--texte-2); font-weight: 600; font-size: 11px; }
+.fleche-ex { color: var(--texte-2); }
+.resultat-ex { padding: 4px 10px; border-radius: 9px; font-weight: 800; color: #fff; background: var(--degrade); }
+.resultat-ex.insuffisant { background: linear-gradient(90deg, #F87171, #FB923C); }
+.verdict { margin-top: 8px; font-size: 12px; color: var(--texte-2); }
+.bouton-perso { display: block; margin: 12px auto 0; background: none; border: 0; color: #A78BFA; font-weight: 700; font-size: 14px; cursor: pointer; }
+:root[data-theme="clair"] .bouton-perso { color: #6D4AFF; }
+.reglages-notes { margin-top: 8px; display: flex; flex-direction: column; gap: 12px; }
+.reglage-note .lib { font-size: 13px; font-weight: 600; color: var(--texte-2); margin: 0 4px 6px; display: block; }
+.puces-reglage { display: flex; gap: 6px; flex-wrap: wrap; }
+.puces-reglage button { padding: 8px 12px; border-radius: 12px; font-size: 14px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; font-variant-numeric: tabular-nums; }
+.puces-reglage button.choisi { background: var(--degrade); color: #fff; border-color: transparent; }
+
+/* =========================================================
+   Écran 6 : objectifs
+   ========================================================= */
+.page-objectifs .question { margin-top: 22px; }
+.page-objectifs h1 { font-size: 32px; }
+.carte-objectif { margin-top: 16px; padding: 16px; border-radius: 24px; display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, rgba(124,92,255,.22), rgba(255,92,168,.14)); border: 1px solid rgba(167,139,250,.35); }
+:root[data-theme="clair"] .carte-objectif { background: linear-gradient(135deg, #EDE7FF, #FFE4F1); }
+.anneau-objectif { position: relative; width: 104px; height: 104px; flex-shrink: 0; }
+.anneau-objectif svg { transform: rotate(-90deg); }
+.anneau-objectif .arc { transition: stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 0 6px rgba(255,92,168,.6)); }
+.anneau-objectif b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.reglage-objectif { flex: 1; }
+.reglage-objectif .lib { font-size: 13px; font-weight: 700; color: var(--texte-2); }
+.stepper { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.stepper button { width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--bord); background: var(--carte); font-size: 22px; font-weight: 700; cursor: pointer; }
+.stepper button:active { transform: scale(.92); }
+.stepper .valeur-obj { min-width: 54px; text-align: center; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.raccourcis-obj { display: flex; gap: 6px; margin-top: 12px; }
+.raccourcis-obj button { flex: 1; padding: 9px 0; border-radius: 12px; font-weight: 700; font-size: 15px; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; font-variant-numeric: tabular-nums; }
+.raccourcis-obj button.choisi { background: var(--degrade); color: #fff; border-color: transparent; }
+.phrase-exemple { margin-top: 12px; padding: 11px 13px; border-radius: 16px; font-size: 13px; line-height: 1.4; background: var(--carte); border: 1px solid var(--bord); }
+.phrase-exemple b { color: #A78BFA; } :root[data-theme="clair"] .phrase-exemple b { color: #6D4AFF; }
+.ligne-interrupteur { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding: 12px 14px; border-radius: 18px; background: var(--carte); border: 1px solid var(--bord); font-size: 15px; font-weight: 600; cursor: pointer; }
+.ligne-interrupteur .txt { flex: 1; } .ligne-interrupteur small { display: block; font-size: 12px; font-weight: 400; color: var(--texte-2); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; transition: background .25s; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .25s cubic-bezier(.3,1.4,.5,1); }
+.inter.on { background: var(--degrade); } .inter.on::after { transform: translateX(18px); }
+.objectif-matiere { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.objectif-matiere + .objectif-matiere { border-top: 1px solid var(--bord); }
+.objectif-matiere .pastille-matiere { width: 34px; height: 34px; font-size: 17px; cursor: default; }
+.objectif-matiere .nom { flex: 1; font-size: 15px; font-weight: 600; }
+.objectif-matiere .stepper { margin: 0; gap: 4px; }
+.objectif-matiere .stepper button { width: 32px; height: 32px; border-radius: 10px; font-size: 17px; }
+.objectif-matiere .stepper .valeur-obj { min-width: 40px; font-size: 16px; }
+.objectif-matiere .stepper .valeur-obj.general { color: var(--texte-2); font-weight: 600; }
+.lien-passer { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--texte-2); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+/* =========================================================
+   Écran 7 : horaire (choix de la méthode + grille rapide)
+   ========================================================= */
+.page-horaire .question { margin-top: 18px; }
+.page-horaire h1 { font-size: 32px; }
+.carte-periodes { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 11px 13px; border-radius: 16px; font-size: 13px; background: var(--carte); border: 1px solid var(--bord); }
+.carte-periodes b { display: block; font-size: 14px; }
+.carte-periodes .txt { flex: 1; }
+.carte-periodes.manque { background: rgba(250,204,21,.1); border-color: rgba(250,204,21,.35); }
+.methodes { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+.methode { display: flex; gap: 13px; align-items: center; padding: 13px; border-radius: 20px; text-align: left; background: var(--carte); border: 1.5px solid var(--bord); cursor: pointer; }
+.methode .ico { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+.methode b { display: block; font-size: 16px; }
+.methode small { display: block; font-size: 13px; color: var(--texte-2); line-height: 1.35; margin-top: 2px; }
+.methode.recommandee { border-color: transparent; background: linear-gradient(var(--champ), var(--champ)) padding-box, var(--neon) border-box; box-shadow: 0 0 20px rgba(124,92,255,.25); }
+.methode .fleche { margin-left: auto; color: var(--texte-2); font-size: 20px; }
+.badge-reco { display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--degrade); color: #fff; vertical-align: middle; }
+
+/* Grille */
+.barre-grille { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.barre-grille .compte { font-size: 13px; color: var(--texte-2); font-weight: 600; }
+.semaines-ab { display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--carte); border: 1px solid var(--bord); }
+.semaines-ab button { padding: 5px 10px; border-radius: 8px; border: 0; background: none; font-size: 12px; font-weight: 800; color: var(--texte-2); cursor: pointer; }
+.semaines-ab button.choisi { background: var(--degrade); color: #fff; }
+.grille-ob { margin-top: 8px; display: grid; grid-template-columns: 40px repeat(5, 1fr); gap: 3px; }
+.grille-ob .jour { text-align: center; font-size: 12px; font-weight: 700; color: var(--texte-2); padding-bottom: 2px; text-transform: capitalize; }
+.grille-ob .h { font-size: 10px; line-height: 1.1; color: var(--texte-2); text-align: right; padding-right: 4px; display: flex; flex-direction: column; justify-content: center; font-variant-numeric: tabular-nums; }
+.grille-ob .h b { color: var(--texte); font-size: 11px; }
+.grille-ob .h.manque b { color: #FACC15; }
+.case-ob { height: 40px; border-radius: 9px; border: 1px dashed color-mix(in srgb, var(--texte-2) 32%, transparent); cursor: pointer; display: grid; place-items: center; color: transparent; font-size: 16px; }
+.case-ob:hover, .case-ob.visee { border: 1.5px solid #7C5CFF; background: rgba(124,92,255,.15); color: #A78BFA; }
+.case-ob.manque { border-color: rgba(250,204,21,.35); background: repeating-linear-gradient(45deg, rgba(250,204,21,.07) 0 6px, transparent 6px 12px); cursor: default; }
+.bloc-ob { height: 40px; border-radius: 9px; padding: 3px 4px; overflow: hidden; cursor: pointer; font-size: 10px; line-height: 1.15; background: color-mix(in srgb, var(--c) 30%, var(--champ)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 3px solid var(--c); position: relative; animation: pop-ob .4s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop-ob { from { transform: scale(.5); opacity: 0; } }
+.bloc-ob b { display: block; font-size: 15px; }
+.bloc-ob span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-weight: 700; }
+.bloc-ob .ab { position: absolute; top: 2px; right: 3px; font-size: 9px; font-weight: 800; padding: 0 3px; border-radius: 4px; background: rgba(0,0,0,.35); color: #fff; }
+.ligne-ajout-h { grid-column: 1 / -1; margin-top: 4px; padding: 8px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 700; color: #FACC15; border: 1px dashed rgba(250,204,21,.45); cursor: pointer; }
+.feuille-matieres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; max-height: 300px; overflow-y: auto; }
+.feuille-matieres button { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 14px; padding: 8px 4px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; color: var(--texte); }
+.feuille-matieres button span { font-size: 20px; }
+.feuille-matieres button.actuelle { box-shadow: 0 0 0 2px var(--texte); }
+.retirer-cours { display: block; margin: 12px auto 0; border: 0; background: none; color: #F87171; font-weight: 700; font-size: 14px; cursor: pointer; }
+.toast-ob { position: absolute; z-index: 40; left: 50%; top: 60px; transform: translateX(-50%); padding: 9px 14px; border-radius: 14px; font-size: 13px; font-weight: 600; background: #fff; color: #12142B; box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: nowrap; animation: toast-ob 2.4s forwards; pointer-events: none; }
+@keyframes toast-ob { 0% { opacity: 0; transform: translate(-50%, -8px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* =========================================================
+   Écran 8 : notifications
+   ========================================================= */
+.pile-notifs { position: relative; height: 196px; margin-top: 18px; }
+.notif { position: absolute; left: 0; right: 0; display: flex; gap: 10px; padding: 11px 12px; border-radius: 20px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.15); backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+:root[data-theme="clair"] .notif { background: rgba(255,255,255,.92); border-color: rgba(20,20,60,.08); }
+.notif svg { width: 34px; height: 34px; flex-shrink: 0; }
+.notif .corps { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; }
+.notif .corps b { display: flex; justify-content: space-between; font-size: 13px; }
+.notif .corps b small { font-weight: 400; opacity: .6; font-size: 11px; }
+.notif.n1 { top: 0; transform: scale(.9); opacity: .55; }
+.notif.n2 { top: 56px; transform: scale(.95); opacity: .8; }
+.notif.n3 { top: 114px; }
+.page.active .notif.n3 { animation: arrivee-notif .9s .3s both cubic-bezier(.2,.8,.2,1); }
+@keyframes arrivee-notif { from { transform: translateY(-34px); opacity: 0; } }
+.page-notifs h1 { font-size: 32px; margin-top: 18px; }
+.avantages { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; font-size: 15px; }
+.avantages div { display: flex; gap: 10px; align-items: center; }
+.avantages span { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--carte); border: 1px solid var(--bord); flex-shrink: 0; }
+.note-ios { font-size: 12px; color: var(--texte-2); text-align: center; line-height: 1.35; margin-top: 6px; }
+/* Fausse demande du système (maquette) */
+.dialogue-systeme { position: absolute; z-index: 50; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.35); }
+.dialogue-systeme .boite { width: 270px; border-radius: 16px; overflow: hidden; background: rgba(242,242,247,.96); color: #000; text-align: center; font-family: -apple-system, system-ui, sans-serif; animation: pop-ob .3s ease-out; }
+.dialogue-systeme .boite p { padding: 18px 16px 14px; font-size: 14px; line-height: 1.35; }
+.dialogue-systeme .boite p b { display: block; font-size: 16px; margin-bottom: 4px; }
+.dialogue-systeme .boite div { display: flex; border-top: 1px solid rgba(0,0,0,.15); }
+.dialogue-systeme .boite button { flex: 1; padding: 11px; border: 0; background: none; font-size: 16px; color: #007AFF; cursor: pointer; }
+.dialogue-systeme .boite button + button { border-left: 1px solid rgba(0,0,0,.15); font-weight: 600; }
+.etat-notifs { margin-top: 14px; padding: 12px 14px; border-radius: 16px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
+.etat-notifs.ok { background: rgba(52,211,153,.14); border: 1px solid rgba(52,211,153,.4); }
+.etat-notifs.refus { background: rgba(250,204,21,.12); border: 1px solid rgba(250,204,21,.35); }
+.etapes-ios { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.etapes-ios div { display: flex; gap: 10px; align-items: center; padding: 11px 13px; border-radius: 16px; background: var(--carte); border: 1px solid var(--bord); font-size: 14px; }
+.etapes-ios b.num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--degrade); color: #fff; font-size: 13px; flex-shrink: 0; }
+
+/* =========================================================
+   Écran 9 : bienvenue
+   ========================================================= */
+.page-bienvenue { text-align: center; }
+.page-bienvenue .logo-geant { width: 112px; height: 112px; margin: 46px auto 0; filter: drop-shadow(0 18px 40px rgba(124,92,255,.55)); }
+.page.active .logo-geant { animation: logo-arrive 1s .1s both cubic-bezier(.3,1.5,.5,1); }
+@keyframes logo-arrive { from { transform: scale(.2) rotate(-25deg); opacity: 0; } }
+.page-bienvenue h1 { font-size: 40px; margin-top: 22px; }
+.page.active .page-bienvenue-titre { animation: entree .7s .5s both cubic-bezier(.2,.8,.2,1); }
+.recap { margin-top: 22px; text-align: left; border-radius: 22px; background: var(--carte); border: 1px solid var(--bord); overflow: hidden; }
+.recap div { display: flex; align-items: center; gap: 12px; padding: 11px 14px; font-size: 15px; }
+.recap div + div { border-top: 1px solid var(--bord); }
+.recap span.i { width: 30px; text-align: center; font-size: 19px; }
+.recap b { margin-left: auto; font-weight: 700; text-align: right; }
+.page.active .recap div { animation: entree .5s both cubic-bezier(.2,.8,.2,1); }
+.page.active .recap div:nth-child(1) { animation-delay: .8s; } .page.active .recap div:nth-child(2) { animation-delay: .9s; }
+.page.active .recap div:nth-child(3) { animation-delay: 1s; } .page.active .recap div:nth-child(4) { animation-delay: 1.1s; }
+.page.active .recap div:nth-child(5) { animation-delay: 1.2s; }
+#confettis { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+
+/* Feuille d'édition (couleur, icône, nom) */
+.voile { position: absolute; inset: 0; z-index: 30; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.feuille { position: absolute; z-index: 31; left: 0; right: 0; bottom: 0; padding: 10px 20px 24px; border-radius: 28px 28px 0 0; background: var(--champ); border-top: 1px solid var(--bord); transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.edition-ouverte .voile, .cours-ouvert .voile { opacity: 1; pointer-events: auto; }
+.cours-ouvert #feuille-cours { transform: none; visibility: visible; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.edition-ouverte .feuille { transform: none; visibility: visible; }
+#feuille-cours:not(.cours-ouvert *), #feuille:not(.edition-ouverte *) { visibility: hidden; transition: transform .45s cubic-bezier(.2,.8,.2,1), visibility 0s .45s; }
+.edition-ouverte .feuille { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.feuille-tete { display: flex; align-items: center; gap: 14px; }
+.feuille-tete .pastille-matiere { width: 58px; height: 58px; font-size: 30px; }
+.feuille-tete h2 { font-size: 20px; font-weight: 800; }
+.feuille .etiquette-champ { margin-top: 14px; }
+.couleurs { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.couleurs button { aspect-ratio: 1; border-radius: 50%; border: 0; background: var(--c); cursor: pointer; box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); }
+.couleurs button.choisi { box-shadow: 0 0 0 3px var(--champ), 0 0 0 5px var(--texte); }
+.icones { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.icones button { aspect-ratio: 1; border-radius: 12px; border: 0; background: none; font-size: 21px; cursor: pointer; }
+.icones button.choisi { background: rgba(124,92,255,.25); box-shadow: inset 0 0 0 1.5px #7C5CFF; }
+.note-perso { font-size: 12px; color: var(--texte-2); margin: 6px 4px 0; min-height: 16px; }
+.feuille .bouton-principal { margin-top: 16px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+  <symbol id="drapeau-fr" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></symbol>
+  <symbol id="drapeau-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></symbol>
+  <symbol id="drapeau-de" viewBox="0 0 30 18" preserveAspectRatio="xMidYMid slice"><rect width="30" height="6" fill="#000"/><rect y="6" width="30" height="6" fill="#DD0000"/><rect y="12" width="30" height="6" fill="#FFCE00"/></symbol>
+  <symbol id="drapeau-it" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></symbol>
+  <symbol id="drapeau-es" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#C60B1E"/><rect y="5" width="30" height="10" fill="#FFC400"/></symbol>
+  <symbol id="drapeau-pt" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE000" stroke-width="1.6"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".8"/></symbol>
+</defs></svg>
+
+<div class="telephone"><div class="ecran" id="ecran">
+  <div class="ilot"></div>
+  <div class="halo h1"></div><div class="halo h2"></div>
+
+  <!-- ===================== 1 · LANGUE ===================== -->
+  <section class="page page-langue" id="page-langue">
+    <div class="haut">
+      <span class="bouton-icone cache"></span>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="1"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="marque apparait">
+      <svg viewBox="0 0 100 100"><use href="#logo"/></svg>
+      <div><b class="degrade">Agendo</b><small data-i18n="marque.slogan"></small></div>
+    </div>
+    <h1 class="apparait" data-i18n="langue.titre"></h1>
+    <p class="sous-titre apparait" data-i18n="langue.sous_titre"></p>
+    <div class="langues apparait" id="langues"></div>
+    <p class="apercu-format" id="apercu-format"></p>
+    <!-- iPhone dans Safari : installer avant de commencer, sinon les réponses restent dans Safari -->
+    <div class="etat-notifs refus" id="avertissement-ios" hidden style="margin-top:10px;font-size:13px">📲 <span><b data-i18n="ios.avant_titre"></b><br><span data-i18n="ios.avant_texte"></span></span></div>
+    <div class="bas"><button class="bouton-principal" data-action="suivant" data-i18n="commun.continuer"></button></div>
+  </section>
+
+  <!-- ===================== 2 · PRÉNOM ===================== -->
+  <section class="page apres" id="page-prenom">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="2"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="question">
+      <div class="apparait"><span class="emoji-geant">👋</span></div>
+      <h1 class="apparait" data-i18n="prenom.titre"></h1>
+      <p class="sous-titre apparait" data-i18n="prenom.sous_titre"></p>
+      <div class="apparait">
+        <label class="champ"><input id="prenom" type="text" data-i18n-placeholder="prenom.placeholder" autocomplete="given-name" autocapitalize="words" maxlength="30" enterkeyhint="next"></label>
+        <p class="apercu" id="apercu"></p>
+      </div>
+    </div>
+    <div class="bas">
+      <button class="bouton-principal" id="continuer-prenom" disabled data-action="suivant" data-i18n="commun.continuer"></button>
+      <p class="note-bas" data-i18n="prenom.note"></p>
+    </div>
+  </section>
+
+  <!-- ===================== 3 · ÉCOLE ===================== -->
+  <section class="page page-ecole apres" id="page-ecole">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="3"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile">
+      <div class="question">
+        <h1 class="apparait" data-i18n="ecole.titre"></h1>
+        <p class="sous-titre apparait" data-i18n="ecole.sous_titre"></p>
+      </div>
+      <div class="apparait">
+        <span class="etiquette-champ">📍 <span data-i18n="ecole.canton"></span></span>
+        <label class="selecteur"><select id="canton"></select></label>
+
+        <div id="bloc-type">
+          <span class="etiquette-champ">🏫 <span data-i18n="ecole.type"></span></span>
+          <div class="types" id="types"></div>
+        </div>
+
+        <!-- Établissement : liste du canton (obligatoire) ou « pas dans la liste » -->
+        <div id="bloc-etablissement">
+          <span class="etiquette-champ">🏢 <span data-i18n="ecole.etablissement"></span></span>
+          <label class="selecteur"><select id="etablissement"></select></label>
+        </div>
+        <div id="bloc-nom" hidden>
+          <span class="etiquette-champ">✏️ <span data-i18n="ecole.nom_requis"></span></span>
+          <label class="champ petit"><input id="nom-ecole" type="text" data-i18n-placeholder="ecole.placeholder_nom" maxlength="60" autocomplete="organization"></label>
+        </div>
+
+        <span class="etiquette-champ">🎓 <span data-i18n="ecole.annee"></span></span>
+        <div class="annees" id="annees"></div>
+
+        <!-- Ce que le profil va préparer -->
+        <div class="carte-profil" id="carte-profil"></div>
+      </div>
+    </div>
+    <div class="bas"><button class="bouton-principal" id="continuer-ecole" data-action="suivant" data-i18n="commun.continuer"></button></div>
+  </section>
+
+  <!-- ===================== 4 · MATIÈRES ===================== -->
+  <section class="page page-matieres apres" id="page-matieres">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="4"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile">
+      <div class="question">
+        <h1 class="apparait" data-i18n="matieres.titre"></h1>
+        <p class="sous-titre apparait" data-i18n="matieres.sous_titre"></p>
+      </div>
+      <div class="apparait" id="liste-matieres"></div>
+    </div>
+    <div class="bas"><button class="bouton-principal" id="continuer-matieres" data-action="suivant"></button></div>
+  </section>
+
+  <!-- ===================== 5 · NOTES ===================== -->
+  <section class="page page-notes apres" id="page-notes">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="5"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile">
+      <div class="question">
+        <h1 class="apparait" data-i18n="notes.titre"></h1>
+        <p class="sous-titre apparait" data-i18n="notes.sous_titre"></p>
+      </div>
+      <div class="apparait" id="contenu-notes"></div>
+    </div>
+    <div class="bas"><button class="bouton-principal" data-action="suivant" data-i18n="commun.continuer"></button></div>
+  </section>
+
+  <!-- ===================== 6 · OBJECTIFS ===================== -->
+  <section class="page page-objectifs apres" id="page-objectifs">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="6"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile">
+      <div class="question">
+        <h1 class="apparait" data-i18n="objectifs.titre"></h1>
+        <p class="sous-titre apparait" data-i18n="objectifs.sous_titre"></p>
+      </div>
+      <div class="apparait" id="contenu-objectifs"></div>
+    </div>
+    <div class="bas">
+      <button class="bouton-principal" data-action="suivant" data-i18n="commun.continuer"></button>
+      <button class="lien-passer" data-action="passer-objectifs" data-i18n="objectifs.passer"></button>
+    </div>
+  </section>
+
+  <!-- ===================== 7 · HORAIRE ===================== -->
+  <section class="page page-horaire apres" id="page-horaire">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour-horaire" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="7"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile" id="contenu-horaire"></div>
+    <div class="bas" id="bas-horaire"></div>
+  </section>
+
+  <!-- ===================== 8 · NOTIFICATIONS ===================== -->
+  <section class="page page-notifs apres" id="page-notifs">
+    <div class="haut">
+      <button class="bouton-icone" data-action="retour" data-i18n-aria="commun.retour">←</button>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="8"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button>
+    </div>
+    <div class="defile" id="contenu-notifs"></div>
+    <div class="bas" id="bas-notifs"></div>
+  </section>
+
+  <!-- ===================== 9 · BIENVENUE ===================== -->
+  <section class="page page-bienvenue apres" id="page-bienvenue">
+    <canvas id="confettis"></canvas>
+    <div class="haut"><span class="bouton-icone cache"></span>
+      <div class="progression"><div class="rail"><div class="rempli"></div></div><small data-i18n="commun.etape" data-n="9"></small></div>
+      <button class="bouton-icone" data-action="theme">☀️</button></div>
+    <div class="defile" id="contenu-bienvenue"></div>
+    <div class="bas"><button class="bouton-principal" data-action="terminer" data-i18n="bienvenue.bouton"></button></div>
+  </section>
+
+  <!-- Feuille : choisir la matière d'une case de l'horaire -->
+  <div class="feuille" id="feuille-cours">
+    <div class="tirette"></div>
+    <h2 style="font-size:19px;font-weight:800" data-i18n="horaire.quelle_matiere"></h2>
+    <p class="sous-titre" style="margin-top:2px;font-size:14px" id="fc-quand"></p>
+    <div class="feuille-matieres" id="fc-matieres"></div>
+    <button class="retirer-cours" id="fc-retirer" data-action="retirer-cours" data-i18n="horaire.retirer"></button>
+  </div>
+
+  <!-- Feuille d'édition d'une matière -->
+  <div class="voile" data-action="fermer-edition"></div>
+  <div class="feuille" id="feuille">
+    <div class="tirette"></div>
+    <div class="feuille-tete"><span class="pastille-matiere" id="ed-apercu"></span><h2 id="ed-titre"></h2></div>
+    <span class="etiquette-champ" data-i18n="matiere.nom"></span>
+    <label class="champ petit"><input id="ed-nom" type="text" maxlength="40" data-i18n-placeholder="matiere.placeholder"></label>
+    <p class="note-perso" id="ed-note"></p>
+    <span class="etiquette-champ" data-i18n="matiere.couleur"></span>
+    <div class="couleurs" id="ed-couleurs"></div>
+    <span class="etiquette-champ" data-i18n="matiere.icone"></span>
+    <div class="icones" id="ed-icones"></div>
+    <button class="bouton-principal" data-action="valider-edition" data-i18n="commun.ok"></button>
+  </div>
+</div></div>
+
+<script>
+/* =========================================================
+   PROFILS D'ÉCOLE
+   Dans l'app : un fichier par profil (profils/geneve-college.json…).
+   Ici, copiés dans la maquette pour qu'elle s'ouvre sans serveur.
+   ========================================================= */
+const PROFILS = {"autre": {"id": "autre", "niveau": "type", "nom": "Autre", "exemple": false, "matieres": [], "options": [{"cle": "francais", "icone": "📖", "couleur": "#F472B6", "annees": [1, 2, 3, 4]}, {"cle": "allemand", "icone": "🇩🇪", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "anglais", "icone": "🇬🇧", "couleur": "#A78BFA", "annees": [1, 2, 3, 4]}, {"cle": "maths", "icone": "📐", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "biologie", "icone": "🧬", "couleur": "#A3E635", "annees": [1, 2, 3, 4]}, {"cle": "chimie", "icone": "🧪", "couleur": "#2DD4BF", "annees": [1, 2, 3]}, {"cle": "physique", "icone": "⚛️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "histoire", "icone": "🏛️", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "geographie", "icone": "🌍", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "arts_visuels", "icone": "🎨", "couleur": "#E879F9", "annees": [1, 2]}, {"cle": "musique", "icone": "🎵", "couleur": "#F87171", "annees": [1, 2]}, {"cle": "sport", "icone": "🏃", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "philosophie", "icone": "💭", "couleur": "#94A3B8", "annees": [3, 4]}, {"cle": "latin", "icone": "🏺", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "italien", "icone": "🇮🇹", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "espagnol", "icone": "🇪🇸", "couleur": "#F87171", "annees": [1, 2, 3, 4]}, {"cle": "economie_droit", "icone": "⚖️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "informatique", "icone": "💻", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "economie_entreprise", "icone": "💼", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "psychologie", "icone": "🧠", "couleur": "#94A3B8", "annees": [1, 2, 3, 4]}]}, "etablissements/aimee-stitelmann": {"id": "aimee-stitelmann", "niveau": "etablissement", "canton": "geneve", "nom": "École de commerce et de culture générale Aimée-Stitelmann", "types": ["commerce", "ecg"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/andre-chavanne": {"id": "andre-chavanne", "niveau": "etablissement", "canton": "geneve", "nom": "Collège et École de commerce André-Chavanne", "types": ["college", "commerce"], "verifie": true, "_note": "Horaires vérifiés.", "complet": true, "periodes": [{"nom": "H1", "debut": "08:15", "fin": "09:00"}, {"nom": "H2", "debut": "09:05", "fin": "09:50"}, {"nom": "H3", "debut": "10:10", "fin": "10:55"}, {"nom": "H4", "debut": "11:00", "fin": "11:45"}, {"nom": "H5", "debut": "11:50", "fin": "12:35"}, {"nom": "H6", "debut": "12:40", "fin": "13:25"}, {"nom": "H7", "debut": "13:30", "fin": "14:15"}, {"nom": "H8", "debut": "14:20", "fin": "15:05"}, {"nom": "H9", "debut": "15:20", "fin": "16:05"}, {"nom": "H10", "debut": "16:10", "fin": "16:55"}, {"nom": "H11", "debut": "17:00", "fin": "17:45"}], "pauses": [{"debut": "09:50", "fin": "10:10"}, {"debut": "15:05", "fin": "15:20"}], "periodesManquantes": [], "suiteManquante": false}, "etablissements/calvin": {"id": "calvin", "niveau": "etablissement", "canton": "geneve", "nom": "Collège Calvin", "types": ["college"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/candolle": {"id": "candolle", "niveau": "etablissement", "canton": "geneve", "nom": "Collège de Candolle", "types": ["college"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": false, "periodes": [{"nom": "H1", "debut": "08:00", "fin": "08:45"}, {"nom": "H2", "debut": "08:50", "fin": "09:35"}, {"nom": "H3", "debut": "09:55", "fin": "10:40"}, {"nom": "H4", "debut": "10:45", "fin": "11:30"}, {"nom": "H5", "debut": "11:35", "fin": "12:20"}, {"nom": "H6", "debut": "12:25", "fin": "13:10"}], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/claparede": {"id": "claparede", "niveau": "etablissement", "canton": "geneve", "nom": "Collège Claparède", "types": ["college"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/ella-maillart": {"id": "ella-maillart", "niveau": "etablissement", "canton": "geneve", "nom": "ECG Ella-Maillart", "types": ["ecg"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": true, "periodes": [{"nom": "H1", "debut": "08:00", "fin": "08:45"}, {"nom": "H2", "debut": "08:50", "fin": "09:35"}, {"nom": "H3", "debut": "09:55", "fin": "10:40"}, {"nom": "H4", "debut": "10:45", "fin": "11:30"}, {"nom": "H5", "debut": "11:35", "fin": "12:20"}, {"nom": "H6", "debut": "12:25", "fin": "13:10"}, {"nom": "H7", "debut": "13:15", "fin": "14:00"}, {"nom": "H8", "debut": "14:05", "fin": "14:50"}, {"nom": "H9", "debut": "15:05", "fin": "15:50"}, {"nom": "H10", "debut": "15:55", "fin": "16:40"}], "pauses": [], "periodesManquantes": [], "suiteManquante": false}, "etablissements/emilie-gourd": {"id": "emilie-gourd", "niveau": "etablissement", "canton": "geneve", "nom": "Collège et École de commerce Emilie-Gourd", "types": ["college", "commerce"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": false, "periodes": [{"nom": "H1", "debut": "08:00", "fin": "08:45"}, {"nom": "H2", "debut": "08:50", "fin": "09:35"}], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/henry-dunant": {"id": "henry-dunant", "niveau": "etablissement", "canton": "geneve", "nom": "ECG Henry-Dunant", "types": ["ecg"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": false, "periodes": [{"nom": "H1", "debut": "08:00", "fin": "08:45"}, {"nom": "H2", "debut": "08:50", "fin": "09:35"}], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/jean-piaget": {"id": "jean-piaget", "niveau": "etablissement", "canton": "geneve", "nom": "ECG Jean-Piaget", "types": ["ecg"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": true, "periodes": [{"nom": "H1", "debut": "08:15", "fin": "09:00"}, {"nom": "H2", "debut": "09:05", "fin": "09:50"}, {"nom": "H3", "debut": "10:10", "fin": "10:55"}, {"nom": "H4", "debut": "11:00", "fin": "11:45"}, {"nom": "H5", "debut": "11:50", "fin": "12:35"}, {"nom": "H6", "debut": "12:40", "fin": "13:25"}, {"nom": "H7", "debut": "13:30", "fin": "14:15"}, {"nom": "H8", "debut": "14:20", "fin": "15:05"}, {"nom": "H9", "debut": "15:20", "fin": "16:05"}, {"nom": "H10", "debut": "16:10", "fin": "16:55"}], "pauses": [], "periodesManquantes": [], "suiteManquante": false}, "etablissements/madame-de-stael": {"id": "madame-de-stael", "niveau": "etablissement", "canton": "geneve", "nom": "Collège et ECG Madame de Staël", "types": ["college", "ecg"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/nicolas-bouvier": {"id": "nicolas-bouvier", "niveau": "etablissement", "canton": "geneve", "nom": "École de commerce Nicolas-Bouvier", "types": ["commerce"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": true, "periodes": [{"nom": "H1", "debut": "08:05", "fin": "08:50"}, {"nom": "H2", "debut": "08:55", "fin": "09:40"}, {"nom": "H3", "debut": "10:00", "fin": "10:45"}, {"nom": "H4", "debut": "10:50", "fin": "11:35"}, {"nom": "H5", "debut": "11:45", "fin": "12:30"}, {"nom": "H6", "debut": "12:35", "fin": "13:20"}, {"nom": "H7", "debut": "13:25", "fin": "14:10"}, {"nom": "H8", "debut": "14:15", "fin": "15:00"}, {"nom": "H9", "debut": "15:20", "fin": "16:05"}, {"nom": "H10", "debut": "16:10", "fin": "16:55"}], "pauses": [], "periodesManquantes": [], "suiteManquante": false}, "etablissements/raymond-uldry": {"id": "raymond-uldry", "niveau": "etablissement", "canton": "geneve", "nom": "École de commerce Raymond-Uldry", "types": ["commerce"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/rousseau": {"id": "rousseau", "niveau": "etablissement", "canton": "geneve", "nom": "Collège Rousseau", "types": ["college"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": false, "periodes": [{"nom": "H1", "debut": "08:00", "fin": "08:45"}, {"nom": "H2", "debut": "08:50", "fin": "09:35"}], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/saussure": {"id": "saussure", "niveau": "etablissement", "canton": "geneve", "nom": "Collège de Saussure", "types": ["college"], "verifie": false, "_note": "Horaires inconnus : l'élève les entre lui-même.", "complet": false, "periodes": [], "pauses": [], "periodesManquantes": [], "suiteManquante": true}, "etablissements/sismondi": {"id": "sismondi", "niveau": "etablissement", "canton": "geneve", "nom": "Collège Sismondi", "types": ["college"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": false, "periodes": [{"nom": "H1", "debut": "08:10", "fin": "08:55"}, {"nom": "H2", "debut": "09:00", "fin": "09:45"}, {"nom": "H3", "debut": "10:05", "fin": "10:50"}, {"nom": "H6", "debut": "12:35", "fin": "13:20"}, {"nom": "H7", "debut": "13:25", "fin": "14:10"}, {"nom": "H8", "debut": "14:15", "fin": "15:00"}], "pauses": [{"debut": "09:45", "fin": "10:05"}], "periodesManquantes": ["H4", "H5"], "suiteManquante": true}, "etablissements/voltaire": {"id": "voltaire", "niveau": "etablissement", "canton": "geneve", "nom": "Collège Voltaire", "types": ["college"], "verifie": false, "_note": "Données des années précédentes, à confirmer.", "complet": true, "periodes": [{"nom": "H1", "debut": "08:10", "fin": "08:55"}, {"nom": "H2", "debut": "09:00", "fin": "09:45"}, {"nom": "H3", "debut": "10:05", "fin": "10:50"}, {"nom": "H4", "debut": "10:55", "fin": "11:40"}, {"nom": "H5", "debut": "11:50", "fin": "12:35"}, {"nom": "H6", "debut": "12:40", "fin": "13:25"}, {"nom": "H7", "debut": "13:30", "fin": "14:15"}, {"nom": "H8", "debut": "14:20", "fin": "15:05"}, {"nom": "H9", "debut": "15:20", "fin": "16:05"}, {"nom": "H10", "debut": "16:10", "fin": "16:55"}, {"nom": "H11", "debut": "17:00", "fin": "17:45"}], "pauses": [], "periodesManquantes": [], "suiteManquante": false}, "geneve-college": {"id": "geneve-college", "niveau": "type", "canton": "geneve", "nom": "Collège de Genève", "exemple": true, "_note": "Valeurs d'exemple : à remplacer par les vraies données.", "annees": 4, "matieres": [{"cle": "francais", "icone": "📖", "couleur": "#F472B6", "annees": [1, 2, 3, 4]}, {"cle": "allemand", "icone": "🇩🇪", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "anglais", "icone": "🇬🇧", "couleur": "#A78BFA", "annees": [1, 2, 3, 4]}, {"cle": "maths", "icone": "📐", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "biologie", "icone": "🧬", "couleur": "#A3E635", "annees": [1, 2, 3, 4]}, {"cle": "chimie", "icone": "🧪", "couleur": "#2DD4BF", "annees": [1, 2, 3]}, {"cle": "physique", "icone": "⚛️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "histoire", "icone": "🏛️", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "geographie", "icone": "🌍", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "arts_visuels", "icone": "🎨", "couleur": "#E879F9", "annees": [1, 2]}, {"cle": "musique", "icone": "🎵", "couleur": "#F87171", "annees": [1, 2]}, {"cle": "sport", "icone": "🏃", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "philosophie", "icone": "💭", "couleur": "#94A3B8", "annees": [3, 4]}], "options": [{"cle": "latin", "icone": "🏺", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "italien", "icone": "🇮🇹", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "espagnol", "icone": "🇪🇸", "couleur": "#F87171", "annees": [1, 2, 3, 4]}, {"cle": "economie_droit", "icone": "⚖️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "informatique", "icone": "💻", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}]}, "geneve-commerce": {"id": "geneve-commerce", "niveau": "type", "canton": "geneve", "nom": "École de commerce", "exemple": true, "_note": "Valeurs d'exemple : à remplacer par les vraies données.", "annees": 4, "matieres": [{"cle": "francais", "icone": "📖", "couleur": "#F472B6", "annees": [1, 2, 3, 4]}, {"cle": "allemand", "icone": "🇩🇪", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "anglais", "icone": "🇬🇧", "couleur": "#A78BFA", "annees": [1, 2, 3, 4]}, {"cle": "maths", "icone": "📐", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "economie_entreprise", "icone": "💼", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "comptabilite", "icone": "📊", "couleur": "#2DD4BF", "annees": [1, 2, 3, 4]}, {"cle": "economie_droit", "icone": "⚖️", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "informatique", "icone": "💻", "couleur": "#E879F9", "annees": [1, 2, 3, 4]}, {"cle": "histoire", "icone": "🏛️", "couleur": "#F87171", "annees": [1, 2]}, {"cle": "geographie", "icone": "🌍", "couleur": "#34D399", "annees": [1, 2]}, {"cle": "sport", "icone": "🏃", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}], "options": [{"cle": "italien", "icone": "🇮🇹", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "espagnol", "icone": "🇪🇸", "couleur": "#F87171", "annees": [1, 2, 3, 4]}]}, "geneve-ecg": {"id": "geneve-ecg", "niveau": "type", "canton": "geneve", "nom": "École de culture générale (ECG)", "exemple": true, "_note": "Valeurs d'exemple : à remplacer par les vraies données.", "annees": 4, "matieres": [{"cle": "francais", "icone": "📖", "couleur": "#F472B6", "annees": [1, 2, 3, 4]}, {"cle": "allemand", "icone": "🇩🇪", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "anglais", "icone": "🇬🇧", "couleur": "#A78BFA", "annees": [1, 2, 3, 4]}, {"cle": "maths", "icone": "📐", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "biologie", "icone": "🧬", "couleur": "#A3E635", "annees": [1, 2, 3, 4]}, {"cle": "chimie", "icone": "🧪", "couleur": "#2DD4BF", "annees": [1, 2]}, {"cle": "physique", "icone": "⚛️", "couleur": "#60A5FA", "annees": [1, 2]}, {"cle": "histoire", "icone": "🏛️", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "geographie", "icone": "🌍", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "arts_visuels", "icone": "🎨", "couleur": "#E879F9", "annees": [1, 2, 3, 4]}, {"cle": "sport", "icone": "🏃", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "psychologie", "icone": "🧠", "couleur": "#94A3B8", "annees": [2, 3, 4]}, {"cle": "sciences_sociales", "icone": "👥", "couleur": "#F87171", "annees": [2, 3, 4]}], "options": [{"cle": "musique", "icone": "🎵", "couleur": "#F87171", "annees": [1, 2, 3, 4]}, {"cle": "informatique", "icone": "💻", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "italien", "icone": "🇮🇹", "couleur": "#34D399", "annees": [1, 2, 3, 4]}]}, "geneve": {"id": "geneve", "niveau": "canton", "nom": "Genève", "exemple": false, "verifie": true, "source": "Règlement du Collège de Genève (RGymCG, C 1 10.71) – mêmes règles pour le Collège, l'ECG et l'École de commerce", "notes": {"systeme": "1-6", "min": 1, "max": 6, "pas": 0.5, "suffisant": 4, "arrondiMatiere": 0.1, "arrondiAnnuelle": 0.1, "arrondiGenerale": 0.1, "generaleDepuis": "arrondies"}, "semestres": 2, "poidsSemestres": [1, 1]}, "suisse-generique": {"id": "suisse-generique", "niveau": "type", "canton": "suisse", "nom": "Secondaire II", "exemple": true, "_note": "Valeurs d'exemple : à remplacer par les vraies données.", "annees": 4, "matieres": [{"cle": "francais", "icone": "📖", "couleur": "#F472B6", "annees": [1, 2, 3, 4]}, {"cle": "allemand", "icone": "🇩🇪", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}, {"cle": "anglais", "icone": "🇬🇧", "couleur": "#A78BFA", "annees": [1, 2, 3, 4]}, {"cle": "maths", "icone": "📐", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}, {"cle": "biologie", "icone": "🧬", "couleur": "#A3E635", "annees": [1, 2, 3, 4]}, {"cle": "chimie", "icone": "🧪", "couleur": "#2DD4BF", "annees": [1, 2, 3, 4]}, {"cle": "physique", "icone": "⚛️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "histoire", "icone": "🏛️", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "geographie", "icone": "🌍", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "sport", "icone": "🏃", "couleur": "#FB923C", "annees": [1, 2, 3, 4]}], "options": [{"cle": "italien", "icone": "🇮🇹", "couleur": "#34D399", "annees": [1, 2, 3, 4]}, {"cle": "latin", "icone": "🏺", "couleur": "#FACC15", "annees": [1, 2, 3, 4]}, {"cle": "arts_visuels", "icone": "🎨", "couleur": "#E879F9", "annees": [1, 2, 3, 4]}, {"cle": "musique", "icone": "🎵", "couleur": "#F87171", "annees": [1, 2, 3, 4]}, {"cle": "philosophie", "icone": "💭", "couleur": "#94A3B8", "annees": [1, 2, 3, 4]}, {"cle": "economie_droit", "icone": "⚖️", "couleur": "#60A5FA", "annees": [1, 2, 3, 4]}, {"cle": "informatique", "icone": "💻", "couleur": "#22D3EE", "annees": [1, 2, 3, 4]}]}, "suisse": {"id": "suisse", "niveau": "canton", "nom": "Autres cantons suisses", "exemple": true, "_note": "Valeurs d'exemple : à remplacer par les vraies données.", "notes": {"min": 1, "max": 6, "pas": 0.5, "suffisant": 4, "arrondiMatiere": 0.5, "arrondiGenerale": 0.1, "systeme": "1-6", "generaleDepuis": "exactes"}, "semestres": 2}};
+
+/* =========================================================
+   TRADUCTIONS (dans l'app : langues/fr.json, en.json…)
+   ========================================================= */
+const TRADUCTIONS = {"de": {"marque.slogan": "Dein Schulplaner, nur besser.", "langue.titre": "Wähle deine Sprache", "langue.sous_titre": "Du kannst sie jederzeit in den Einstellungen ändern.", "langue.detectee": "Handysprache", "commun.continuer": "Weiter", "commun.retour": "Zurück", "commun.ok": "OK", "commun.etape": "Schritt {n} von {total}", "apercu.moyenne": "Schnitt {valeur}", "prenom.titre": "Hallo! Wie *heißt* du?", "prenom.sous_titre": "Wir richten deinen Planer in 2 Minuten ein. Dein Name bleibt auf deinem Handy.", "prenom.placeholder": "Dein Vorname", "prenom.apercu": "Super, {prenom}! 🤝", "prenom.note": "Du kannst später alles in den Einstellungen ändern.", "ecole.titre": "Deine *Schule*", "ecole.sous_titre": "Agendo passt sich deiner Schule an: Fächer, Lektionszeiten, Noten.", "ecole.canton": "Kanton", "ecole.autre_pays": "Anderes Land", "ecole.type": "Schultyp", "type.college": "Collège", "type.gymnase": "Gymnasium", "type.ecg": "ECG / FMS", "type.commerce": "Handelsschule", "type.autre": "Andere", "ecole.annee": "Jahr", "ecole.annee_1": "1.", "ecole.annee_2": "2.", "ecole.annee_3": "3.", "ecole.annee_4": "4.", "ecole.etablissement": "Schule", "ecole.choisir_etab": "Wähle deine Schule", "ecole.hors_liste": "Meine Schule ist nicht in der Liste", "ecole.nom_requis": "Name deiner Schule", "ecole.placeholder_nom": "z. B. Kantonsschule Zürich Nord", "profil.niveau_canton": "Regeln des Kantons", "profil.niveau_type": "Fächer", "profil.niveau_etab": "Lektionszeiten", "profil.horaires_toi": "Du gibst sie im Schritt Stundenplan selbst ein.", "profil.choisis_etab": "Wähle deine Schule, um ihre Lektionszeiten zu laden.", "profil.verifie": "geprüft", "profil.a_confirmer": "noch zu bestätigen", "profil.periodes_partielles": "{n} Lektionen bekannt, ab {debut} · den Rest ergänzt du im Schritt Stundenplan", "profil.periodes_inconnues": "Zeiten noch unbekannt: du gibst sie im Schritt Stundenplan ein.", "profil.matieres_toi": "Du wählst deine Fächer im nächsten Schritt.", "profil.titre": "Das richtet Agendo für dich ein", "profil.exemple": "Beispielwerte", "profil.matieres": "{n} vorgeschlagene Fächer", "profil.periodes": "{n} Lektionen pro Tag, ab {debut}", "profil.notes": "Noten von {min} bis {max}, gerundet auf {pas}", "profil.semestres": "{n} Semester", "profil.autre": "Fächer, Zeiten und Noten stellst du in den nächsten Schritten selbst ein.", "profil.modifiable": "Alles lässt sich später in den Einstellungen ändern.", "matieres.titre": "Deine *Fächer*", "matieres.sous_titre": "Wir haben die Fächer deiner Schule angekreuzt. Tippe auf den Kreis, um Farbe oder Symbol zu ändern.", "matieres.proposees": "Für dich vorgeschlagen", "matieres.options": "Wahlfächer und mehr", "matieres.courantes": "Häufige Fächer", "matieres.ajouter": "Fach hinzufügen", "matieres.compteur": "{n} Fächer", "matiere.modifier": "Fach bearbeiten", "matiere.nouvelle": "Neues Fach", "matiere.nom": "Name", "matiere.couleur": "Farbe", "matiere.icone": "Symbol", "matiere.placeholder": "z. B. Chemie", "matiere.perso": "Eigener Name: wird beim Sprachwechsel nicht übersetzt.", "matiere.nom_perso_court": "eigener Name", "notes.titre": "Deine *Noten*", "notes.sous_titre": "Wie deine Schule benotet und Durchschnitte berechnet.", "notes.regle_canton": "Für {canton} bereits eingestellt", "notes.regle_canton_detail": "Du kannst einfach weitermachen.", "notes.sys_1-6": "Von 1 bis 6", "notes.sys_1-6_detail": "Schweiz · 6 ist die beste Note", "notes.sys_20": "Von 20", "notes.sys_20_detail": "Frankreich, Belgien, Portugal…", "notes.sys_pc": "In Prozent", "notes.sys_pc_detail": "Von 0 bis 100 %", "notes.exemple": "Rechenbeispiel", "notes.explication": "Genauer Schnitt {exacte}, gerundet auf {arrondi}: {bulletin} im Zeugnis.", "notes.suffisant": "Genügend (ab {seuil}).", "notes.insuffisant": "Ungenügend ({seuil} nötig).", "notes.sans_arrondi": "nicht runden", "notes.personnaliser": "Einstellungen anpassen", "notes.r_pas": "Noten in Schritten von", "notes.r_arrondi": "Fachschnitt gerundet auf", "notes.r_seuil": "Genügend ab", "notes.r_generale": "Gesamtschnitt aus den Fachschnitten…", "notes.depuis_exactes": "genau", "notes.depuis_arrondies": "gerundet", "objectifs.titre": "Deine *Ziele*", "objectifs.sous_titre": "Freiwillig: Agendo sagt dir, welche Note du anpeilen musst.", "objectifs.general": "Angestrebter Gesamtschnitt", "objectifs.exemple": "Zum Beispiel: «Du brauchst *{note}* im nächsten {matiere}-Test, um *{objectif}* zu erreichen»", "objectifs.par_matiere": "Ein Ziel pro Fach", "objectifs.par_matiere_detail": "Sonst folgen alle dem Gesamtziel.", "objectifs.passer": "Vorerst kein Ziel", "horaire.titre": "Dein *Stundenplan*", "horaire.sous_titre": "Wähle den schnellsten Weg für dich.", "horaire.periodes_chargees": "{n} Lektionen deiner Schule geladen", "horaire.periodes_partielles": "{n} Lektionen zu ergänzen", "horaire.periodes_aucune": "Lektionszeiten eingeben", "horaire.periodes_completer": "Du kannst sie im Raster ergänzen.", "horaire.recommande": "empfohlen", "horaire.m_grille": "Selbst ausfüllen", "horaire.m_grille_detail": "Schnellraster: Feld antippen, Fach wählen. ~2 Min.", "horaire.m_camarade": "Stundenplan einer Mitschülerin oder eines Mitschülers importieren", "horaire.m_camarade_detail": "QR-Code scannen oder Link öffnen, dann gemeinsame Lektionen ankreuzen.", "horaire.m_ics": "Kalender importieren", "horaire.m_ics_detail": ".ics-Datei aus Google Kalender, Outlook…", "horaire.plus_tard": "Später erledigen", "horaire.grille_titre": "Tippe auf ein *Feld*", "horaire.grille_aide": "Dann wähle das Fach. Tippe auf eine Lektion, um sie zu ändern.", "horaire.compte": "{n} Lektionen", "horaire.quelle_matiere": "Welches Fach?", "horaire.retirer": "Lektion entfernen", "horaire.completer_bouton": "Lektionszeiten ergänzen", "horaire.voir_maquette": "Bildschirm bereits bestätigt (Mock-up 04b)", "horaire.voir_maquette_periodes": "Bildschirm bereits bestätigt (Mock-up 10)", "notifs.titre": "Verpasse *nichts mehr*", "notifs.a_cours": "Die nächste Lektion und ihr Zimmer", "notifs.a_devoirs": "Hausaufgaben am Vorabend", "notifs.a_evals": "Prüfungen ein paar Tage vorher", "notifs.a_calme": "Nie am Wochenende oder in den Ferien", "notifs.activer": "Mitteilungen aktivieren", "notifs.plus_tard": "Später", "notifs.choisir_plus_tard": "Welche, wählst du in den Einstellungen.", "notifs.ok": "Mitteilungen aktiviert. Du kannst sie in den Einstellungen anpassen.", "notifs.refus": "Kein Problem. Du kannst sie später in den Handy-Einstellungen aktivieren.", "notifs.maintenant": "jetzt", "notifs.ex_matin": "☀️ Guten Morgen {prenom}! {n} Lektionen heute", "notifs.ex_devoir": "📝 Für morgen: Hausaufgabe in {matiere}", "notifs.ex_cours": "{matiere} in 10 Min. · {salle}", "notifs.sys_titre": "„Agendo“ möchte dir Mitteilungen senden", "notifs.sys_texte": "Mitteilungen können Hinweise, Töne und Kennzeichen enthalten.", "notifs.sys_refuser": "Nicht erlauben", "notifs.sys_autoriser": "Erlauben", "notifs.ios_titre": "Installiere zuerst *Agendo*", "notifs.ios_texte": "Auf dem iPhone funktionieren Mitteilungen nur, wenn Agendo auf dem Home-Bildschirm ist (ab iOS 16.4).", "notifs.ios_1": "Tippe in Safari auf «Teilen»", "notifs.ios_2": "Wähle «Zum Home-Bildschirm»", "notifs.ios_3": "Öffne Agendo über das Symbol", "notifs.ios_plus_tard": "Du aktivierst Mitteilungen in der installierten App.", "ios.avant_titre": "Installiere Agendo, bevor du beginnst", "ios.avant_texte": "Auf dem iPhone sieht die App auf dem Home-Bildschirm nicht, was du in Safari ausfüllst. Teilen › «Zum Home-Bildschirm», dann das Symbol öffnen.", "bienvenue.titre": "Willkommen, *{prenom}*!", "bienvenue.sous_titre": "Dein Planer ist bereit.", "bienvenue.ecole": "Schule", "bienvenue.matieres": "Fächer", "bienvenue.cours": "Lektionen im Stundenplan", "bienvenue.objectif": "Ziel", "bienvenue.notifs": "Mitteilungen", "bienvenue.bouton": "Los geht's 🚀", "matiere.francais": "Französisch", "matiere.allemand": "Deutsch", "matiere.anglais": "Englisch", "matiere.italien": "Italienisch", "matiere.espagnol": "Spanisch", "matiere.latin": "Latein", "matiere.maths": "Mathematik", "matiere.biologie": "Biologie", "matiere.chimie": "Chemie", "matiere.physique": "Physik", "matiere.histoire": "Geschichte", "matiere.geographie": "Geografie", "matiere.arts_visuels": "Bildnerisches Gestalten", "matiere.musique": "Musik", "matiere.sport": "Sport", "matiere.philosophie": "Philosophie", "matiere.economie_droit": "Wirtschaft und Recht", "matiere.informatique": "Informatik", "matiere.economie_entreprise": "Betriebswirtschaft", "matiere.comptabilite": "Finanz- und Rechnungswesen", "matiere.psychologie": "Psychologie", "matiere.sciences_sociales": "Sozialwissenschaften"}, "en": {"marque.slogan": "Your school planner, upgraded.", "langue.titre": "Choose your language", "langue.sous_titre": "You can change it anytime in settings.", "langue.detectee": "Phone language", "commun.continuer": "Continue", "commun.retour": "Back", "commun.ok": "OK", "commun.etape": "Step {n} of {total}", "apercu.moyenne": "average {valeur}", "prenom.titre": "Hi! What's your *name*?", "prenom.sous_titre": "Let's set up your planner in 2 minutes. Your name stays on your phone.", "prenom.placeholder": "Your first name", "prenom.apercu": "Awesome, {prenom}! 🤝", "prenom.note": "You can change everything later in settings.", "ecole.titre": "Your *school*", "ecole.sous_titre": "Agendo adapts to your school: subjects, class times, grades.", "ecole.canton": "Canton", "ecole.autre_pays": "Other country", "ecole.type": "School type", "type.college": "Collège", "type.gymnase": "Gymnasium", "type.ecg": "ECG", "type.commerce": "Business school", "type.autre": "Other", "ecole.annee": "Year", "ecole.annee_1": "1st", "ecole.annee_2": "2nd", "ecole.annee_3": "3rd", "ecole.annee_4": "4th", "ecole.etablissement": "School", "ecole.choisir_etab": "Choose your school", "ecole.hors_liste": "My school isn't listed", "ecole.nom_requis": "Your school's name", "ecole.placeholder_nom": "e.g. Gymnase du Bugnon", "profil.niveau_canton": "Canton rules", "profil.niveau_type": "Subjects", "profil.niveau_etab": "Period times", "profil.horaires_toi": "You'll enter them yourself in the Schedule step.", "profil.choisis_etab": "Choose your school to load its period times.", "profil.verifie": "verified", "profil.a_confirmer": "to be confirmed", "profil.periodes_partielles": "{n} periods known, from {debut} · you'll fill in the rest in the Schedule step", "profil.periodes_inconnues": "Times not known yet: you'll enter them in the Schedule step.", "profil.matieres_toi": "You'll choose your subjects in the next step.", "profil.titre": "What Agendo sets up for you", "profil.exemple": "sample values", "profil.matieres": "{n} suggested subjects", "profil.periodes": "{n} periods a day, from {debut}", "profil.notes": "Grades from {min} to {max}, rounded to {pas}", "profil.semestres": "{n} semesters", "profil.autre": "You'll set subjects, times and grades yourself in the next steps.", "profil.modifiable": "Everything can be changed later in settings.", "matieres.titre": "Your *subjects*", "matieres.sous_titre": "We've ticked your school's subjects. Tap the circle to change the colour or icon.", "matieres.proposees": "Suggested for you", "matieres.options": "Options and more", "matieres.courantes": "Common subjects", "matieres.ajouter": "Add a subject", "matieres.compteur": "{n} subjects", "matiere.modifier": "Edit subject", "matiere.nouvelle": "New subject", "matiere.nom": "Name", "matiere.couleur": "Colour", "matiere.icone": "Icon", "matiere.placeholder": "e.g. Chemistry", "matiere.perso": "Custom name: it won't be translated if you change language.", "matiere.nom_perso_court": "custom name", "notes.titre": "Your *grades*", "notes.sous_titre": "How your school grades and calculates averages.", "notes.regle_canton": "Already set for {canton}", "notes.regle_canton_detail": "You can simply continue.", "notes.sys_1-6": "From 1 to 6", "notes.sys_1-6_detail": "Switzerland · 6 is the best grade", "notes.sys_20": "Out of 20", "notes.sys_20_detail": "France, Belgium, Portugal…", "notes.sys_pc": "Percentage", "notes.sys_pc_detail": "From 0 to 100%", "notes.exemple": "Example", "notes.explication": "Exact average {exacte}, rounded to {arrondi}: {bulletin} on the report.", "notes.suffisant": "Pass (from {seuil}).", "notes.insuffisant": "Fail (you need {seuil}).", "notes.sans_arrondi": "no rounding", "notes.personnaliser": "Customise settings", "notes.r_pas": "Grades entered in steps of", "notes.r_arrondi": "Subject average rounded to", "notes.r_seuil": "Passing grade from", "notes.r_generale": "Overall average calculated from subject averages that are…", "notes.depuis_exactes": "exact", "notes.depuis_arrondies": "rounded", "objectifs.titre": "Your *goals*", "objectifs.sous_titre": "Optional: Agendo will tell you which grade to aim for.", "objectifs.general": "Target overall average", "objectifs.exemple": "For example: “You need *{note}* in the next {matiere} test to reach *{objectif}*”", "objectifs.par_matiere": "A goal for each subject", "objectifs.par_matiere_detail": "Otherwise all follow the overall goal.", "objectifs.passer": "No goal for now", "horaire.titre": "Your *timetable*", "horaire.sous_titre": "Choose the quickest way for you.", "horaire.periodes_chargees": "{n} periods of your school loaded", "horaire.periodes_partielles": "{n} periods to fill in", "horaire.periodes_aucune": "Period times to enter", "horaire.periodes_completer": "You can fill them in from the grid.", "horaire.recommande": "recommended", "horaire.m_grille": "Fill it in myself", "horaire.m_grille_detail": "Quick grid: tap a slot, pick the subject. ~2 min", "horaire.m_camarade": "Import a classmate's timetable", "horaire.m_camarade_detail": "Scan their QR code or open their link, then tick your shared classes.", "horaire.m_ics": "Import a calendar", "horaire.m_ics_detail": "An .ics file from Google Calendar, Outlook…", "horaire.plus_tard": "I'll do it later", "horaire.grille_titre": "Tap a *slot*", "horaire.grille_aide": "Then pick the subject. Tap a class to change it.", "horaire.compte": "{n} classes", "horaire.quelle_matiere": "Which subject?", "horaire.retirer": "Remove this class", "horaire.completer_bouton": "Fill in the period times", "horaire.voir_maquette": "Screen already approved (mock-up 04b)", "horaire.voir_maquette_periodes": "Screen already approved (mock-up 10)", "notifs.titre": "Never *miss a thing*", "notifs.a_cours": "Your next class and its room", "notifs.a_devoirs": "Homework the evening before", "notifs.a_evals": "Tests a few days before", "notifs.a_calme": "Never at weekends or in the holidays", "notifs.activer": "Turn on notifications", "notifs.plus_tard": "Later", "notifs.choisir_plus_tard": "You'll choose which ones in settings.", "notifs.ok": "Notifications on. You can fine-tune them in settings.", "notifs.refus": "No problem. You can turn them on later in your phone's settings.", "notifs.maintenant": "now", "notifs.ex_matin": "☀️ Morning {prenom}! {n} classes today", "notifs.ex_devoir": "📝 For tomorrow: {matiere} homework", "notifs.ex_cours": "{matiere} in 10 min · {salle}", "notifs.sys_titre": "“Agendo” Would Like to Send You Notifications", "notifs.sys_texte": "Notifications may include alerts, sounds and icon badges.", "notifs.sys_refuser": "Don't Allow", "notifs.sys_autoriser": "Allow", "notifs.ios_titre": "Install *Agendo* first", "notifs.ios_texte": "On iPhone, notifications only work when Agendo is on the home screen (iOS 16.4 or later).", "notifs.ios_1": "Tap Safari's Share button", "notifs.ios_2": "Choose “Add to Home Screen”", "notifs.ios_3": "Open Agendo from the icon", "notifs.ios_plus_tard": "You'll turn on notifications from the installed app.", "ios.avant_titre": "Install Agendo before you start", "ios.avant_texte": "On iPhone, the home-screen app can't see what you fill in within Safari. Share › “Add to Home Screen”, then open the icon.", "bienvenue.titre": "Welcome, *{prenom}*!", "bienvenue.sous_titre": "Your planner is ready.", "bienvenue.ecole": "School", "bienvenue.matieres": "Subjects", "bienvenue.cours": "Classes in timetable", "bienvenue.objectif": "Goal", "bienvenue.notifs": "Notifications", "bienvenue.bouton": "Let's go 🚀", "matiere.francais": "French", "matiere.allemand": "German", "matiere.anglais": "English", "matiere.italien": "Italian", "matiere.espagnol": "Spanish", "matiere.latin": "Latin", "matiere.maths": "Maths", "matiere.biologie": "Biology", "matiere.chimie": "Chemistry", "matiere.physique": "Physics", "matiere.histoire": "History", "matiere.geographie": "Geography", "matiere.arts_visuels": "Visual arts", "matiere.musique": "Music", "matiere.sport": "Physical education", "matiere.philosophie": "Philosophy", "matiere.economie_droit": "Economics and law", "matiere.informatique": "Computer science", "matiere.economie_entreprise": "Business studies", "matiere.comptabilite": "Finance and accounting", "matiere.psychologie": "Psychology", "matiere.sciences_sociales": "Social sciences"}, "es": {"marque.slogan": "Tu agenda escolar, mejorada.", "langue.titre": "Elige tu idioma", "langue.sous_titre": "Podrás cambiarlo en cualquier momento en los ajustes.", "langue.detectee": "Idioma del teléfono", "commun.continuer": "Continuar", "commun.retour": "Atrás", "commun.ok": "OK", "commun.etape": "Paso {n} de {total}", "apercu.moyenne": "media {valeur}", "prenom.titre": "¡Hola! ¿Cómo te *llamas*?", "prenom.sous_titre": "Vamos a preparar tu agenda en 2 minutos. Tu nombre se queda en tu teléfono.", "prenom.placeholder": "Tu nombre", "prenom.apercu": "¡Genial, {prenom}! 🤝", "prenom.note": "Podrás cambiarlo todo más tarde en los ajustes.", "ecole.titre": "Tu *escuela*", "ecole.sous_titre": "Agendo se adapta a tu escuela: asignaturas, horarios, notas.", "ecole.canton": "Cantón", "ecole.autre_pays": "Otro país", "ecole.type": "Tipo de escuela", "type.college": "Collège", "type.gymnase": "Gymnasium", "type.ecg": "ECG", "type.commerce": "Escuela de comercio", "type.autre": "Otro", "ecole.annee": "Curso", "ecole.annee_1": "1.º", "ecole.annee_2": "2.º", "ecole.annee_3": "3.º", "ecole.annee_4": "4.º", "ecole.etablissement": "Centro", "ecole.choisir_etab": "Elige tu centro", "ecole.hors_liste": "Mi escuela no está en la lista", "ecole.nom_requis": "Nombre de tu escuela", "ecole.placeholder_nom": "p. ej. Gymnase du Bugnon", "profil.niveau_canton": "Reglas del cantón", "profil.niveau_type": "Asignaturas", "profil.niveau_etab": "Horarios de las clases", "profil.horaires_toi": "Los introducirás en el paso Horario.", "profil.choisis_etab": "Elige tu centro para cargar sus horarios.", "profil.verifie": "verificado", "profil.a_confirmer": "por confirmar", "profil.periodes_partielles": "{n} clases conocidas, desde las {debut} · completarás el resto en el paso Horario", "profil.periodes_inconnues": "Horarios aún desconocidos: los introducirás en el paso Horario.", "profil.matieres_toi": "Elegirás tus asignaturas en el siguiente paso.", "profil.titre": "Lo que Agendo prepara para ti", "profil.exemple": "valores de ejemplo", "profil.matieres": "{n} asignaturas propuestas", "profil.periodes": "{n} clases al día, desde las {debut}", "profil.notes": "Notas de {min} a {max}, redondeo a {pas}", "profil.semestres": "{n} semestres", "profil.autre": "Configurarás asignaturas, horarios y notas en los siguientes pasos.", "profil.modifiable": "Todo se puede cambiar en los ajustes.", "matieres.titre": "Tus *asignaturas*", "matieres.sous_titre": "Hemos marcado las de tu escuela. Toca el círculo para cambiar el color o el icono.", "matieres.proposees": "Propuestas para ti", "matieres.options": "Optativas y más", "matieres.courantes": "Asignaturas habituales", "matieres.ajouter": "Añadir una asignatura", "matieres.compteur": "{n} asignaturas", "matiere.modifier": "Editar asignatura", "matiere.nouvelle": "Nueva asignatura", "matiere.nom": "Nombre", "matiere.couleur": "Color", "matiere.icone": "Icono", "matiere.placeholder": "p. ej. Química", "matiere.perso": "Nombre personalizado: no se traducirá si cambias de idioma.", "matiere.nom_perso_court": "nombre personalizado", "notes.titre": "Tus *notas*", "notes.sous_titre": "Cómo tu escuela pone notas y calcula las medias.", "notes.regle_canton": "Ya configurado para {canton}", "notes.regle_canton_detail": "Puedes continuar sin más.", "notes.sys_1-6": "Del 1 al 6", "notes.sys_1-6_detail": "Suiza · 6 es la mejor nota", "notes.sys_20": "Sobre 20", "notes.sys_20_detail": "Francia, Bélgica, Portugal…", "notes.sys_pc": "En porcentaje", "notes.sys_pc_detail": "Del 0 al 100 %", "notes.exemple": "Ejemplo de cálculo", "notes.explication": "Media exacta {exacte}, redondeada a {arrondi}: {bulletin} en el boletín.", "notes.suffisant": "Aprobado (desde {seuil}).", "notes.insuffisant": "Suspenso (hace falta {seuil}).", "notes.sans_arrondi": "sin redondeo", "notes.personnaliser": "Personalizar los ajustes", "notes.r_pas": "Notas introducidas en pasos de", "notes.r_arrondi": "Media de una asignatura redondeada a", "notes.r_seuil": "Aprobado desde", "notes.r_generale": "Media general calculada con las medias…", "notes.depuis_exactes": "exactas", "notes.depuis_arrondies": "redondeadas", "objectifs.titre": "Tus *objetivos*", "objectifs.sous_titre": "Opcional: Agendo te dirá qué nota apuntar.", "objectifs.general": "Media general objetivo", "objectifs.exemple": "Por ejemplo: «Necesitas *{note}* en el próximo examen de {matiere} para llegar a *{objectif}*»", "objectifs.par_matiere": "Un objetivo por asignatura", "objectifs.par_matiere_detail": "Si no, todas siguen el objetivo general.", "objectifs.passer": "Sin objetivo por ahora", "horaire.titre": "Tu *horario*", "horaire.sous_titre": "Elige el método más rápido para ti.", "horaire.periodes_chargees": "{n} clases de tu escuela cargadas", "horaire.periodes_partielles": "{n} clases por completar", "horaire.periodes_aucune": "Horarios de las clases por introducir", "horaire.periodes_completer": "Podrás completarlos desde la cuadrícula.", "horaire.recommande": "recomendado", "horaire.m_grille": "Rellenarlo yo", "horaire.m_grille_detail": "Cuadrícula rápida: toca una casilla, elige la asignatura. ~2 min", "horaire.m_camarade": "Importar el horario de un compañero", "horaire.m_camarade_detail": "Escanea su código QR o abre su enlace y marca las clases en común.", "horaire.m_ics": "Importar un calendario", "horaire.m_ics_detail": "Archivo .ics de Google Calendar, Outlook…", "horaire.plus_tard": "Lo haré más tarde", "horaire.grille_titre": "Toca una *casilla*", "horaire.grille_aide": "Luego elige la asignatura. Toca una clase para cambiarla.", "horaire.compte": "{n} clases", "horaire.quelle_matiere": "¿Qué asignatura?", "horaire.retirer": "Quitar esta clase", "horaire.completer_bouton": "Completar los horarios de las clases", "horaire.voir_maquette": "Pantalla ya validada (maqueta 04b)", "horaire.voir_maquette_periodes": "Pantalla ya validada (maqueta 10)", "notifs.titre": "No te pierdas *nada*", "notifs.a_cours": "La próxima clase y su aula", "notifs.a_devoirs": "Los deberes la tarde anterior", "notifs.a_evals": "Los exámenes unos días antes", "notifs.a_calme": "Nunca el fin de semana ni en vacaciones", "notifs.activer": "Activar las notificaciones", "notifs.plus_tard": "Más tarde", "notifs.choisir_plus_tard": "Elegirás cuáles en los ajustes.", "notifs.ok": "Notificaciones activadas. Puedes ajustarlas en los ajustes.", "notifs.refus": "Sin problema. Podrás activarlas más tarde en los ajustes del teléfono.", "notifs.maintenant": "ahora", "notifs.ex_matin": "☀️ ¡Buenos días {prenom}! {n} clases hoy", "notifs.ex_devoir": "📝 Para mañana: deberes de {matiere}", "notifs.ex_cours": "{matiere} en 10 min · {salle}", "notifs.sys_titre": "“Agendo” quiere enviarte notificaciones", "notifs.sys_texte": "Las notificaciones pueden incluir alertas, sonidos e indicadores.", "notifs.sys_refuser": "No permitir", "notifs.sys_autoriser": "Permitir", "notifs.ios_titre": "Instala *Agendo* primero", "notifs.ios_texte": "En iPhone, las notificaciones solo funcionan si Agendo está en la pantalla de inicio (iOS 16.4 o posterior).", "notifs.ios_1": "Toca el botón Compartir de Safari", "notifs.ios_2": "Elige «Añadir a pantalla de inicio»", "notifs.ios_3": "Abre Agendo desde el icono", "notifs.ios_plus_tard": "Activarás las notificaciones desde la app instalada.", "ios.avant_titre": "Instala Agendo antes de empezar", "ios.avant_texte": "En iPhone, la app de la pantalla de inicio no ve lo que rellenas en Safari. Compartir › «Añadir a pantalla de inicio» y abre el icono.", "bienvenue.titre": "¡Te damos la bienvenida, *{prenom}*!", "bienvenue.sous_titre": "Tu agenda está lista.", "bienvenue.ecole": "Escuela", "bienvenue.matieres": "Asignaturas", "bienvenue.cours": "Clases en el horario", "bienvenue.objectif": "Objetivo", "bienvenue.notifs": "Notificaciones", "bienvenue.bouton": "¡Vamos! 🚀", "matiere.francais": "Francés", "matiere.allemand": "Alemán", "matiere.anglais": "Inglés", "matiere.italien": "Italiano", "matiere.espagnol": "Español", "matiere.latin": "Latín", "matiere.maths": "Matemáticas", "matiere.biologie": "Biología", "matiere.chimie": "Química", "matiere.physique": "Física", "matiere.histoire": "Historia", "matiere.geographie": "Geografía", "matiere.arts_visuels": "Artes visuales", "matiere.musique": "Música", "matiere.sport": "Educación física", "matiere.philosophie": "Filosofía", "matiere.economie_droit": "Economía y derecho", "matiere.informatique": "Informática", "matiere.economie_entreprise": "Economía de la empresa", "matiere.comptabilite": "Finanzas y contabilidad", "matiere.psychologie": "Psicología", "matiere.sciences_sociales": "Ciencias sociales"}, "fr": {"marque.slogan": "Ton agenda scolaire, en mieux.", "langue.titre": "Choisis ta langue", "langue.sous_titre": "Tu pourras la changer à tout moment dans les réglages.", "langue.detectee": "Langue du téléphone", "commun.continuer": "Continuer", "commun.retour": "Retour", "commun.ok": "OK", "commun.etape": "Étape {n} sur {total}", "apercu.moyenne": "moyenne {valeur}", "prenom.titre": "Salut ! Comment tu *t'appelles* ?", "prenom.sous_titre": "On va préparer ton agenda en 2 minutes. Ton prénom reste sur ton téléphone.", "prenom.placeholder": "Ton prénom", "prenom.apercu": "Trop bien, {prenom} ! 🤝", "prenom.note": "Tu pourras tout modifier plus tard dans les réglages.", "ecole.titre": "Ton *école*", "ecole.sous_titre": "Agendo s'adapte à ton école : matières, horaires des cours, notes.", "ecole.canton": "Canton", "ecole.autre_pays": "Autre pays", "ecole.type": "Type d'école", "type.college": "Collège", "type.gymnase": "Gymnase / collège", "type.ecg": "ECG", "type.commerce": "École de commerce", "type.autre": "Autre", "ecole.annee": "Année", "ecole.annee_1": "1re", "ecole.annee_2": "2e", "ecole.annee_3": "3e", "ecole.annee_4": "4e", "ecole.etablissement": "Établissement", "ecole.choisir_etab": "Choisis ton établissement", "ecole.hors_liste": "Mon école n'est pas dans la liste", "ecole.nom_requis": "Nom de ton école", "ecole.placeholder_nom": "ex. Gymnase du Bugnon", "profil.niveau_canton": "Règles du canton", "profil.niveau_type": "Matières", "profil.niveau_etab": "Horaires des périodes", "profil.horaires_toi": "Tu les entreras toi-même à l'étape Horaire.", "profil.choisis_etab": "Choisis ton établissement pour charger ses horaires.", "profil.verifie": "vérifié", "profil.a_confirmer": "à confirmer", "profil.periodes_partielles": "{n} périodes connues, dès {debut} · tu compléteras les autres à l'étape Horaire", "profil.periodes_inconnues": "Horaires pas encore connus : tu les entreras à l'étape Horaire.", "profil.matieres_toi": "Tu choisiras tes matières à l'étape suivante.", "profil.titre": "Ce qu'Agendo prépare pour toi", "profil.exemple": "valeurs d'exemple", "profil.matieres": "{n} matières proposées", "profil.periodes": "{n} périodes par jour, dès {debut}", "profil.notes": "Notes de {min} à {max}, arrondi {pas}", "profil.semestres": "{n} semestres", "profil.autre": "Tu régleras les matières, les horaires et les notes toi-même aux étapes suivantes.", "profil.modifiable": "Tout reste modifiable dans les réglages.", "matieres.titre": "Tes *matières*", "matieres.sous_titre": "On a coché celles de ton école. Touche le rond pour changer la couleur ou l'icône.", "matieres.proposees": "Proposées pour toi", "matieres.options": "Options et autres", "matieres.courantes": "Matières courantes", "matieres.ajouter": "Ajouter une matière", "matieres.compteur": "{n} matières", "matiere.modifier": "Modifier la matière", "matiere.nouvelle": "Nouvelle matière", "matiere.nom": "Nom", "matiere.couleur": "Couleur", "matiere.icone": "Icône", "matiere.placeholder": "ex. Chimie", "matiere.perso": "Nom personnalisé : il ne sera pas traduit si tu changes de langue.", "matiere.nom_perso_court": "nom personnalisé", "notes.titre": "Tes *notes*", "notes.sous_titre": "Comment ton école note et calcule les moyennes.", "notes.regle_canton": "Déjà réglé pour {canton}", "notes.regle_canton_detail": "Tu peux simplement continuer.", "notes.sys_1-6": "De 1 à 6", "notes.sys_1-6_detail": "Suisse · 6 = la meilleure note", "notes.sys_20": "Sur 20", "notes.sys_20_detail": "France, Belgique, Portugal…", "notes.sys_pc": "En pourcentage", "notes.sys_pc_detail": "De 0 à 100 %", "notes.exemple": "Exemple de calcul", "notes.explication": "Moyenne exacte {exacte}, arrondie à {arrondi} : {bulletin} au bulletin.", "notes.suffisant": "Suffisant (dès {seuil}).", "notes.insuffisant": "Insuffisant (il faut {seuil}).", "notes.sans_arrondi": "pas d'arrondi", "notes.personnaliser": "Personnaliser les réglages", "notes.r_pas": "Notes saisies par pas de", "notes.r_arrondi": "Moyenne d'une matière arrondie à", "notes.r_seuil": "Note suffisante dès", "notes.r_generale": "Moyenne générale calculée avec les moyennes…", "notes.depuis_exactes": "exactes", "notes.depuis_arrondies": "arrondies", "objectifs.titre": "Tes *objectifs*", "objectifs.sous_titre": "Facultatif : Agendo te dira quelle note viser pour y arriver.", "objectifs.general": "Moyenne générale visée", "objectifs.exemple": "Par exemple : « Il te faut *{note}* au prochain test de {matiere} pour atteindre *{objectif}* »", "objectifs.par_matiere": "Un objectif par matière", "objectifs.par_matiere_detail": "Sinon, toutes suivent l'objectif général.", "objectifs.passer": "Pas d'objectif pour l'instant", "horaire.titre": "Ton *horaire*", "horaire.sous_titre": "Choisis la méthode la plus rapide pour toi.", "horaire.periodes_chargees": "{n} périodes de ton école chargées", "horaire.periodes_partielles": "{n} périodes à compléter", "horaire.periodes_aucune": "Horaires des périodes à entrer", "horaire.periodes_completer": "Tu pourras les compléter dans la grille.", "horaire.recommande": "conseillé", "horaire.m_grille": "Remplir moi-même", "horaire.m_grille_detail": "Grille rapide : touche une case, choisis la matière. ~2 min", "horaire.m_camarade": "Importer l'horaire d'un camarade", "horaire.m_camarade_detail": "Scanne son QR code ou ouvre son lien, puis coche vos cours communs.", "horaire.m_ics": "Importer un calendrier", "horaire.m_ics_detail": "Fichier .ics depuis Google Agenda, Outlook…", "horaire.plus_tard": "Je le ferai plus tard", "horaire.grille_titre": "Touche une *case*", "horaire.grille_aide": "Puis choisis la matière. Touche un cours pour le changer.", "horaire.compte": "{n} cours", "horaire.quelle_matiere": "Quelle matière ?", "horaire.retirer": "Retirer ce cours", "horaire.completer_bouton": "Compléter les horaires des périodes", "horaire.voir_maquette": "Écran déjà validé (maquette 04b)", "horaire.voir_maquette_periodes": "Écran déjà validé (maquette 10)", "notifs.titre": "Ne rate *plus rien*", "notifs.a_cours": "Le prochain cours et sa salle", "notifs.a_devoirs": "Les devoirs la veille au soir", "notifs.a_evals": "Les évaluations quelques jours avant", "notifs.a_calme": "Jamais le week-end ni en vacances", "notifs.activer": "Activer les notifications", "notifs.plus_tard": "Plus tard", "notifs.choisir_plus_tard": "Tu choisiras lesquelles dans les réglages.", "notifs.ok": "Notifications activées. Tu peux les régler dans les réglages.", "notifs.refus": "Pas de souci. Tu pourras les activer plus tard dans les réglages du téléphone.", "notifs.maintenant": "maintenant", "notifs.ex_matin": "☀️ Bonjour {prenom} ! {n} cours aujourd'hui", "notifs.ex_devoir": "📝 Pour demain : devoir de {matiere}", "notifs.ex_cours": "{matiere} dans 10 min · {salle}", "notifs.sys_titre": "« Agendo » souhaite vous envoyer des notifications", "notifs.sys_texte": "Les notifications peuvent inclure des alertes, des sons et des pastilles.", "notifs.sys_refuser": "Refuser", "notifs.sys_autoriser": "Autoriser", "notifs.ios_titre": "Installe *Agendo* d'abord", "notifs.ios_texte": "Sur iPhone, les notifications ne marchent que si Agendo est sur l'écran d'accueil (iOS 16.4 ou plus).", "notifs.ios_1": "Touche le bouton Partager de Safari", "notifs.ios_2": "Choisis « Sur l'écran d'accueil »", "notifs.ios_3": "Ouvre Agendo depuis l'icône", "notifs.ios_plus_tard": "Tu activeras les notifications depuis l'app installée.", "ios.avant_titre": "Installe Agendo avant de commencer", "ios.avant_texte": "Sur iPhone, l'app de l'écran d'accueil ne voit pas ce que tu remplis dans Safari. Partager › « Sur l'écran d'accueil », puis ouvre l'icône.", "bienvenue.titre": "Bienvenue, *{prenom}* !", "bienvenue.sous_titre": "Ton agenda est prêt.", "bienvenue.ecole": "École", "bienvenue.matieres": "Matières", "bienvenue.cours": "Cours dans l'horaire", "bienvenue.objectif": "Objectif", "bienvenue.notifs": "Notifications", "bienvenue.bouton": "C'est parti 🚀", "matiere.francais": "Français", "matiere.allemand": "Allemand", "matiere.anglais": "Anglais", "matiere.italien": "Italien", "matiere.espagnol": "Espagnol", "matiere.latin": "Latin", "matiere.maths": "Mathématiques", "matiere.biologie": "Biologie", "matiere.chimie": "Chimie", "matiere.physique": "Physique", "matiere.histoire": "Histoire", "matiere.geographie": "Géographie", "matiere.arts_visuels": "Arts visuels", "matiere.musique": "Musique", "matiere.sport": "Éducation physique", "matiere.philosophie": "Philosophie", "matiere.economie_droit": "Économie et droit", "matiere.informatique": "Informatique", "matiere.economie_entreprise": "Économie d'entreprise", "matiere.comptabilite": "Finance et comptabilité", "matiere.psychologie": "Psychologie", "matiere.sciences_sociales": "Sciences sociales"}, "it": {"marque.slogan": "La tua agenda scolastica, ancora meglio.", "langue.titre": "Scegli la tua lingua", "langue.sous_titre": "Potrai cambiarla in qualsiasi momento nelle impostazioni.", "langue.detectee": "Lingua del telefono", "commun.continuer": "Continua", "commun.retour": "Indietro", "commun.ok": "OK", "commun.etape": "Passo {n} di {total}", "apercu.moyenne": "media {valeur}", "prenom.titre": "Ciao! Come ti *chiami*?", "prenom.sous_titre": "Prepariamo la tua agenda in 2 minuti. Il tuo nome resta sul tuo telefono.", "prenom.placeholder": "Il tuo nome", "prenom.apercu": "Fantastico, {prenom}! 🤝", "prenom.note": "Potrai modificare tutto più tardi nelle impostazioni.", "ecole.titre": "La tua *scuola*", "ecole.sous_titre": "Agendo si adatta alla tua scuola: materie, orari delle lezioni, voti.", "ecole.canton": "Cantone", "ecole.autre_pays": "Altro paese", "ecole.type": "Tipo di scuola", "type.college": "Collège", "type.gymnase": "Liceo", "type.ecg": "ECG", "type.commerce": "Scuola di commercio", "type.autre": "Altro", "ecole.annee": "Anno", "ecole.annee_1": "1°", "ecole.annee_2": "2°", "ecole.annee_3": "3°", "ecole.annee_4": "4°", "ecole.etablissement": "Istituto", "ecole.choisir_etab": "Scegli il tuo istituto", "ecole.hors_liste": "La mia scuola non è nell'elenco", "ecole.nom_requis": "Nome della tua scuola", "ecole.placeholder_nom": "es. Liceo cantonale di Lugano", "profil.niveau_canton": "Regole del cantone", "profil.niveau_type": "Materie", "profil.niveau_etab": "Orari delle ore", "profil.horaires_toi": "Li inserirai nel passo Orario.", "profil.choisis_etab": "Scegli il tuo istituto per caricarne gli orari.", "profil.verifie": "verificato", "profil.a_confirmer": "da confermare", "profil.periodes_partielles": "{n} ore note, dalle {debut} · completerai le altre nel passo Orario", "profil.periodes_inconnues": "Orari non ancora noti: li inserirai nel passo Orario.", "profil.matieres_toi": "Sceglierai le tue materie nel passo successivo.", "profil.titre": "Cosa prepara Agendo per te", "profil.exemple": "valori di esempio", "profil.matieres": "{n} materie proposte", "profil.periodes": "{n} ore al giorno, dalle {debut}", "profil.notes": "Voti da {min} a {max}, arrotondati a {pas}", "profil.semestres": "{n} semestri", "profil.autre": "Imposterai materie, orari e voti nei prossimi passi.", "profil.modifiable": "Potrai modificare tutto nelle impostazioni.", "matieres.titre": "Le tue *materie*", "matieres.sous_titre": "Abbiamo spuntato le materie della tua scuola. Tocca il cerchio per cambiare colore o icona.", "matieres.proposees": "Proposte per te", "matieres.options": "Opzioni e altro", "matieres.courantes": "Materie comuni", "matieres.ajouter": "Aggiungi una materia", "matieres.compteur": "{n} materie", "matiere.modifier": "Modifica materia", "matiere.nouvelle": "Nuova materia", "matiere.nom": "Nome", "matiere.couleur": "Colore", "matiere.icone": "Icona", "matiere.placeholder": "es. Chimica", "matiere.perso": "Nome personalizzato: non verrà tradotto se cambi lingua.", "matiere.nom_perso_court": "nome personalizzato", "notes.titre": "I tuoi *voti*", "notes.sous_titre": "Come la tua scuola dà i voti e calcola le medie.", "notes.regle_canton": "Già impostato per {canton}", "notes.regle_canton_detail": "Puoi semplicemente continuare.", "notes.sys_1-6": "Da 1 a 6", "notes.sys_1-6_detail": "Svizzera · 6 è il voto migliore", "notes.sys_20": "Su 20", "notes.sys_20_detail": "Francia, Belgio, Portogallo…", "notes.sys_pc": "In percentuale", "notes.sys_pc_detail": "Da 0 a 100 %", "notes.exemple": "Esempio di calcolo", "notes.explication": "Media esatta {exacte}, arrotondata a {arrondi}: {bulletin} in pagella.", "notes.suffisant": "Sufficiente (da {seuil}).", "notes.insuffisant": "Insufficiente (serve {seuil}).", "notes.sans_arrondi": "nessun arrotondamento", "notes.personnaliser": "Personalizza le impostazioni", "notes.r_pas": "Voti inseriti a passi di", "notes.r_arrondi": "Media di una materia arrotondata a", "notes.r_seuil": "Sufficiente da", "notes.r_generale": "Media generale calcolata con le medie…", "notes.depuis_exactes": "esatte", "notes.depuis_arrondies": "arrotondate", "objectifs.titre": "I tuoi *obiettivi*", "objectifs.sous_titre": "Facoltativo: Agendo ti dirà quale voto puntare.", "objectifs.general": "Media generale obiettivo", "objectifs.exemple": "Per esempio: «Ti serve *{note}* alla prossima verifica di {matiere} per arrivare a *{objectif}*»", "objectifs.par_matiere": "Un obiettivo per materia", "objectifs.par_matiere_detail": "Altrimenti seguono tutte l'obiettivo generale.", "objectifs.passer": "Nessun obiettivo per ora", "horaire.titre": "Il tuo *orario*", "horaire.sous_titre": "Scegli il modo più rapido per te.", "horaire.periodes_chargees": "{n} ore della tua scuola caricate", "horaire.periodes_partielles": "{n} ore da completare", "horaire.periodes_aucune": "Orari delle ore da inserire", "horaire.periodes_completer": "Potrai completarli dalla griglia.", "horaire.recommande": "consigliato", "horaire.m_grille": "Lo compilo io", "horaire.m_grille_detail": "Griglia rapida: tocca una casella, scegli la materia. ~2 min", "horaire.m_camarade": "Importa l'orario di un compagno", "horaire.m_camarade_detail": "Scansiona il suo QR code o apri il link, poi spunta le lezioni in comune.", "horaire.m_ics": "Importa un calendario", "horaire.m_ics_detail": "File .ics da Google Calendar, Outlook…", "horaire.plus_tard": "Lo farò più tardi", "horaire.grille_titre": "Tocca una *casella*", "horaire.grille_aide": "Poi scegli la materia. Tocca una lezione per cambiarla.", "horaire.compte": "{n} lezioni", "horaire.quelle_matiere": "Quale materia?", "horaire.retirer": "Rimuovi questa lezione", "horaire.completer_bouton": "Completa gli orari delle ore", "horaire.voir_maquette": "Schermata già validata (bozza 04b)", "horaire.voir_maquette_periodes": "Schermata già validata (bozza 10)", "notifs.titre": "Non perdere *più nulla*", "notifs.a_cours": "La prossima lezione e la sua aula", "notifs.a_devoirs": "I compiti la sera prima", "notifs.a_evals": "Le verifiche qualche giorno prima", "notifs.a_calme": "Mai nel fine settimana né in vacanza", "notifs.activer": "Attiva le notifiche", "notifs.plus_tard": "Più tardi", "notifs.choisir_plus_tard": "Sceglierai quali nelle impostazioni.", "notifs.ok": "Notifiche attivate. Puoi regolarle nelle impostazioni.", "notifs.refus": "Nessun problema. Potrai attivarle più tardi nelle impostazioni del telefono.", "notifs.maintenant": "ora", "notifs.ex_matin": "☀️ Buongiorno {prenom}! {n} lezioni oggi", "notifs.ex_devoir": "📝 Per domani: compito di {matiere}", "notifs.ex_cours": "{matiere} tra 10 min · {salle}", "notifs.sys_titre": "“Agendo” vorrebbe inviarti notifiche", "notifs.sys_texte": "Le notifiche possono includere avvisi, suoni e badge.", "notifs.sys_refuser": "Non consentire", "notifs.sys_autoriser": "Consenti", "notifs.ios_titre": "Installa prima *Agendo*", "notifs.ios_texte": "Su iPhone le notifiche funzionano solo se Agendo è nella schermata Home (iOS 16.4 o successivo).", "notifs.ios_1": "Tocca il pulsante Condividi di Safari", "notifs.ios_2": "Scegli «Aggiungi alla schermata Home»", "notifs.ios_3": "Apri Agendo dall'icona", "notifs.ios_plus_tard": "Attiverai le notifiche dall'app installata.", "ios.avant_titre": "Installa Agendo prima di iniziare", "ios.avant_texte": "Su iPhone l'app nella schermata Home non vede ciò che compili in Safari. Condividi › «Aggiungi alla schermata Home», poi apri l'icona.", "bienvenue.titre": "Ti diamo il benvenuto, *{prenom}*!", "bienvenue.sous_titre": "La tua agenda è pronta.", "bienvenue.ecole": "Scuola", "bienvenue.matieres": "Materie", "bienvenue.cours": "Lezioni nell'orario", "bienvenue.objectif": "Obiettivo", "bienvenue.notifs": "Notifiche", "bienvenue.bouton": "Si parte 🚀", "matiere.francais": "Francese", "matiere.allemand": "Tedesco", "matiere.anglais": "Inglese", "matiere.italien": "Italiano", "matiere.espagnol": "Spagnolo", "matiere.latin": "Latino", "matiere.maths": "Matematica", "matiere.biologie": "Biologia", "matiere.chimie": "Chimica", "matiere.physique": "Fisica", "matiere.histoire": "Storia", "matiere.geographie": "Geografia", "matiere.arts_visuels": "Arti visive", "matiere.musique": "Musica", "matiere.sport": "Educazione fisica", "matiere.philosophie": "Filosofia", "matiere.economie_droit": "Economia e diritto", "matiere.informatique": "Informatica", "matiere.economie_entreprise": "Economia aziendale", "matiere.comptabilite": "Finanza e contabilità", "matiere.psychologie": "Psicologia", "matiere.sciences_sociales": "Scienze sociali"}, "pt": {"marque.slogan": "A tua agenda escolar, ainda melhor.", "langue.titre": "Escolhe a tua língua", "langue.sous_titre": "Podes mudá-la a qualquer momento nas definições.", "langue.detectee": "Língua do telemóvel", "commun.continuer": "Continuar", "commun.retour": "Voltar", "commun.ok": "OK", "commun.etape": "Passo {n} de {total}", "apercu.moyenne": "média {valeur}", "prenom.titre": "Olá! Como te *chamas*?", "prenom.sous_titre": "Vamos preparar a tua agenda em 2 minutos. O teu nome fica no teu telemóvel.", "prenom.placeholder": "O teu nome", "prenom.apercu": "Boa, {prenom}! 🤝", "prenom.note": "Podes alterar tudo mais tarde nas definições.", "ecole.titre": "A tua *escola*", "ecole.sous_titre": "O Agendo adapta-se à tua escola: disciplinas, horários, notas.", "ecole.canton": "Cantão", "ecole.autre_pays": "Outro país", "ecole.type": "Tipo de escola", "type.college": "Collège", "type.gymnase": "Liceu", "type.ecg": "ECG", "type.commerce": "Escola de comércio", "type.autre": "Outro", "ecole.annee": "Ano", "ecole.annee_1": "1.º", "ecole.annee_2": "2.º", "ecole.annee_3": "3.º", "ecole.annee_4": "4.º", "ecole.etablissement": "Escola", "ecole.choisir_etab": "Escolhe a tua escola", "ecole.hors_liste": "A minha escola não está na lista", "ecole.nom_requis": "Nome da tua escola", "ecole.placeholder_nom": "ex. Gymnase du Bugnon", "profil.niveau_canton": "Regras do cantão", "profil.niveau_type": "Disciplinas", "profil.niveau_etab": "Horários das aulas", "profil.horaires_toi": "Vais introduzi-los no passo Horário.", "profil.choisis_etab": "Escolhe a tua escola para carregar os horários.", "profil.verifie": "verificado", "profil.a_confirmer": "a confirmar", "profil.periodes_partielles": "{n} aulas conhecidas, a partir das {debut} · completas o resto no passo Horário", "profil.periodes_inconnues": "Horários ainda desconhecidos: vais introduzi-los no passo Horário.", "profil.matieres_toi": "Vais escolher as tuas disciplinas no próximo passo.", "profil.titre": "O que o Agendo prepara para ti", "profil.exemple": "valores de exemplo", "profil.matieres": "{n} disciplinas sugeridas", "profil.periodes": "{n} aulas por dia, a partir das {debut}", "profil.notes": "Notas de {min} a {max}, arredondadas a {pas}", "profil.semestres": "{n} semestres", "profil.autre": "Vais definir disciplinas, horários e notas nos próximos passos.", "profil.modifiable": "Tudo pode ser alterado nas definições.", "matieres.titre": "As tuas *disciplinas*", "matieres.sous_titre": "Marcámos as da tua escola. Toca no círculo para mudar a cor ou o ícone.", "matieres.proposees": "Sugeridas para ti", "matieres.options": "Opções e outras", "matieres.courantes": "Disciplinas comuns", "matieres.ajouter": "Adicionar uma disciplina", "matieres.compteur": "{n} disciplinas", "matiere.modifier": "Editar disciplina", "matiere.nouvelle": "Nova disciplina", "matiere.nom": "Nome", "matiere.couleur": "Cor", "matiere.icone": "Ícone", "matiere.placeholder": "ex. Química", "matiere.perso": "Nome personalizado: não será traduzido se mudares de língua.", "matiere.nom_perso_court": "nome personalizado", "notes.titre": "As tuas *notas*", "notes.sous_titre": "Como a tua escola dá notas e calcula as médias.", "notes.regle_canton": "Já configurado para {canton}", "notes.regle_canton_detail": "Podes simplesmente continuar.", "notes.sys_1-6": "De 1 a 6", "notes.sys_1-6_detail": "Suíça · 6 é a melhor nota", "notes.sys_20": "Em 20", "notes.sys_20_detail": "França, Bélgica, Portugal…", "notes.sys_pc": "Em percentagem", "notes.sys_pc_detail": "De 0 a 100 %", "notes.exemple": "Exemplo de cálculo", "notes.explication": "Média exata {exacte}, arredondada a {arrondi}: {bulletin} no boletim.", "notes.suffisant": "Positiva (a partir de {seuil}).", "notes.insuffisant": "Negativa (é preciso {seuil}).", "notes.sans_arrondi": "sem arredondamento", "notes.personnaliser": "Personalizar as definições", "notes.r_pas": "Notas introduzidas em passos de", "notes.r_arrondi": "Média de uma disciplina arredondada a", "notes.r_seuil": "Positiva a partir de", "notes.r_generale": "Média geral calculada com as médias…", "notes.depuis_exactes": "exatas", "notes.depuis_arrondies": "arredondadas", "objectifs.titre": "Os teus *objetivos*", "objectifs.sous_titre": "Opcional: o Agendo diz-te que nota precisas.", "objectifs.general": "Média geral pretendida", "objectifs.exemple": "Por exemplo: «Precisas de *{note}* no próximo teste de {matiere} para chegar a *{objectif}*»", "objectifs.par_matiere": "Um objetivo por disciplina", "objectifs.par_matiere_detail": "Senão, todas seguem o objetivo geral.", "objectifs.passer": "Sem objetivo por agora", "horaire.titre": "O teu *horário*", "horaire.sous_titre": "Escolhe o método mais rápido para ti.", "horaire.periodes_chargees": "{n} aulas da tua escola carregadas", "horaire.periodes_partielles": "{n} aulas por completar", "horaire.periodes_aucune": "Horários das aulas por introduzir", "horaire.periodes_completer": "Podes completá-los na grelha.", "horaire.recommande": "recomendado", "horaire.m_grille": "Preencher eu", "horaire.m_grille_detail": "Grelha rápida: toca numa casa, escolhe a disciplina. ~2 min", "horaire.m_camarade": "Importar o horário de um colega", "horaire.m_camarade_detail": "Lê o código QR ou abre o link e marca as aulas em comum.", "horaire.m_ics": "Importar um calendário", "horaire.m_ics_detail": "Ficheiro .ics do Google Calendar, Outlook…", "horaire.plus_tard": "Faço mais tarde", "horaire.grille_titre": "Toca numa *casa*", "horaire.grille_aide": "Depois escolhe a disciplina. Toca numa aula para a mudar.", "horaire.compte": "{n} aulas", "horaire.quelle_matiere": "Que disciplina?", "horaire.retirer": "Remover esta aula", "horaire.completer_bouton": "Completar os horários das aulas", "horaire.voir_maquette": "Ecrã já validado (maqueta 04b)", "horaire.voir_maquette_periodes": "Ecrã já validado (maqueta 10)", "notifs.titre": "Não percas *nada*", "notifs.a_cours": "A próxima aula e a sala", "notifs.a_devoirs": "Os trabalhos de casa na véspera", "notifs.a_evals": "Os testes uns dias antes", "notifs.a_calme": "Nunca ao fim de semana nem nas férias", "notifs.activer": "Ativar as notificações", "notifs.plus_tard": "Mais tarde", "notifs.choisir_plus_tard": "Escolhes quais nas definições.", "notifs.ok": "Notificações ativadas. Podes ajustá-las nas definições.", "notifs.refus": "Sem problema. Podes ativá-las mais tarde nas definições do telemóvel.", "notifs.maintenant": "agora", "notifs.ex_matin": "☀️ Bom dia {prenom}! {n} aulas hoje", "notifs.ex_devoir": "📝 Para amanhã: TPC de {matiere}", "notifs.ex_cours": "{matiere} daqui a 10 min · {salle}", "notifs.sys_titre": "“Agendo” pretende enviar-lhe notificações", "notifs.sys_texte": "As notificações podem incluir alertas, sons e indicadores.", "notifs.sys_refuser": "Não permitir", "notifs.sys_autoriser": "Permitir", "notifs.ios_titre": "Instala primeiro o *Agendo*", "notifs.ios_texte": "No iPhone, as notificações só funcionam se o Agendo estiver no ecrã principal (iOS 16.4 ou posterior).", "notifs.ios_1": "Toca no botão Partilhar do Safari", "notifs.ios_2": "Escolhe «Adicionar ao ecrã principal»", "notifs.ios_3": "Abre o Agendo pelo ícone", "notifs.ios_plus_tard": "Vais ativar as notificações na app instalada.", "ios.avant_titre": "Instala o Agendo antes de começar", "ios.avant_texte": "No iPhone, a app do ecrã principal não vê o que preenches no Safari. Partilhar › «Adicionar ao ecrã principal» e abre o ícone.", "bienvenue.titre": "Damos-te as boas-vindas, *{prenom}*!", "bienvenue.sous_titre": "A tua agenda está pronta.", "bienvenue.ecole": "Escola", "bienvenue.matieres": "Disciplinas", "bienvenue.cours": "Aulas no horário", "bienvenue.objectif": "Objetivo", "bienvenue.notifs": "Notificações", "bienvenue.bouton": "Vamos lá 🚀", "matiere.francais": "Francês", "matiere.allemand": "Alemão", "matiere.anglais": "Inglês", "matiere.italien": "Italiano", "matiere.espagnol": "Espanhol", "matiere.latin": "Latim", "matiere.maths": "Matemática", "matiere.biologie": "Biologia", "matiere.chimie": "Química", "matiere.physique": "Física", "matiere.histoire": "História", "matiere.geographie": "Geografia", "matiere.arts_visuels": "Artes visuais", "matiere.musique": "Música", "matiere.sport": "Educação física", "matiere.philosophie": "Filosofia", "matiere.economie_droit": "Economia e direito", "matiere.informatique": "Informática", "matiere.economie_entreprise": "Economia empresarial", "matiere.comptabilite": "Finanças e contabilidade", "matiere.psychologie": "Psicologia", "matiere.sciences_sociales": "Ciências sociais"}};
+
+const LANGUES = [
+  { code: "fr", nom: "Français",  locale: "fr-FR" },
+  { code: "en", nom: "English",   locale: "en-GB" },
+  { code: "de", nom: "Deutsch",   locale: "de-DE" },
+  { code: "it", nom: "Italiano",  locale: "it-IT" },
+  { code: "es", nom: "Español",   locale: "es-ES" },
+  { code: "pt", nom: "Português", locale: "pt-PT" },
+];
+/* Cantons : nom officiel dans la langue du canton (pas besoin de traduire) */
+const CANTONS = [
+  ["GE","Genève"],["AG","Aargau"],["AI","Appenzell Innerrhoden"],["AR","Appenzell Ausserrhoden"],["BL","Basel-Landschaft"],
+  ["BS","Basel-Stadt"],["BE","Bern / Berne"],["FR","Fribourg / Freiburg"],["GL","Glarus"],["GR","Graubünden / Grischun / Grigioni"],
+  ["JU","Jura"],["LU","Luzern"],["NE","Neuchâtel"],["NW","Nidwalden"],["OW","Obwalden"],["SH","Schaffhausen"],["SZ","Schwyz"],
+  ["SO","Solothurn"],["SG","St. Gallen"],["TG","Thurgau"],["TI","Ticino"],["UR","Uri"],["VS","Valais / Wallis"],["VD","Vaud"],
+  ["ZG","Zug"],["ZH","Zürich"],
+];
+const TYPES = [
+  { cle: "college",  ico: "🎓" },
+  { cle: "ecg",      ico: "🧭" },
+  { cle: "commerce", ico: "💼" },
+  { cle: "autre",    ico: "✏️" },
+];
+const COULEURS = ["#22D3EE","#60A5FA","#7C5CFF","#A78BFA","#E879F9","#F472B6","#F87171","#FB923C","#FACC15","#A3E635","#34D399","#2DD4BF","#94A3B8","#F4F5FB"];
+const ICONES = ["📖","✍️","📐","➗","🧮","🧬","🌿","🔬","⚛️","🧪","🌍","🗺️","🏛️","📜","🇩🇪","🇬🇧","🇮🇹","🇪🇸","🏺","🎨","🎵","🏃","💭","🧠","💼","📊","⚖️","💻","👥","🎭","⭐","📚"];
+const TOTAL_ETAPES = 9;
+
+/* ---------- État de l'onboarding (ce qui sera enregistré) ---------- */
+const etat = { langue: "fr", canton: "GE", type: "college", etablissement: null, nomEcole: "", annee: null, matieres: [], profilApplique: null };
+
+/* ---------- Moteur de traduction ---------- */
+function langueDetectee() {
+  for (const l of navigator.languages || [navigator.language]) {
+    const code = (l || "").slice(0, 2).toLowerCase();
+    if (TRADUCTIONS[code]) return code;
+  }
+  return "fr";
+}
+function locale() {
+  const tel = navigator.language || "";
+  return tel.slice(0, 2).toLowerCase() === etat.langue ? tel : LANGUES.find(l => l.code === etat.langue).locale;
+}
+function t(cle, valeurs = {}) {
+  let texte = TRADUCTIONS[etat.langue][cle] ?? TRADUCTIONS.fr[cle] ?? cle;
+  for (const [k, v] of Object.entries(valeurs)) texte = texte.replaceAll(`{${k}}`, v);
+  return texte;
+}
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const miseEnValeur = s => echapper(s).replace(/\*(.+?)\*/g, '<span class="degrade">$1</span>');
+const nombre = (x, min = 0) => new Intl.NumberFormat(locale(), { minimumFractionDigits: min }).format(x);
+const heure = hhmm => new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(new Date(`2000-01-01T${hhmm}`));
+
+function appliquerLangue(code) {
+  etat.langue = code;
+  document.documentElement.lang = code;
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    el.innerHTML = miseEnValeur(t(el.dataset.i18n, { n: el.dataset.n, total: TOTAL_ETAPES }));
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => el.placeholder = t(el.dataset.i18nPlaceholder));
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
+  afficherLangues(); afficherApercuFormats(); majApercuPrenom();
+  afficherEcole(); afficherMatieres(); afficherNotes(); afficherObjectifs(); afficherHoraire(); afficherNotifs(); afficherBienvenue();
+}
+
+/* ===================== 1 · Langue ===================== */
+const detectee = langueDetectee();
+function afficherLangues() {
+  document.getElementById("langues").innerHTML = LANGUES.map(l => `
+    <button class="langue ${l.code === etat.langue ? "choisie" : ""}" data-langue="${l.code}" lang="${l.code}">
+      <span class="drapeau"><svg><use href="#drapeau-${l.code}"/></svg></span>
+      <span class="nom">${l.nom}</span>
+      ${l.code === detectee ? `<span class="badge-detecte">📱 ${echapper(t("langue.detectee"))}</span>` : ""}
+      <span class="coche">✓</span>
+    </button>`).join("");
+}
+function afficherApercuFormats() {
+  const date = new Intl.DateTimeFormat(locale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+  const rel = new Intl.RelativeTimeFormat(locale(), { numeric: "auto" });
+  document.getElementById("apercu-format").innerHTML =
+    `<b>${echapper(date)}</b> · ${echapper(rel.format(1, "day"))} · ${echapper(rel.format(3, "day"))} · ${echapper(t("apercu.moyenne", { valeur: nombre(4.75, 2) }))}`;
+}
+document.getElementById("langues").addEventListener("click", e => {
+  const b = e.target.closest("[data-langue]");
+  if (b) appliquerLangue(b.dataset.langue);
+});
+
+/* ===================== 2 · Prénom ===================== */
+const champPrenom = document.getElementById("prenom");
+function majApercuPrenom() {
+  const prenom = champPrenom.value.trim();
+  document.getElementById("continuer-prenom").disabled = !prenom;
+  const apercu = document.getElementById("apercu");
+  apercu.classList.toggle("visible", !!prenom);
+  if (prenom) apercu.innerHTML = echapper(t("prenom.apercu", { prenom: "\u0000" })).replace("\u0000", `<b>${echapper(prenom)}</b>`);
+}
+champPrenom.addEventListener("input", majApercuPrenom);
+
+/* Badge vert « ✓ vérifié » */
+const badgeVerifie = () => `<span class="badge-exemple" style="background:rgba(52,211,153,.16);color:#34D399">✓ ${echapper(t("profil.verifie"))}</span>`;
+
+/* ===================== 3 · École ===================== */
+/* Les profils sont sur 3 niveaux :
+   1. canton        → notes, arrondi, semestres         (profils/geneve.json)
+   2. type d'école  → matières et options par année     (profils/geneve-college.json…)
+   3. établissement → horaires des périodes H1, H2…     (profils/etablissements/andre-chavanne.json…) */
+function profilCanton() {
+  if (etat.canton === "autre") return null;
+  return etat.canton === "GE" ? PROFILS["geneve"] : PROFILS["suisse"];
+}
+function profilType() {
+  if (etat.canton === "autre" || etat.type === "autre") return null;
+  return etat.canton === "GE" ? PROFILS[`geneve-${etat.type}`] : PROFILS["suisse-generique"];
+}
+/* Établissements du canton qui proposent ce type d'école */
+function listeEtablissements() {
+  if (etat.canton !== "GE" || etat.type === "autre") return [];
+  return Object.entries(PROFILS)
+    .filter(([cle, p]) => cle.startsWith("etablissements/") && p.types.includes(etat.type))
+    .map(([, p]) => p)
+    .sort((x, y) => x.nom.localeCompare(y.nom, "fr"));
+}
+function profilEtablissement() {
+  return etat.etablissement && etat.etablissement !== "hors-liste" ? PROFILS[`etablissements/${etat.etablissement}`] : null;
+}
+/* Faut-il taper le nom de l'école ? (pas de liste, ou « pas dans la liste ») */
+const nomATaper = () => listeEtablissements().length === 0 || etat.etablissement === "hors-liste";
+
+function afficherEcole() {
+  // Canton
+  const select = document.getElementById("canton");
+  select.innerHTML = CANTONS.map(([code, nom]) => `<option value="${code}" ${code === etat.canton ? "selected" : ""}>${nom}</option>`).join("")
+    + `<option value="autre" ${etat.canton === "autre" ? "selected" : ""}>🌍 ${echapper(t("ecole.autre_pays"))}</option>`;
+
+  // Type d'école
+  document.getElementById("bloc-type").hidden = etat.canton === "autre";
+  document.getElementById("types").innerHTML = TYPES.map(ty => {
+    const cle = ty.cle === "college" && etat.canton !== "GE" ? "type.gymnase" : `type.${ty.cle}`;
+    return `<button class="type ${etat.type === ty.cle ? "choisi" : ""}" data-type="${ty.cle}"><span>${ty.ico}</span>${echapper(t(cle))}</button>`;
+  }).join("");
+
+  // Établissement (obligatoire) ou nom à taper
+  const liste = listeEtablissements();
+  if (etat.etablissement && etat.etablissement !== "hors-liste" && !liste.some(e => e.id === etat.etablissement)) etat.etablissement = null;
+  document.getElementById("bloc-etablissement").hidden = liste.length === 0;
+  document.getElementById("etablissement").innerHTML =
+    `<option value="" disabled ${!etat.etablissement ? "selected" : ""}>${echapper(t("ecole.choisir_etab"))}</option>`
+    + liste.map(e => `<option value="${e.id}" ${e.id === etat.etablissement ? "selected" : ""}>${echapper(e.nom)}</option>`).join("")
+    + `<option value="hors-liste" ${etat.etablissement === "hors-liste" ? "selected" : ""}>➕ ${echapper(t("ecole.hors_liste"))}</option>`;
+  document.getElementById("bloc-nom").hidden = !nomATaper();
+
+  // Année
+  document.getElementById("annees").innerHTML = [1, 2, 3, 4].map(n =>
+    `<button class="annee ${etat.annee === n ? "choisi" : ""}" data-annee="${n}">${echapper(t(`ecole.annee_${n}`))}</button>`).join("");
+
+  afficherCarteProfil();
+  // « Continuer » : année + établissement choisi (ou nom tapé)
+  const ecoleOk = nomATaper() ? etat.nomEcole.trim() !== "" : !!etat.etablissement;
+  document.getElementById("continuer-ecole").disabled = !(etat.annee && ecoleOk);
+}
+
+/* Carte « Ce qu'Agendo prépare » : un bloc par niveau */
+function afficherCarteProfil() {
+  const c = profilCanton(), ty = profilType(), et = profilEtablissement();
+  const exemple = p => !p ? "" : p.verifie ? badgeVerifie()
+    : p.exemple ? `<span class="badge-exemple">⚠️ ${echapper(t("profil.exemple"))}</span>` : "";
+  const niveau = (ico, titre, contenu, p, vide = false) =>
+    `<div class="niveau ${vide ? "vide" : ""}"><div class="titre-niveau">${ico} ${echapper(t(titre))}${exemple(p)}</div><div class="contenu-niveau">${contenu}</div></div>`;
+
+  let html = `<div class="tete"><svg viewBox="0 0 100 100"><use href="#logo"/></svg>${echapper(t("profil.titre"))}</div>`;
+  if (!c && !ty) {
+    html += `<p class="discret" style="font-size:14px;color:inherit">✏️ ${echapper(t("profil.autre"))}</p>`;
+  } else {
+    html += `<div style="margin-top:10px">`;
+    html += c ? niveau("🔢", "profil.niveau_canton",
+      `<b>${echapper(c.nom)}</b> · ${echapper(t("profil.notes", { min: c.notes.min, max: c.notes.max, pas: nombre(c.notes.arrondiMatiere, 1) }))} · ${echapper(t("profil.semestres", { n: c.semestres }))}`, c) : "";
+    if (ty) {
+      const n = ty.matieres.filter(m => !etat.annee || m.annees.includes(etat.annee)).length;
+      html += niveau("📚", "profil.niveau_type", `<b>${echapper(ty.nom)}</b> · ${echapper(t("profil.matieres", { n }))}`, ty);
+    } else html += niveau("📚", "profil.niveau_type", echapper(t("profil.matieres_toi")), null, true);
+    if (et) {
+      // Établissement : vérifié ou « à confirmer », horaires complets, partiels ou inconnus
+      const badge = et.verifie
+        ? `<span class="badge-exemple" style="background:rgba(52,211,153,.16);color:var(--vert,#34D399)">✓ ${echapper(t("profil.verifie"))}</span>`
+        : `<span class="badge-exemple">⚠️ ${echapper(t("profil.a_confirmer"))}</span>`;
+      let texte;
+      if (!et.periodes.length) texte = t("profil.periodes_inconnues");
+      else if (et.complet) texte = t("profil.periodes", { n: et.periodes.length, debut: heure(et.periodes[0].debut) });
+      else texte = t("profil.periodes_partielles", { n: et.periodes.length, debut: heure(et.periodes[0].debut) });
+      html += `<div class="niveau"><div class="titre-niveau">🕗 ${echapper(t("profil.niveau_etab"))}${badge}</div>
+        <div class="contenu-niveau"><b>${echapper(et.nom)}</b> · ${echapper(texte)}</div></div>`;
+    }
+    else if (nomATaper()) html += niveau("🕗", "profil.niveau_etab", echapper(t("profil.horaires_toi")), null, true);
+    else html += niveau("🕗", "profil.niveau_etab", echapper(t("profil.choisis_etab")), null, true);
+    html += `</div>`;
+  }
+  html += `<p class="discret">${echapper(t("profil.modifiable"))}</p>`;
+  document.getElementById("carte-profil").innerHTML = html;
+}
+
+document.getElementById("canton").addEventListener("change", e => {
+  etat.canton = e.target.value;
+  if (etat.canton === "autre") etat.type = "autre";
+  else if (etat.type === "autre") etat.type = "college";
+  etat.etablissement = null;
+  afficherEcole();
+});
+document.getElementById("etablissement").addEventListener("change", e => {
+  etat.etablissement = e.target.value;
+  afficherEcole();
+  if (etat.etablissement === "hors-liste") setTimeout(() => document.getElementById("nom-ecole").focus(), 100);
+});
+document.getElementById("nom-ecole").addEventListener("input", e => { etat.nomEcole = e.target.value; afficherEcole(); });
+document.getElementById("page-ecole").addEventListener("click", e => {
+  const b = e.target.closest("[data-type], [data-annee]");
+  if (!b) return;
+  if (b.dataset.type) { etat.type = b.dataset.type; etat.etablissement = null; }
+  if (b.dataset.annee) etat.annee = Number(b.dataset.annee);
+  afficherEcole();
+});
+
+/* ===================== 4 · Matières ===================== */
+/* Prépare la liste à partir du profil (une seule fois par profil/année) :
+   – « cle » : matière proposée → son nom suit la langue de l'app
+   – « nomPerso » : nom écrit par l'élève → jamais traduit */
+function preparerMatieres() {
+  const p = profilType();
+  const id = (p ? p.id : "autre") + "-" + etat.annee;
+  if (etat.profilApplique === id) return;
+  etat.profilApplique = id;
+  const source = p || PROFILS.autre;
+  const pourAnnee = m => !etat.annee || m.annees.includes(etat.annee);
+  etat.matieres = [
+    ...source.matieres.filter(pourAnnee).map(m => ({ ...m, nomPerso: null, cochee: true,  groupe: "proposees" })),
+    ...source.options.map(m => ({ ...m, nomPerso: null, cochee: false, groupe: "options" })),
+  ];
+}
+const nomMatiere = m => m.nomPerso || t(`matiere.${m.cle}`);
+
+function afficherMatieres() {
+  const conteneur = document.getElementById("liste-matieres");
+  if (!conteneur) return;
+  const ligne = (m, i) => `
+    <div class="ligne-matiere ${m.cochee ? "cochee" : ""}" data-basculer="${i}">
+      <span class="case">${m.cochee ? "✓" : ""}</span>
+      <span class="pastille-matiere" style="--c:${m.couleur}" data-editer="${i}">${m.icone}</span>
+      <span class="nom">${echapper(nomMatiere(m))}${m.nomPerso ? `<span class="perso">✏️ ${echapper(t("matiere.nom_perso_court"))}</span>` : ""}</span>
+    </div>`;
+  const groupe = g => etat.matieres.map((m, i) => [m, i]).filter(([m]) => m.groupe === g);
+  const proposees = groupe("proposees"), options = groupe("options"), perso = groupe("perso");
+  conteneur.innerHTML = `
+    ${proposees.length ? `<div class="groupe-titre">${echapper(t("matieres.proposees"))}</div>
+      <div class="liste-matieres">${proposees.map(([m, i]) => ligne(m, i)).join("")}</div>` : ""}
+    <div class="groupe-titre">${echapper(t(proposees.length ? "matieres.options" : "matieres.courantes"))}</div>
+    <div class="liste-matieres">
+      ${[...perso, ...options].map(([m, i]) => ligne(m, i)).join("")}
+      <div class="ligne-matiere ajouter" data-ajouter><span class="case" style="visibility:hidden"></span><span class="pastille-matiere">＋</span><span class="nom">${echapper(t("matieres.ajouter"))}</span></div>
+    </div>`;
+  const n = etat.matieres.filter(m => m.cochee).length;
+  const bouton = document.getElementById("continuer-matieres");
+  bouton.textContent = `${t("commun.continuer")} · ${t("matieres.compteur", { n })}`;
+  bouton.disabled = n === 0;
+}
+document.getElementById("liste-matieres").addEventListener("click", e => {
+  const editer = e.target.closest("[data-editer]");
+  if (editer) return ouvrirEdition(Number(editer.dataset.editer));
+  if (e.target.closest("[data-ajouter]")) return ouvrirEdition(null);
+  const ligne = e.target.closest("[data-basculer]");
+  if (ligne) { const m = etat.matieres[ligne.dataset.basculer]; m.cochee = !m.cochee; afficherMatieres(); }
+});
+
+/* ---------- Feuille d'édition : nom, couleur, icône ---------- */
+let edition = null;   // { index, nom, couleur, icone }
+function ouvrirEdition(index) {
+  const m = index === null ? { couleur: COULEURS[2], icone: "⭐" } : etat.matieres[index];
+  edition = { index, couleur: m.couleur, icone: m.icone };
+  document.getElementById("ed-titre").textContent = t(index === null ? "matiere.nouvelle" : "matiere.modifier");
+  document.getElementById("ed-nom").value = index === null ? "" : nomMatiere(m);
+  majEdition();
+  document.getElementById("ecran").classList.add("edition-ouverte");
+  if (index === null) setTimeout(() => document.getElementById("ed-nom").focus(), 400);
+}
+function majEdition() {
+  const apercu = document.getElementById("ed-apercu");
+  apercu.style.setProperty("--c", edition.couleur);
+  apercu.textContent = edition.icone;
+  document.getElementById("ed-couleurs").innerHTML = COULEURS.map(c =>
+    `<button style="--c:${c}" class="${c === edition.couleur ? "choisi" : ""}" data-couleur="${c}"></button>`).join("");
+  document.getElementById("ed-icones").innerHTML = ICONES.map(i =>
+    `<button class="${i === edition.icone ? "choisi" : ""}" data-icone="${i}">${i}</button>`).join("");
+  // Si l'élève change le nom proposé, on le prévient qu'il ne sera plus traduit
+  const m = edition.index === null ? null : etat.matieres[edition.index];
+  const nom = document.getElementById("ed-nom").value.trim();
+  const perso = !m || !m.cle || nom !== t(`matiere.${m.cle}`);
+  document.getElementById("ed-note").textContent = nom && perso ? t("matiere.perso") : "";
+}
+document.getElementById("feuille").addEventListener("click", e => {
+  const b = e.target.closest("[data-couleur], [data-icone]");
+  if (!b) return;
+  if (b.dataset.couleur) edition.couleur = b.dataset.couleur;
+  if (b.dataset.icone) edition.icone = b.dataset.icone;
+  majEdition();
+});
+document.getElementById("ed-nom").addEventListener("input", majEdition);
+function validerEdition() {
+  const nom = document.getElementById("ed-nom").value.trim();
+  if (edition.index === null) {
+    if (!nom) return document.getElementById("ed-nom").focus();
+    etat.matieres.push({ cle: null, nomPerso: nom, icone: edition.icone, couleur: edition.couleur, cochee: true, groupe: "perso", annees: [1, 2, 3, 4] });
+  } else {
+    const m = etat.matieres[edition.index];
+    m.couleur = edition.couleur; m.icone = edition.icone;
+    // Nom inchangé → reste une matière « proposée » traduite ; sinon nom personnel
+    if (nom && (!m.cle || nom !== t(`matiere.${m.cle}`))) m.nomPerso = nom;
+  }
+  fermerEdition();
+  afficherMatieres();
+}
+function fermerEdition() { document.getElementById("ecran").classList.remove("edition-ouverte"); }
+
+/* ===================== 5 · Notes ===================== */
+/* Les 3 systèmes proposés, avec leurs réglages par défaut */
+const SYSTEMES = {
+  "1-6":  { min: 1, max: 6,   pas: 0.5, arrondiMatiere: 0.5, suffisant: 4,  unite: "",  pasPossibles: [0.5, 0.25, 0.1], arrondisPossibles: [0.5, 0.1, 0],
+            exemple: [[5, 2], [4, 1], [3.5, 1]] },
+  "20":   { min: 0, max: 20,  pas: 0.5, arrondiMatiere: 0.5, suffisant: 10, unite: "",  pasPossibles: [1, 0.5, 0.25],  arrondisPossibles: [0.5, 0.1, 0],
+            exemple: [[13.5, 2], [11, 1], [9, 1]] },
+  "pc":   { min: 0, max: 100, pas: 1,   arrondiMatiere: 1,   suffisant: 50, unite: " %", pasPossibles: [1, 5],         arrondisPossibles: [1, 0],
+            exemple: [[78, 2], [62, 1], [55, 1]] },
+};
+/* Réglages choisis : partent du canton s'il y en a un, sinon du système 1 à 6 */
+let notes = null, notesPerso = false;
+function initialiserNotes() {
+  const c = profilCanton();
+  notes = c ? { systeme: c.notes.systeme || "1-6", ...SYSTEMES[c.notes.systeme || "1-6"], ...c.notes, depuisCanton: true }
+            : { systeme: "1-6", ...SYSTEMES["1-6"], generaleDepuis: "exactes", depuisCanton: false };
+  notesPerso = !c;   // « Autre » : réglages ouverts d'office
+}
+const formatNote = x => nombre(Math.round(x * 1000) / 1000) + (notes.unite || "");
+const arrondir = (x, pas) => pas ? Math.round(Math.round(x / pas * 1e9) / 1e9) * pas : x;
+
+function afficherNotes() {
+  const zone = document.getElementById("contenu-notes");
+  if (!zone || !notes) return;
+  const c = profilCanton();
+  // Exemple de calcul avec 3 notes pondérées
+  const ex = notes.exemple;
+  const exacte = ex.reduce((s, [n, k]) => s + n * k, 0) / ex.reduce((s, [, k]) => s + k, 0);
+  const bulletin = arrondir(exacte, notes.arrondiMatiere);
+  const ok = bulletin >= notes.suffisant;
+  const libArrondi = a => a === 0 ? t("notes.sans_arrondi") : nombre(a) + (notes.unite || "");
+
+  let html = "";
+  if (c && notes.depuisCanton) html += `<div class="carte-canton"><span style="font-size:22px">📍</span><div><b>${echapper(t("notes.regle_canton", { canton: c.nom }))}</b>${echapper(t("notes.regle_canton_detail"))}</div>
+      ${c.verifie ? badgeVerifie() : c.exemple ? `<span class="badge-exemple">⚠️ ${echapper(t("profil.exemple"))}</span>` : ""}</div>`;
+
+  // Ordre fixe (sinon JavaScript met la clé « 20 » en premier)
+  html += `<div class="systemes">${["1-6", "20", "pc"].map(cle => `
+    <button class="systeme ${notes.systeme === cle ? "choisi" : ""}" data-systeme="${cle}">
+      <span class="grand">${cle === "1-6" ? "1–6" : cle === "20" ? "/20" : "%"}</span>
+      <span><b>${echapper(t(`notes.sys_${cle}`))}</b><small>${echapper(t(`notes.sys_${cle}_detail`))}</small></span>
+    </button>`).join("")}</div>`;
+
+  html += `<div class="exemple-calcul">
+      <div class="titre-ex">${echapper(t("notes.exemple"))}</div>
+      <div class="chaine">${ex.map(([n, k]) => `<span class="puce-note">${formatNote(n)}${k > 1 ? ` <small>×${k}</small>` : ""}</span>`).join("")}
+        <span class="fleche-ex">→</span><span class="puce-note">${formatNote(exacte)}</span>
+        <span class="fleche-ex">→</span><span class="resultat-ex ${ok ? "" : "insuffisant"}">${formatNote(bulletin)}</span></div>
+      <p class="verdict">${echapper(t("notes.explication", { exacte: formatNote(exacte), arrondi: libArrondi(notes.arrondiMatiere), bulletin: formatNote(bulletin) }))}
+        ${ok ? "✅" : "⚠️"} ${echapper(t(ok ? "notes.suffisant" : "notes.insuffisant", { seuil: formatNote(notes.suffisant) }))}</p>
+    </div>`;
+
+  if (!notesPerso) {
+    html += `<button class="bouton-perso" data-action="notes-perso">⚙️ ${echapper(t("notes.personnaliser"))}</button>`;
+  } else {
+    const puces = (cle, valeurs, lib) => `<div class="reglage-note"><span class="lib">${echapper(t(lib))}</span><div class="puces-reglage">${valeurs.map(v =>
+      `<button class="${notes[cle] === v ? "choisi" : ""}" data-reglage="${cle}" data-valeur="${v}">${cle === "generaleDepuis" ? echapper(t(`notes.depuis_${v}`)) : v === 0 ? echapper(t("notes.sans_arrondi")) : nombre(v) + (notes.unite || "")}</button>`).join("")}</div></div>`;
+    const seuils = notes.systeme === "1-6" ? [3.5, 4, 4.5] : notes.systeme === "20" ? [8, 10, 12] : [50, 60];
+    html += `<div class="reglages-notes">
+      ${puces("pas", notes.pasPossibles, "notes.r_pas")}
+      ${puces("arrondiMatiere", notes.arrondisPossibles, "notes.r_arrondi")}
+      ${puces("suffisant", seuils, "notes.r_seuil")}
+      ${puces("generaleDepuis", ["exactes", "arrondies"], "notes.r_generale")}
+    </div>`;
+  }
+  zone.innerHTML = html;
+}
+document.getElementById("page-notes").addEventListener("click", e => {
+  const b = e.target.closest("[data-systeme], [data-reglage], [data-action='notes-perso']");
+  if (!b) return;
+  if (b.dataset.systeme) {
+    // On garde le canton d'origine pour ne pas perdre les choix en revenant en arrière
+    const garde = { generaleDepuis: notes.generaleDepuis, canton: notes.canton };
+    notes = { systeme: b.dataset.systeme, ...SYSTEMES[b.dataset.systeme], ...garde, depuisCanton: false };
+    // Choisir un autre système que celui du canton ouvre les réglages
+    if (profilCanton() && b.dataset.systeme === (profilCanton().notes.systeme || "1-6")) { initialiserNotes(); notes.canton = garde.canton; }
+    else notesPerso = true;
+  } else if (b.dataset.reglage) {
+    const v = b.dataset.valeur;
+    notes[b.dataset.reglage] = isNaN(Number(v)) ? v : Number(v);
+    notes.depuisCanton = false;
+  } else notesPerso = true;
+  afficherNotes();
+});
+
+/* ===================== 6 · Objectifs ===================== */
+/* Pas de réglage de l'objectif : celui de l'arrondi des moyennes (0,1 à Genève), sinon le pas des notes */
+const pasObjectif = () => notes.arrondiMatiere || notes.pas || 1;
+const RACCOURCIS = { "1-6": [4, 4.5, 5, 5.5], "20": [10, 12, 14, 16], "pc": [50, 60, 70, 80] };
+let objectifs = null;   // { general, parMatiere: { index: valeur }, personnaliser }
+function initialiserObjectifs() {
+  const r = RACCOURCIS[notes.systeme];
+  objectifs = { general: r[1], parMatiere: {}, personnaliser: false, systeme: notes.systeme };
+}
+/* Garde la valeur dans les bornes du système et sur le bon pas */
+function borner(x) {
+  const pas = pasObjectif();
+  return Math.min(notes.max, Math.max(notes.suffisant, Math.round(Math.round(x / pas * 1e9) / 1e9) * pas));
+}
+/* Note à viser au prochain test (exemple illustratif) : notes actuelles 4,5 ×2 et 4 ×1, prochain test ×2 */
+function noteAViser(objectif) {
+  const ex = notes.systeme === "1-6" ? [[4.5, 2], [4, 1]] : notes.systeme === "20" ? [[11, 2], [10, 1]] : [[62, 2], [55, 1]];
+  const seuil = objectif - (notes.arrondiMatiere ? notes.arrondiMatiere / 2 : 0);   // 4,95 suffit pour avoir 5,0 au dixième
+  const k = ex.reduce((s, [, c]) => s + c, 0), pts = ex.reduce((s, [n, c]) => s + n * c, 0);
+  const x = (seuil * (k + 2) - pts) / 2;
+  return Math.max(notes.min, Math.ceil(x / notes.pas - 1e-9) * notes.pas);          // au pas des notes (0,5)
+}
+function afficherObjectifs() {
+  const zone = document.getElementById("contenu-objectifs");
+  if (!zone || !objectifs || !notes) return;
+  const g = objectifs.general;
+  const pc = (g - notes.min) / (notes.max - notes.min), l = 2 * Math.PI * 44;
+  const matieres = etat.matieres.map((m, i) => [m, i]).filter(([m]) => m.cochee);
+  const premiere = matieres[0] ? nomMatiere(matieres[0][0]) : t("matiere.maths");
+  const aViser = noteAViser(g);
+  // Au dixième (Genève) : toujours une décimale, « 5,0 » et « 4,9 »
+  const fmt = x => nombre(Math.round(x * 100) / 100, pasObjectif() < 0.5 ? 1 : 0) + (notes.unite || "");
+
+  zone.innerHTML = `
+    <div class="carte-objectif">
+      <div class="anneau-objectif"><svg width="104" height="104" viewBox="0 0 104 104">
+        <circle cx="52" cy="52" r="44" fill="none" stroke="var(--bord)" stroke-width="10"/>
+        <circle class="arc" cx="52" cy="52" r="44" fill="none" stroke="url(#degrade-objectif)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - pc)}"/>
+        <defs><linearGradient id="degrade-objectif"><stop offset="0" stop-color="#22D3EE"/><stop offset=".5" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient></defs>
+      </svg><b>${fmt(g)}</b></div>
+      <div class="reglage-objectif">
+        <span class="lib">🎯 ${echapper(t("objectifs.general"))}</span>
+        <div class="stepper"><button data-obj="-">−</button><span class="valeur-obj">${fmt(g)}</span><button data-obj="+">+</button></div>
+      </div>
+    </div>
+    <div class="raccourcis-obj">${RACCOURCIS[notes.systeme].map(v => `<button class="${v === g ? "choisi" : ""}" data-obj-val="${v}">${fmt(v)}</button>`).join("")}</div>
+    <p class="phrase-exemple">💡 ${miseEnValeurGras(t("objectifs.exemple", { note: nombre(aViser) + (notes.unite || ""), objectif: fmt(g), matiere: premiere }))}</p>
+
+    <div class="ligne-interrupteur" data-action="obj-personnaliser">
+      <span class="txt">${echapper(t("objectifs.par_matiere"))}<small>${echapper(t("objectifs.par_matiere_detail"))}</small></span>
+      <span class="inter ${objectifs.personnaliser ? "on" : ""}"></span>
+    </div>
+    ${objectifs.personnaliser ? `<div class="liste-matieres" style="margin-top:8px">${matieres.map(([m, i]) => {
+      const v = objectifs.parMatiere[i];
+      return `<div class="objectif-matiere"><span class="pastille-matiere" style="--c:${m.couleur}">${m.icone}</span><span class="nom">${echapper(nomMatiere(m))}</span>
+        <div class="stepper"><button data-obj-m="${i}" data-sens="-">−</button><span class="valeur-obj ${v === undefined ? "general" : ""}">${fmt(v ?? g)}</span><button data-obj-m="${i}" data-sens="+">+</button></div></div>`;
+    }).join("")}</div>` : ""}`;
+}
+/* *mot* → mot en gras coloré (pour la phrase d'exemple) */
+const miseEnValeurGras = s => echapper(s).replace(/\*(.+?)\*/g, "<b>$1</b>");
+
+document.getElementById("page-objectifs").addEventListener("click", e => {
+  const b = e.target.closest("[data-obj], [data-obj-val], [data-obj-m], [data-action='obj-personnaliser']");
+  if (!b) return;
+  const pas = pasObjectif();
+  if (b.dataset.obj) objectifs.general = borner(objectifs.general + (b.dataset.obj === "+" ? pas : -pas));
+  else if (b.dataset.objVal) objectifs.general = Number(b.dataset.objVal);
+  else if (b.dataset.objM) {
+    const i = b.dataset.objM, actuel = objectifs.parMatiere[i] ?? objectifs.general;
+    const nouveau = borner(actuel + (b.dataset.sens === "+" ? pas : -pas));
+    // Revenir à la valeur générale = suivre de nouveau l'objectif général
+    if (Math.abs(nouveau - objectifs.general) < 1e-9) delete objectifs.parMatiere[i]; else objectifs.parMatiere[i] = nouveau;
+  } else objectifs.personnaliser = !objectifs.personnaliser;
+  afficherObjectifs();
+});
+
+/* ===================== 7 · Horaire ===================== */
+/* Modes : "choix" (3 méthodes) puis "grille" (saisie rapide) */
+const horaire = { mode: "choix", semaine: "AB", cours: [], visee: null };
+
+/* Périodes de la grille : celles de l'établissement (avec les trous signalés),
+   sinon 10 périodes vides à compléter */
+function periodesGrille() {
+  const et = profilEtablissement();
+  if (!et || !et.periodes.length) return Array.from({ length: 10 }, (_, i) => ({ nom: `H${i + 1}`, manque: true }));
+  const connues = Object.fromEntries(et.periodes.map(p => [p.nom, p]));
+  const derniere = Math.max(...et.periodes.map(p => Number(p.nom.slice(1))));
+  return Array.from({ length: derniere }, (_, i) => connues[`H${i + 1}`] || { nom: `H${i + 1}`, manque: true });
+}
+const joursCourts = () => [1, 2, 3, 4, 5].map(j => new Intl.DateTimeFormat(locale(), { weekday: "short" }).format(new Date(2024, 0, j)).replace(".", ""));
+const joursLongs = () => [1, 2, 3, 4, 5].map(j => new Intl.DateTimeFormat(locale(), { weekday: "long" }).format(new Date(2024, 0, j)));
+
+function afficherHoraire() {
+  const zone = document.getElementById("contenu-horaire");
+  if (!zone) return;
+  const et = profilEtablissement();
+  const per = periodesGrille();
+  const manquantes = per.filter(p => p.manque).length;
+  // Carte « horaires des périodes » : chargés, partiels ou à entrer
+  let carte;
+  if (et && et.periodes.length && !manquantes && !et.suiteManquante)
+    carte = `<div class="carte-periodes"><span style="font-size:22px">🕗</span><div class="txt"><b>${echapper(t("horaire.periodes_chargees", { n: per.length }))}</b>${echapper(et.nom)}</div>${et.verifie ? badgeVerifie() : `<span class="badge-exemple">⚠️ ${echapper(t("profil.a_confirmer"))}</span>`}</div>`;
+  else
+    carte = `<div class="carte-periodes manque"><span style="font-size:22px">⚠️</span><div class="txt"><b>${echapper(t(et && et.periodes.length ? "horaire.periodes_partielles" : "horaire.periodes_aucune", { n: manquantes }))}</b>${echapper(t("horaire.periodes_completer"))}</div></div>`;
+
+  if (horaire.mode === "choix") {
+    const methode = (cle, ico, fond, reco) => `<button class="methode ${reco ? "recommandee" : ""}" data-methode="${cle}">
+      <span class="ico" style="background:${fond}">${ico}</span>
+      <span><b>${echapper(t(`horaire.m_${cle}`))}${reco ? `<span class="badge-reco">${echapper(t("horaire.recommande"))}</span>` : ""}</b><small>${echapper(t(`horaire.m_${cle}_detail`))}</small></span>
+      <span class="fleche">›</span></button>`;
+    zone.innerHTML = `<div class="question"><h1>${miseEnValeur(t("horaire.titre"))}</h1><p class="sous-titre">${echapper(t("horaire.sous_titre"))}</p></div>
+      ${carte}
+      <div class="methodes">
+        ${methode("grille", "✏️", "rgba(124,92,255,.2)", true)}
+        ${methode("camarade", "📷", "rgba(255,92,168,.18)")}
+        ${methode("ics", "📅", "rgba(34,211,238,.16)")}
+      </div>`;
+    document.getElementById("bas-horaire").innerHTML =
+      `<button class="lien-passer" data-action="suivant">${echapper(t("horaire.plus_tard"))}</button>`;
+    return;
+  }
+
+  // ----- Mode grille -----
+  const jours = joursCourts();
+  const visibles = horaire.cours.filter(c => horaire.semaine === "AB" || c.semaine === "AB" || c.semaine === horaire.semaine);
+  let grille = `<div class="grille-ob"><div></div>${jours.map(j => `<div class="jour">${echapper(j)}</div>`).join("")}`;
+  per.forEach((p, ip) => {
+    grille += `<div class="h ${p.manque ? "manque" : ""}"><b>${p.nom}</b>${p.manque ? "?" : heure(p.debut)}</div>`;
+    for (let j = 0; j < 5; j++) {
+      if (p.manque) { grille += `<div class="case-ob manque"></div>`; continue; }
+      const c = visibles.find(x => x.jour === j && x.periode === ip);
+      if (c) {
+        const m = etat.matieres[c.matiere];
+        grille += `<div class="bloc-ob" style="--c:${m.couleur}" data-cours="${horaire.cours.indexOf(c)}">${c.semaine !== "AB" ? `<i class="ab">${c.semaine}</i>` : ""}<b>${m.icone}</b><span>${echapper(nomMatiere(m))}</span></div>`;
+      } else {
+        const vise = horaire.visee && horaire.visee.jour === j && horaire.visee.periode === ip;
+        grille += `<div class="case-ob ${vise ? "visee" : ""}" data-case="${j}-${ip}">+</div>`;
+      }
+    }
+  });
+  if (manquantes || (et && et.suiteManquante) || !et || !et.periodes.length)
+    grille += `<div class="ligne-ajout-h" data-action="completer-periodes">🕗 ${echapper(t("horaire.completer_bouton"))}</div>`;
+  grille += `</div>`;
+
+  zone.innerHTML = `<div class="question" style="margin-top:14px"><h1 style="font-size:26px">${miseEnValeur(t("horaire.grille_titre"))}</h1><p class="sous-titre" style="font-size:14px">${echapper(t("horaire.grille_aide"))}</p></div>
+    <div class="barre-grille"><span class="compte">${echapper(t("horaire.compte", { n: horaire.cours.length }))}</span>
+      <div class="semaines-ab">${["AB", "A", "B"].map(s => `<button class="${horaire.semaine === s ? "choisi" : ""}" data-semaine="${s}">${s === "AB" ? "A+B" : s}</button>`).join("")}</div></div>
+    ${grille}`;
+  document.getElementById("bas-horaire").innerHTML =
+    `<button class="bouton-principal" data-action="suivant">${echapper(t("commun.continuer"))}${horaire.cours.length ? " · " + echapper(t("horaire.compte", { n: horaire.cours.length })) : ""}</button>`;
+}
+
+/* Feuille « quelle matière ? » pour une case (ou un cours existant) */
+function ouvrirFeuilleCours(jour, periode, index = null) {
+  horaire.visee = { jour, periode, index };
+  const p = periodesGrille()[periode];
+  document.getElementById("fc-quand").textContent = `${joursLongs()[jour]} · ${p.nom} · ${heure(p.debut)}–${heure(p.fin)}`;
+  const actuelle = index !== null ? horaire.cours[index].matiere : null;
+  document.getElementById("fc-matieres").innerHTML = etat.matieres.map((m, i) => [m, i]).filter(([m]) => m.cochee).map(([m, i]) =>
+    `<button style="--c:${m.couleur}" class="${i === actuelle ? "actuelle" : ""}" data-choix-matiere="${i}"><span>${m.icone}</span>${echapper(nomMatiere(m))}</button>`).join("");
+  document.getElementById("fc-retirer").hidden = index === null;
+  document.getElementById("ecran").classList.add("cours-ouvert");
+  afficherHoraire();
+}
+function fermerFeuilleCours() {
+  horaire.visee = null;
+  document.getElementById("ecran").classList.remove("cours-ouvert");
+  afficherHoraire();
+}
+function toast(texte) {
+  const el = document.createElement("div");
+  el.className = "toast-ob"; el.textContent = texte;
+  document.getElementById("ecran").append(el);
+  setTimeout(() => el.remove(), 2500);
+}
+
+document.getElementById("page-horaire").addEventListener("click", e => {
+  const b = e.target.closest("[data-methode], [data-case], [data-cours], [data-semaine], [data-action='completer-periodes']");
+  if (!b) return;
+  if (b.dataset.methode === "grille") { horaire.mode = "grille"; afficherHoraire(); }
+  else if (b.dataset.methode) toast(t("horaire.voir_maquette"));
+  else if (b.dataset.case) { const [j, p] = b.dataset.case.split("-").map(Number); ouvrirFeuilleCours(j, p); }
+  else if (b.dataset.cours) { const c = horaire.cours[b.dataset.cours]; ouvrirFeuilleCours(c.jour, c.periode, Number(b.dataset.cours)); }
+  else if (b.dataset.semaine) { horaire.semaine = b.dataset.semaine; afficherHoraire(); }
+  else toast(t("horaire.voir_maquette_periodes"));
+});
+document.getElementById("feuille-cours").addEventListener("click", e => {
+  const b = e.target.closest("[data-choix-matiere]");
+  if (!b) return;
+  const { jour, periode, index } = horaire.visee;
+  const matiere = Number(b.dataset.choixMatiere);
+  if (index !== null) horaire.cours[index].matiere = matiere;
+  else horaire.cours.push({ jour, periode, matiere, semaine: horaire.semaine });
+  const m = etat.matieres[matiere];
+  fermerFeuilleCours();
+  toast(`✓ ${m.icone} ${nomMatiere(m)} · ${joursLongs()[jour]} ${periodesGrille()[periode].nom}`);
+});
+
+/* ===================== 8 · Notifications ===================== */
+/* iPhone ouvert dans Safari (pas depuis l'écran d'accueil) : les notifications sont impossibles.
+   Dans la maquette, on peut simuler ce cas avec #ios-safari dans l'adresse. */
+const iosSafari = location.hash.includes("ios-safari") ||
+  (/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone);
+let notifsEtat = "a-demander";   // "a-demander" | "accordees" | "refusees"
+
+/* Exemples de notifications, avec les vraies données de l'élève quand il y en a */
+function exemplesNotifs() {
+  const cours = horaire.cours[0];
+  const m = cours ? etat.matieres[cours.matiere] : etat.matieres.find(x => x.cochee);
+  const p = cours ? periodesGrille()[cours.periode] : null;
+  const nomM = m ? `${m.icone} ${nomMatiere(m)}` : "📐";
+  return [
+    { heure: heure("07:00"), texte: t("notifs.ex_matin", { prenom: champPrenom.value.trim() || "Bao", n: Math.max(3, horaire.cours.filter(c => c.jour === 0).length) }) },
+    { heure: heure("18:00"), texte: t("notifs.ex_devoir", { matiere: nomM }) },
+    { heure: t("notifs.maintenant"), texte: t("notifs.ex_cours", { matiere: nomM, salle: p ? p.nom : "D305" }) },
+  ];
+}
+function afficherNotifs() {
+  const zone = document.getElementById("contenu-notifs");
+  if (!zone) return;
+  const logo = `<svg viewBox="0 0 100 100"><use href="#logo"/></svg>`;
+  const ex = exemplesNotifs();
+  const pile = `<div class="pile-notifs">${ex.map((n, i) => `<div class="notif n${i + 1}">${logo}<div class="corps"><b>Agendo <small>${echapper(n.heure)}</small></b>${echapper(n.texte)}</div></div>`).join("")}</div>`;
+
+  if (iosSafari) {
+    // Cas iPhone dans Safari : expliquer comment installer l'app d'abord
+    zone.innerHTML = `${pile}<h1>${miseEnValeur(t("notifs.ios_titre"))}</h1><p class="sous-titre">${echapper(t("notifs.ios_texte"))}</p>
+      <div class="etapes-ios">
+        <div><b class="num">1</b>${echapper(t("notifs.ios_1"))}</div>
+        <div><b class="num">2</b>${echapper(t("notifs.ios_2"))}</div>
+        <div><b class="num">3</b>${echapper(t("notifs.ios_3"))}</div>
+      </div>`;
+    document.getElementById("bas-notifs").innerHTML = `<button class="bouton-principal" data-action="suivant">${echapper(t("commun.continuer"))}</button>
+      <p class="note-ios">${echapper(t("notifs.ios_plus_tard"))}</p>`;
+    return;
+  }
+  zone.innerHTML = `${pile}<h1>${miseEnValeur(t("notifs.titre"))}</h1>
+    <div class="avantages">
+      <div><span>⏰</span>${echapper(t("notifs.a_cours"))}</div>
+      <div><span>📝</span>${echapper(t("notifs.a_devoirs"))}</div>
+      <div><span>🎯</span>${echapper(t("notifs.a_evals"))}</div>
+      <div><span>🌙</span>${echapper(t("notifs.a_calme"))}</div>
+    </div>
+    ${notifsEtat === "accordees" ? `<div class="etat-notifs ok">✅ ${echapper(t("notifs.ok"))}</div>` : ""}
+    ${notifsEtat === "refusees" ? `<div class="etat-notifs refus">ℹ️ ${echapper(t("notifs.refus"))}</div>` : ""}`;
+  document.getElementById("bas-notifs").innerHTML = notifsEtat === "a-demander"
+    ? `<button class="bouton-principal" data-action="demander-notifs">🔔 ${echapper(t("notifs.activer"))}</button>
+       <button class="lien-passer" data-action="suivant">${echapper(t("notifs.plus_tard"))}</button>
+       <p class="note-ios">${echapper(t("notifs.choisir_plus_tard"))}</p>`
+    : `<button class="bouton-principal" data-action="suivant">${echapper(t("commun.continuer"))}</button>`;
+}
+/* Dans l'app : Notification.requestPermission(), seulement après ce toucher.
+   Dans la maquette : on imite la demande du téléphone. */
+function demanderNotifs() {
+  const d = document.createElement("div");
+  d.className = "dialogue-systeme";
+  d.innerHTML = `<div class="boite"><p><b>${echapper(t("notifs.sys_titre"))}</b>${echapper(t("notifs.sys_texte"))}</p>
+    <div><button data-reponse="refusees">${echapper(t("notifs.sys_refuser"))}</button><button data-reponse="accordees">${echapper(t("notifs.sys_autoriser"))}</button></div></div>`;
+  d.addEventListener("click", e => {
+    const b = e.target.closest("[data-reponse]");
+    if (!b) return;
+    notifsEtat = b.dataset.reponse;
+    d.remove();
+    afficherNotifs();
+  });
+  document.getElementById("ecran").append(d);
+}
+
+/* ===================== 9 · Bienvenue ===================== */
+function afficherBienvenue() {
+  const zone = document.getElementById("contenu-bienvenue");
+  if (!zone) return;
+  const prenom = champPrenom.value.trim() || "Bao";
+  const et = profilEtablissement();
+  const ecole = et ? et.nom : (etat.nomEcole || "—");
+  const nbM = etat.matieres.filter(m => m.cochee).length;
+  const obj = objectifs ? nombre(objectifs.general, notes && (notes.arrondiMatiere || 1) < 0.5 ? 1 : 0) : "—";
+  zone.innerHTML = `<svg class="logo-geant" viewBox="0 0 100 100"><use href="#logo"/></svg>
+    <h1 class="page-bienvenue-titre">${miseEnValeur(t("bienvenue.titre", { prenom: echapper(prenom) }))}</h1>
+    <p class="sous-titre page-bienvenue-titre">${echapper(t("bienvenue.sous_titre"))}</p>
+    <div class="recap">
+      <div><span class="i">🏫</span>${echapper(t("bienvenue.ecole"))}<b>${echapper(ecole)}${etat.annee ? " · " + echapper(t(`ecole.annee_${etat.annee}`)) : ""}</b></div>
+      <div><span class="i">📚</span>${echapper(t("bienvenue.matieres"))}<b>${nbM}</b></div>
+      <div><span class="i">🗓️</span>${echapper(t("bienvenue.cours"))}<b>${horaire.cours.length || "—"}</b></div>
+      <div><span class="i">🎯</span>${echapper(t("bienvenue.objectif"))}<b>${obj}</b></div>
+      <div><span class="i">🔔</span>${echapper(t("bienvenue.notifs"))}<b>${notifsEtat === "accordees" ? "✓" : "—"}</b></div>
+    </div>`;
+}
+/* Petite pluie de confettis néon (désactivée si « réduire les animations ») */
+function confettis() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.getElementById("confettis"), ctx = c.getContext("2d");
+  const r = c.getBoundingClientRect(); c.width = r.width * 2; c.height = r.height * 2; ctx.scale(2, 2);
+  const couleurs = ["#22D3EE", "#7C5CFF", "#FF5CA8", "#FACC15", "#A3E635"];
+  const parts = Array.from({ length: 90 }, () => ({
+    x: r.width / 2, y: r.height * .28, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3,
+    t: Math.random() * 6 + 4, c: couleurs[Math.floor(Math.random() * couleurs.length)], a: Math.random() * 6, va: (Math.random() - .5) * .3,
+  }));
+  let n = 0;
+  (function image() {
+    ctx.clearRect(0, 0, r.width, r.height);
+    for (const p of parts) {
+      p.vy += .22; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.t / 2, -p.t / 4, p.t, p.t / 2); ctx.restore();
+    }
+    if (++n < 160) requestAnimationFrame(image); else ctx.clearRect(0, 0, r.width, r.height);
+  })();
+}
+
+/* ===================== Navigation ===================== */
+const pages = ["page-langue", "page-prenom", "page-ecole", "page-matieres", "page-notes", "page-objectifs", "page-horaire", "page-notifs", "page-bienvenue"].map(id => document.getElementById(id));
+let pageActuelle = 0;
+function allerA(n) {
+  if (n < 0 || n >= pages.length) return;
+  if (n === 3) { preparerMatieres(); afficherMatieres(); }
+  if (n === 7) afficherNotifs();
+  if (n === 8) { afficherBienvenue(); setTimeout(confettis, 700); }
+  if (n === 6) {
+    // Nouvel établissement = nouvelles périodes : on repart d'une grille vide
+    if (horaire.etablissement !== etat.etablissement) { horaire.cours = []; horaire.mode = "choix"; horaire.etablissement = etat.etablissement; }
+    afficherHoraire();
+  }
+  if (n === 5) { if (!objectifs || objectifs.systeme !== notes.systeme) initialiserObjectifs(); afficherObjectifs(); }
+  if (n === 4) { const id = (profilCanton() || {}).id || "aucun"; if (!notes || notes.canton !== id) { initialiserNotes(); notes.canton = id; } afficherNotes(); }
+  pages.forEach((p, i) => {
+    p.classList.toggle("active", i === n);
+    p.classList.toggle("avant", i < n);
+    p.classList.toggle("apres", i > n);
+  });
+  pageActuelle = n;
+  requestAnimationFrame(() => pages[n].querySelector(".rempli").style.width = `${(n + 1) / TOTAL_ETAPES * 100}%`);
+  if (n === 1) setTimeout(() => champPrenom.focus({ preventScroll: true }), 500);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-action]");
+  if (!b || b.disabled) return;
+  const action = b.dataset.action;
+  if (action === "suivant") allerA(pageActuelle + 1);
+  if (action === "retour") allerA(pageActuelle - 1);
+  if (action === "fermer-edition") { fermerEdition(); if (horaire.visee) fermerFeuilleCours(); }
+  if (action === "demander-notifs") demanderNotifs();
+  if (action === "terminer") { b.textContent = "🚀"; }
+  if (action === "retirer-cours") { horaire.cours.splice(horaire.visee.index, 1); fermerFeuilleCours(); }
+  // Retour : dans la grille, on revient d'abord au choix de la méthode
+  if (action === "retour-horaire") { if (horaire.mode === "grille") { horaire.mode = "choix"; afficherHoraire(); } else allerA(pageActuelle - 1); }
+  if (action === "passer-objectifs") { objectifs = null; allerA(pageActuelle + 1); }
+  if (action === "valider-edition") validerEdition();
+  if (action === "theme") {
+    const clair = document.documentElement.dataset.theme !== "clair";
+    document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+    document.querySelectorAll('[data-action="theme"]').forEach(x => x.textContent = clair ? "🌙" : "☀️");
+  }
+});
+
+document.getElementById("avertissement-ios").hidden = !iosSafari;
+appliquerLangue(detectee);
+allerA(0);
+</script>
+</body>
+</html>

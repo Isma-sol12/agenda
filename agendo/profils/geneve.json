@@ -1,0 +1,24 @@
+{
+  "id": "geneve",
+  "niveau": "canton",
+  "nom": "Genève",
+  "exemple": false,
+  "verifie": true,
+  "source": "Règlement du Collège de Genève (RGymCG, C 1 10.71) – mêmes règles pour le Collège, l'ECG et l'École de commerce",
+  "notes": {
+    "systeme": "1-6",
+    "min": 1,
+    "max": 6,
+    "pas": 0.5,
+    "suffisant": 4,
+    "arrondiMatiere": 0.1,
+    "arrondiAnnuelle": 0.1,
+    "arrondiGenerale": 0.1,
+    "generaleDepuis": "arrondies"
+  },
+  "semestres": 2,
+  "poidsSemestres": [
+    1,
+    1
+  ]
+}

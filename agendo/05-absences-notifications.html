@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendo · Absences et notifications</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+/* =========================================================
+   MAQUETTES – Horaire : saisie rapide, partage QR / lien, import .ics
+   9 écrans côte à côte (direction « Néon »)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --rouge: #F87171;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --rouge: #DC2626;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 28px 16px 60px; }
+button, input { font: inherit; color: inherit; }
+header { max-width: 1240px; margin: 0 auto 26px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header h1 { font-size: 26px; font-weight: 800; }
+header h1 span { background: var(--neon); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 28px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 260px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 30; }
+.page { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: 52px 16px 20px; }
+
+/* Éléments communs */
+.haut { display: flex; align-items: center; gap: 10px; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.titre-barre { flex: 1; font-size: 18px; font-weight: 700; text-align: center; }
+.rail { flex: 1; height: 7px; border-radius: 4px; background: var(--bord); overflow: hidden; }
+.rail div { height: 100%; border-radius: 4px; background: var(--neon); }
+h3 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; line-height: 1.05; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sous-titre { font-size: 14px; color: var(--texte-2); margin-top: 6px; line-height: 1.4; }
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.lien { background: none; border: 0; color: var(--texte-2); font-weight: 600; font-size: 14px; cursor: pointer; }
+.bas { margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.puce { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.puce.vert { background: color-mix(in srgb, var(--vert) 18%, transparent); color: var(--vert); }
+.puce.violet { background: rgba(124,92,255,.18); color: #A78BFA; }
+.puce.rose { background: rgba(255,92,168,.16); color: #FF8CC4; }
+:root[data-theme="clair"] .puce.violet { color: #6D4AFF; } :root[data-theme="clair"] .puce.rose { color: #DB2777; }
+.interrupteur { width: 42px; height: 26px; border-radius: 13px; background: var(--degrade); position: relative; flex-shrink: 0; }
+.interrupteur::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.interrupteur.off { background: var(--bord); } .interrupteur.off::after { right: auto; left: 3px; }
+
+/* ===== 1. Choix dans l'onboarding ===== */
+.options { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+.option { display: flex; gap: 14px; align-items: center; padding: 14px; text-align: left; cursor: pointer; }
+.option .ico { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; font-size: 25px; flex-shrink: 0; }
+.option b { display: block; font-size: 16px; }
+.option small { display: block; font-size: 13px; color: var(--texte-2); line-height: 1.35; margin-top: 2px; }
+.option.recommandee { border: 1.5px solid transparent; background: linear-gradient(var(--carte-pleine), var(--carte-pleine)) padding-box, var(--neon) border-box; box-shadow: 0 0 24px rgba(124,92,255,.25); }
+.option .fleche { margin-left: auto; color: var(--texte-2); font-size: 20px; }
+
+/* ===== 2. Horaires des périodes ===== */
+.generateur { padding: 12px 14px; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.generateur label { font-size: 11px; color: var(--texte-2); font-weight: 600; display: flex; flex-direction: column; gap: 4px; }
+.generateur .valeur { font-size: 17px; font-weight: 700; color: var(--texte); background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 6px 8px; text-align: center; }
+.liste-periodes { margin-top: 10px; padding: 4px 0; overflow: hidden; }
+.periode { display: flex; align-items: center; gap: 10px; padding: 6px 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.periode .num { width: 24px; height: 24px; border-radius: 8px; background: var(--carte); border: 1px solid var(--bord); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.periode .h { font-weight: 600; }
+.periode .d { margin-left: auto; color: var(--texte-2); font-size: 12px; }
+.pause { display: flex; align-items: center; gap: 8px; margin: 2px 14px; padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; color: #FACC15; background: rgba(250,204,21,.1); border: 1px dashed rgba(250,204,21,.4); }
+:root[data-theme="clair"] .pause { color: #A16207; }
+
+/* ===== 3-5. Grille semaine ===== */
+.semaines { display: flex; gap: 4px; padding: 3px; border-radius: 11px; background: var(--carte); border: 1px solid var(--bord); font-size: 12px; font-weight: 700; }
+.semaines span { padding: 4px 9px; border-radius: 8px; color: var(--texte-2); }
+.semaines span.actif { background: var(--degrade); color: #fff; }
+.grille { position: relative; margin-top: 12px; display: grid; grid-template-columns: 34px repeat(5, 1fr); grid-auto-rows: 44px; gap: 3px; }
+.grille .jour { height: 22px; font-size: 12px; font-weight: 700; color: var(--texte-2); text-align: center; align-self: end; }
+.grille .jour.aujourdhui { color: #22D3EE; }
+.grille .heure { font-size: 10px; color: var(--texte-2); text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.grille .heure b { display: block; color: var(--texte); font-size: 11px; }
+.case-vide { border-radius: 9px; border: 1px dashed color-mix(in srgb, var(--texte-2) 30%, transparent); cursor: pointer; display: grid; place-items: center; color: transparent; font-size: 18px; transition: background .2s; }
+.case-vide:hover, .case-vide.visee { background: rgba(124,92,255,.15); border: 1.5px solid #7C5CFF; color: #A78BFA; }
+.cours { position: relative; border-radius: 9px; padding: 3px 4px; overflow: hidden; background: color-mix(in srgb, var(--c) 30%, var(--carte-pleine)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-left: 3px solid var(--c); font-size: 10px; line-height: 1.15; cursor: pointer; }
+.cours b { display: block; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cours small { color: var(--texte-2); }
+.cours.nouveau { animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.cours.selectionne { box-shadow: 0 0 0 2px #fff, 0 0 18px var(--c); z-index: 3; }
+:root[data-theme="clair"] .cours.selectionne { box-shadow: 0 0 0 2px #12142B, 0 0 18px var(--c); }
+.poignee { position: absolute; left: 50%; transform: translateX(-50%); width: 22px; height: 6px; border-radius: 3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.4); }
+.poignee.h { top: 2px; } .poignee.b { bottom: 2px; }
+.fantome { border-radius: 9px; border: 1.5px dashed var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); display: grid; place-items: center; font-size: 16px; color: var(--c); font-weight: 700; }
+.fantome.ajoute { background: color-mix(in srgb, var(--c) 35%, var(--carte-pleine)); border-style: solid; font-size: 13px; }
+
+/* Bulle d'aide et barre d'actions */
+.bulle { position: absolute; z-index: 10; padding: 8px 12px; border-radius: 14px; font-size: 12px; font-weight: 600; background: #fff; color: #12142B; box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.barre-actions { position: absolute; z-index: 10; left: 14px; right: 14px; bottom: 18px; display: flex; gap: 6px; padding: 6px; border-radius: 20px; background: var(--carte-pleine); border: 1px solid var(--bord); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.barre-actions button { flex: 1; border: 0; border-radius: 14px; padding: 9px 4px; background: var(--carte); font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.barre-actions button span { font-size: 18px; }
+.barre-actions button.principal { background: var(--degrade); color: #fff; }
+.bandeau { position: absolute; z-index: 10; left: 14px; right: 14px; bottom: 18px; padding: 12px 14px; border-radius: 20px; background: var(--carte-pleine); border: 1.5px solid transparent; background: linear-gradient(var(--carte-pleine), var(--carte-pleine)) padding-box, var(--neon) border-box; display: flex; align-items: center; gap: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.bandeau p { flex: 1; font-size: 13px; line-height: 1.3; }
+.bandeau button { border: 0; border-radius: 12px; padding: 9px 14px; font-weight: 700; color: #fff; background: var(--degrade); cursor: pointer; }
+
+/* Feuille du bas (choix de la matière) */
+.voile { position: absolute; inset: 0; z-index: 8; background: rgba(0,0,0,.35); }
+.feuille { position: absolute; z-index: 9; left: 0; right: 0; bottom: 0; padding: 10px 16px 20px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); animation: monte .45s cubic-bezier(.2,.8,.2,1); }
+@keyframes monte { from { transform: translateY(100%); } }
+.feuille .tirette { width: 38px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 10px; }
+.feuille h4 { font-size: 17px; font-weight: 700; }
+.feuille .quand { font-size: 13px; color: var(--texte-2); }
+.choix-matieres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
+.choix-matieres button { border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 14%, transparent); border-radius: 14px; padding: 8px 4px; font-size: 12px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; }
+.choix-matieres button span { font-size: 20px; }
+.astuce { margin-top: 10px; font-size: 12px; color: var(--texte-2); display: flex; gap: 6px; align-items: center; }
+.toast { position: absolute; z-index: 12; left: 50%; top: 58px; transform: translateX(-50%); padding: 9px 14px; border-radius: 14px; font-size: 12px; font-weight: 600; background: #fff; color: #12142B; box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: nowrap; animation: toast 2.6s forwards; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+
+/* ===== 6. Partager ===== */
+.carte-qr { margin: 16px auto 0; width: 236px; padding: 14px; border-radius: 26px; background: #fff; position: relative; box-shadow: 0 0 40px rgba(124,92,255,.35); }
+.carte-qr .qr svg, .carte-qr .qr img { width: 100%; height: auto; display: block; }
+.carte-qr .logo-centre { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; padding: 4px; border-radius: 12px; background: #fff; }
+.infos-partage { text-align: center; margin-top: 12px; }
+.infos-partage b { font-size: 17px; }
+.infos-partage p { font-size: 13px; color: var(--texte-2); }
+.lien-genere { margin-top: 10px; padding: 10px 12px; font-size: 11.5px; color: var(--texte-2); font-family: ui-monospace, monospace; word-break: break-all; max-height: 52px; overflow: hidden; position: relative; }
+.lien-genere::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: linear-gradient(transparent, var(--fond)); }
+.reglage { display: flex; align-items: center; justify-content: space-between; padding: 8px 2px; font-size: 14px; }
+
+/* ===== 7. Scanner ===== */
+.camera { position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #3a3d4a, #121318 70%); }
+.camera::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(255,255,255,.015) 0 2px, transparent 2px 4px); }
+.viseur { position: absolute; z-index: 2; left: 50%; top: 40%; width: 230px; height: 230px; transform: translate(-50%, -50%); }
+.viseur i { position: absolute; width: 46px; height: 46px; border: 5px solid #fff; border-radius: 6px; }
+.viseur i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 22px; }
+.viseur i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 22px; }
+.viseur i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 22px; }
+.viseur i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 22px; }
+.viseur .laser { position: absolute; left: 10px; right: 10px; height: 3px; border-radius: 2px; background: var(--neon); box-shadow: 0 0 14px #FF5CA8; animation: balaye 2.2s ease-in-out infinite alternate; }
+@keyframes balaye { from { top: 14px; } to { top: 212px; } }
+.viseur .qr-flou { position: absolute; inset: 40px; opacity: .25; filter: blur(1px); }
+.texte-camera { position: absolute; z-index: 2; left: 0; right: 0; top: 64%; text-align: center; color: #fff; font-size: 16px; font-weight: 600; }
+.texte-camera small { display: block; font-size: 12px; opacity: .7; font-weight: 400; margin-top: 4px; }
+.panneau-camera { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 16px; padding: 12px; border-radius: 22px; background: rgba(15,16,24,.82); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,.12); color: #F4F5FB; display: flex; flex-direction: column; gap: 8px; }
+.champ-lien { display: flex; gap: 8px; }
+.champ-lien input { flex: 1; min-width: 0; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08); padding: 11px 12px; font-size: 14px; color: #fff; }
+.champ-lien button { border: 0; border-radius: 14px; padding: 0 14px; font-weight: 700; color: #fff; background: var(--degrade); }
+.panneau-camera .lien { color: #C9CBE6; text-align: center; }
+
+/* ===== 8-9. Aperçu d'import ===== */
+.resume { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.section-titre { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); margin: 12px 4px 6px; display: flex; justify-content: space-between; }
+.section-titre button { text-transform: none; letter-spacing: 0; font-size: 12px; color: #A78BFA; background: none; border: 0; font-weight: 700; }
+.liste { overflow: hidden; }
+.ligne-import { display: flex; align-items: center; gap: 9px; padding: 8px 12px; font-size: 13px; }
+.ligne-import + .ligne-import { border-top: 1px solid var(--bord); }
+.case { width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #fff; background: var(--degrade); }
+.case.off { background: transparent; border: 2px solid var(--bord); }
+.ligne-import.off { opacity: .45; }
+.point { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex-shrink: 0; }
+.ligne-import .nom { font-weight: 700; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ligne-import .det { color: var(--texte-2); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.correspondance { display: flex; align-items: center; gap: 8px; padding: 7px 12px; font-size: 13px; }
+.correspondance + .correspondance { border-top: 1px solid var(--bord); }
+.correspondance .fl { color: var(--texte-2); }
+.correspondance .etat { margin-left: auto; }
+.defile { overflow-y: auto; flex: 1; margin-right: -6px; padding-right: 6px; scrollbar-width: none; }
+.fichier { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-top: 14px; }
+.fichier .ico { width: 44px; height: 44px; border-radius: 12px; background: rgba(34,211,238,.15); display: grid; place-items: center; font-size: 22px; }
+.fichier b { display: block; font-size: 15px; } .fichier small { color: var(--texte-2); font-size: 12px; }
+.explication { font-size: 12px; color: var(--texte-2); margin: 8px 4px 0; line-height: 1.4; }
+
+
+/* =========================================================
+   Ajouts : absences, cours annulés, notifications
+   ========================================================= */
+:root { --orange: #FB923C; }
+:root[data-theme="clair"] { --orange: #EA580C; }
+.vert-t { color: var(--vert); } .orange-t { color: var(--orange); } .rouge-t { color: var(--rouge); }
+.section-titre.petit { margin-top: 10px; }
+
+/* Fiche d'un cours (feuille du bas) */
+.entete-cours { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.entete-cours .ico { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; font-size: 24px; background: color-mix(in srgb, var(--c) 25%, transparent); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+.entete-cours b { font-size: 19px; display: block; }
+.entete-cours small { color: var(--texte-2); font-size: 13px; }
+.actions-cours { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
+.action { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--carte); border: 1px solid var(--bord); font-size: 15px; font-weight: 600; }
+.action .i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; }
+.action small { display: block; font-weight: 400; font-size: 12px; color: var(--texte-2); }
+.action .fleche { margin-left: auto; color: var(--texte-2); }
+.action.danger { color: var(--rouge); }
+
+/* Formulaire d'absence */
+.champ-ligne { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; font-size: 14px; }
+.champ-ligne + .champ-ligne { border-top: 1px solid var(--bord); }
+.champ-ligne span:first-child { color: var(--texte-2); }
+.champ-ligne b { font-weight: 600; }
+.puces-choix { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.puces-choix span { padding: 9px 13px; border-radius: 14px; font-size: 14px; font-weight: 600; background: var(--carte); border: 1px solid var(--bord); }
+.puces-choix span.actif { background: var(--degrade); border-color: transparent; color: #fff; }
+.photo { display: flex; gap: 10px; align-items: center; margin-top: 8px; }
+.vignette { width: 64px; height: 80px; border-radius: 12px; background: linear-gradient(160deg, #f5f5f5, #ddd); position: relative; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,.3); }
+.vignette::before { content: ""; position: absolute; left: 8px; right: 8px; top: 10px; height: 52px; background: repeating-linear-gradient(#999 0 2px, transparent 2px 8px); opacity: .5; }
+.vignette::after { content: "✓"; position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--vert); color: #fff; font-size: 12px; display: grid; place-items: center; }
+.ajout-photo { width: 64px; height: 80px; border-radius: 12px; border: 1.5px dashed var(--bord); display: grid; place-items: center; font-size: 22px; color: var(--texte-2); }
+.journee { display: flex; align-items: center; gap: 10px; padding: 11px 14px; margin-top: 10px; font-size: 14px; }
+.journee span:nth-child(2) { flex: 1; }
+
+/* Écran Absences */
+.bandeau-alerte { display: flex; align-items: center; gap: 10px; padding: 11px 13px; border-radius: 16px; margin-top: 12px; background: rgba(250,204,21,.12); border: 1px solid rgba(250,204,21,.35); font-size: 13px; }
+.bandeau-alerte b { display: block; font-size: 14px; }
+.bandeau-alerte button { margin-left: auto; border: 0; border-radius: 11px; padding: 7px 11px; font-weight: 700; font-size: 13px; color: #12142B; background: #FACC15; }
+.compteur { display: flex; align-items: center; gap: 14px; padding: 14px; margin-top: 10px; }
+.jauge { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+.jauge svg { transform: rotate(-90deg); }
+.jauge b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 20px; font-weight: 800; line-height: 1; text-align: center; }
+.jauge b small { display: block; font-size: 11px; font-weight: 600; color: var(--texte-2); }
+.compteur p { font-size: 13px; color: var(--texte-2); line-height: 1.4; }
+.compteur p b { color: var(--texte); font-size: 15px; }
+.onglets-seg { display: flex; padding: 3px; border-radius: 12px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.onglets-seg span { flex: 1; text-align: center; padding: 7px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--texte-2); }
+.onglets-seg span.actif { background: var(--degrade); color: #fff; }
+.filtres { display: flex; gap: 6px; margin-top: 8px; overflow: hidden; }
+.filtres span { flex-shrink: 0; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); }
+.filtres span.actif { border-color: #A78BFA; color: #A78BFA; }
+.barre-matiere { padding: 8px 12px; font-size: 13px; }
+.barre-matiere + .barre-matiere { border-top: 1px solid var(--bord); }
+.barre-matiere .ligne { display: flex; justify-content: space-between; font-weight: 600; }
+.barre-matiere .rail2 { height: 6px; border-radius: 3px; background: var(--bord); margin-top: 6px; overflow: hidden; }
+.barre-matiere .rail2 div { height: 100%; border-radius: 3px; }
+.absence { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font-size: 13px; }
+.absence + .absence { border-top: 1px solid var(--bord); }
+.absence .txt { flex: 1; min-width: 0; }
+.absence .txt b { display: block; font-size: 14px; }
+.absence .txt small { color: var(--texte-2); }
+.etat-just { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+.etat-just.ok { background: color-mix(in srgb, var(--vert) 16%, transparent); color: var(--vert); }
+.etat-just.non { background: color-mix(in srgb, var(--rouge) 16%, transparent); color: var(--rouge); }
+
+/* Réglage des limites */
+.reglage-carte { padding: 4px 0; }
+.reglage-ligne { display: flex; align-items: center; gap: 10px; padding: 11px 14px; font-size: 14px; }
+.reglage-ligne + .reglage-ligne { border-top: 1px solid var(--bord); }
+.reglage-ligne .txt { flex: 1; }
+.reglage-ligne .txt small { display: block; color: var(--texte-2); font-size: 12px; }
+.valeur-pastille { padding: 6px 11px; border-radius: 10px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.echelle { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin: 6px 14px 4px; }
+.echelle div:nth-child(1) { flex: 80; background: var(--vert); } .echelle div:nth-child(2) { flex: 20; background: var(--orange); } .echelle div:nth-child(3) { flex: 8; background: var(--rouge); }
+.legende-echelle { display: flex; justify-content: space-between; font-size: 11px; color: var(--texte-2); margin: 0 14px 8px; }
+
+/* Aujourd'hui avec cours annulé / absent */
+.salut { font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+.date-jour { font-size: 12px; font-weight: 700; color: var(--texte-2); text-transform: uppercase; letter-spacing: .4px; }
+.cours-jour { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 14px; }
+.cours-jour + .cours-jour { border-top: 1px solid var(--bord); }
+.cours-jour .h { width: 44px; font-size: 12px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.cours-jour .h b { display: block; color: var(--texte); font-size: 13px; }
+.cours-jour .nom { flex: 1; font-weight: 700; }
+.cours-jour .nom small { display: block; font-weight: 400; color: var(--texte-2); font-size: 12px; }
+.cours-jour.annule .nom, .cours-jour.annule .h b { text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--rouge); color: var(--texte-2); }
+.etiquette-etat { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; }
+.etiquette-etat.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); }
+.etiquette-etat.absent { background: rgba(250,204,21,.16); color: #FACC15; }
+.etiquette-etat.retard { background: rgba(167,139,250,.18); color: #A78BFA; }
+:root[data-theme="clair"] .etiquette-etat.absent { color: #A16207; }
+.bande-couleur { width: 4px; align-self: stretch; border-radius: 2px; background: var(--c); }
+
+/* Page matière */
+.tete-matiere { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 16px; border-radius: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 45%, transparent), rgba(124,92,255,.25)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); }
+.tete-matiere .ico { width: 56px; height: 56px; border-radius: 18px; background: rgba(255,255,255,.15); display: grid; place-items: center; font-size: 30px; }
+.tete-matiere b { font-size: 24px; display: block; } .tete-matiere small { opacity: .85; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.mini-stats div { padding: 10px; text-align: center; }
+.mini-stats b { display: block; font-size: 20px; } .mini-stats small { font-size: 11px; color: var(--texte-2); }
+
+/* ---------- Notifications ---------- */
+.apercus-notifs { position: relative; height: 210px; margin-top: 22px; }
+.notif { position: absolute; left: 0; right: 0; display: flex; gap: 10px; padding: 11px 12px; border-radius: 20px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(20px); box-shadow: 0 10px 30px rgba(0,0,0,.3); color: #fff; }
+:root[data-theme="clair"] .notif { background: rgba(255,255,255,.9); color: #12142B; border-color: rgba(20,20,60,.08); }
+.notif svg { width: 34px; height: 34px; flex-shrink: 0; }
+.notif .corps { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; }
+.notif .corps b { display: flex; justify-content: space-between; font-size: 13px; }
+.notif .corps b small { font-weight: 400; opacity: .6; font-size: 11px; }
+.notif.n1 { top: 0; transform: scale(.9); opacity: .55; }
+.notif.n2 { top: 58px; transform: scale(.95); opacity: .8; }
+.notif.n3 { top: 118px; animation: arrive 1s .3s both cubic-bezier(.2,.8,.2,1); }
+@keyframes arrive { from { transform: translateY(-30px); opacity: 0; } }
+.avantages { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.avantages div { display: flex; gap: 10px; align-items: center; }
+.avantages span { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--carte); border: 1px solid var(--bord); }
+.note-ios { font-size: 12px; color: var(--texte-2); text-align: center; line-height: 1.35; }
+
+.liste-notifs .reglage-ligne .i { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+.sous-reglage { font-size: 12px; color: #A78BFA; font-weight: 700; margin-top: 2px; display: block; }
+:root[data-theme="clair"] .sous-reglage { color: #6D4AFF; }
+
+/* Écran verrouillé */
+.verrouille { position: absolute; inset: 0; background: radial-gradient(120% 70% at 20% 0%, #5B3FD6 0%, transparent 60%), radial-gradient(90% 60% at 100% 100%, #C2367E 0%, transparent 60%), #120F25; }
+.heure-ecran { position: relative; z-index: 2; text-align: center; color: #fff; margin-top: 60px; }
+.heure-ecran small { font-size: 15px; font-weight: 600; opacity: .85; }
+.heure-ecran b { display: block; font-size: 78px; font-weight: 700; letter-spacing: -2px; line-height: 1; margin-top: 2px; }
+.pile-notifs { position: relative; z-index: 2; margin: 26px 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.pile-notifs .notif { position: static; background: rgba(255,255,255,.16); color: #fff; border-color: rgba(255,255,255,.18); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Agendo · <span>Absences & notifications</span></h1>
+  <button class="bascule" id="bascule">☀️ Mode clair</button>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+</defs></svg>
+
+<div class="galerie" id="galerie"></div>
+
+<script>
+const tel = c => `<div class="tel"><div class="ecran"><div class="ilot"></div>${c}</div></div>`;
+const bloc = (n, titre, legende, c) => `<div class="bloc-maquette">${tel(c)}<h2><b>${n}</b>${titre}</h2><p class="legende">${legende}</p></div>`;
+const logo = `<svg viewBox="0 0 100 100"><use href="#logo"/></svg>`;
+/* Couleur selon le pourcentage de la limite : vert < 80 %, orange 80–99 %, rouge ≥ 100 % */
+const couleurLimite = pc => pc >= 100 ? "var(--rouge)" : pc >= 80 ? "var(--orange)" : "var(--vert)";
+const jauge = (val, max) => {
+  const pc = val / max * 100, r = 35, l = 2 * Math.PI * r;
+  return `<div class="jauge"><svg width="84" height="84" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="${r}" fill="none" stroke="var(--bord)" stroke-width="9"/>
+    <circle cx="42" cy="42" r="${r}" fill="none" stroke="${couleurLimite(pc)}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - Math.min(pc, 100) / 100)}" style="filter:drop-shadow(0 0 6px ${couleurLimite(pc)})"/>
+  </svg><b>${val}<small>/ ${max}</small></b></div>`;
+};
+const barre = (nom, ico, val, max) => {
+  const pc = val / max * 100;
+  return `<div class="barre-matiere"><div class="ligne"><span>${ico} ${nom}</span><span style="color:${couleurLimite(pc)}">${val} / ${max}</span></div>
+    <div class="rail2"><div style="width:${Math.min(pc, 100)}%;background:${couleurLimite(pc)}"></div></div></div>`;
+};
+
+const E = [];
+
+/* ===================== ABSENCES ===================== */
+
+/* A1 · Toucher un cours → actions */
+E.push(bloc(1, "Toucher un cours → actions",
+  "Depuis l'horaire ou Aujourd'hui. Absent, en retard, ou cours annulé pour ce jour seulement (l'horaire n'est pas modifié).",
+  `<div class="page" style="opacity:.35">
+     <div class="date-jour">Mardi 1 décembre</div><div class="salut">Bonjour Bao 👋</div>
+   </div>
+   <div class="voile"></div>
+   <div class="feuille">
+     <div class="tirette"></div>
+     <div class="entete-cours" style="--c:#22D3EE"><div class="ico">📐</div><div><b>Math</b><small>Mardi 1 déc. · 10h10–11h45 · D305 · M. Rossi</small></div></div>
+     <div class="actions-cours">
+       <div class="action"><span class="i" style="background:rgba(250,204,21,.16)">🙋</span><div>Marquer absent<small>Ce cours seulement</small></div><span class="fleche">›</span></div>
+       <div class="action"><span class="i" style="background:rgba(167,139,250,.18)">⏱️</span><div>Marquer en retard<small>Compté à part des absences</small></div><span class="fleche">›</span></div>
+       <div class="action"><span class="i" style="background:rgba(248,113,113,.15)">🚫</span><div>Cours annulé aujourd'hui<small>Reste dans l'horaire les autres semaines</small></div><span class="fleche">›</span></div>
+       <div class="action"><span class="i" style="background:rgba(34,211,238,.15)">📝</span><div>Devoirs liés · 2<small>Pour le prochain cours</small></div><span class="fleche">›</span></div>
+     </div>
+     <div class="journee carte"><span>🛌</span><span><b>Absent toute la journée</b><br><small style="color:var(--texte-2)">Marque les 6 cours de mardi</small></span><span class="fleche" style="color:var(--texte-2)">›</span></div>
+   </div>`));
+
+/* A2 · Formulaire d'absence */
+E.push(bloc(2, "Détails de l'absence",
+  "Date et cours déjà remplis. Motif en un toucher, justifiée ou non, et photo du justificatif (prise ou choisie dans la galerie).",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">✕</span><div class="titre-barre">Absence</div><span class="bouton-icone">✓</span></div>
+     <div class="carte" style="margin-top:14px">
+       <div class="champ-ligne"><span>Date</span><b>Mardi 1 décembre</b></div>
+       <div class="champ-ligne"><span>Cours</span><b>📐 Math · 2 périodes</b></div>
+     </div>
+     <div class="section-titre">Motif</div>
+     <div class="puces-choix"><span class="actif">🤒 Maladie</span><span>🩺 Rendez-vous</span><span>✏️ Autre</span></div>
+     <div class="section-titre">Justificatif</div>
+     <div class="carte"><div class="reglage-ligne"><div class="txt">Absence justifiée<small>Mot des parents, certificat…</small></div><span class="interrupteur"></span></div></div>
+     <div class="photo"><div class="vignette"></div><div class="ajout-photo">📷</div><small style="color:var(--texte-2);font-size:12px;flex:1">Photo enregistrée sur ton téléphone uniquement.</small></div>
+     <div class="section-titre">Note</div>
+     <div class="carte" style="padding:11px 14px;font-size:14px;color:var(--texte-2)">Demander les exercices à Léa</div>
+     <div class="bas"><button class="bouton-principal">Enregistrer l'absence</button></div>
+   </div>`));
+
+/* A3 · Écran Absences */
+E.push(bloc(3, "Écran « Absences »",
+  "Ouvert depuis le profil ou les réglages. Rappel des absences à justifier, total avec la limite, couleurs vert / orange / rouge par matière, filtres.",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">←</span><div class="titre-barre">Absences</div><span class="bouton-icone">⚙️</span></div>
+     <div class="bandeau-alerte"><span style="font-size:20px">⚠️</span><div><b>2 absences non justifiées</b>La plus ancienne date de 6 jours</div><button>Justifier</button></div>
+     <div class="carte compteur">${jauge(17, 20)}<p><b>17 périodes d'absence</b><br>sur 20 autorisées ce semestre<br><span class="orange-t">⚠️ 85 % de la limite</span></p></div>
+     <div class="onglets-seg"><span class="actif">Absences · 17</span><span>Retards · 4</span></div>
+     <div class="filtres"><span class="actif">Toutes</span><span>Non justifiées · 2</span><span>Justifiées</span><span>Matière ▾</span></div>
+     <div class="defile">
+       <div class="section-titre">Par matière</div>
+       <div class="carte">${barre("Sport", "🏃", 4, 4)}${barre("Allemand", "🇩🇪", 5, 6)}${barre("Math", "📐", 3, 8)}</div>
+       <div class="section-titre">Dernières absences</div>
+       <div class="carte">
+         <div class="absence"><span class="point" style="--c:#22D3EE"></span><div class="txt"><b>Math · 2 pér.</b><small>Mar. 1 déc. · 🤒 Maladie</small></div><span class="etat-just ok">✓ Justifiée</span></div>
+         <div class="absence"><span class="point" style="--c:#FB923C"></span><div class="txt"><b>Allemand · 1 pér.</b><small>Mer. 25 nov. · 🩺 Rendez-vous</small></div><span class="etat-just non">À justifier</span></div>
+       </div>
+     </div>
+   </div>`));
+
+/* A4 · Réglage des limites */
+E.push(bloc(4, "Limites d'absences",
+  "Chaque école a ses règles : limite totale, limite par matière (en nombre ou en % des cours), seuil d'alerte, et retards éventuellement convertis en absences.",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">←</span><div class="titre-barre">Limites</div><span class="bouton-icone">✓</span></div>
+     <div class="section-titre">Total</div>
+     <div class="carte reglage-carte">
+       <div class="reglage-ligne"><div class="txt">Limite totale<small>Périodes d'absence autorisées</small></div><span class="valeur-pastille">20</span></div>
+       <div class="reglage-ligne"><div class="txt">Période comptée</div><span class="valeur-pastille">par semestre ▾</span></div>
+       <div class="reglage-ligne"><div class="txt">Compter seulement les non justifiées</div><span class="interrupteur off"></span></div>
+     </div>
+     <div class="section-titre">Par matière</div>
+     <div class="carte reglage-carte">
+       <div class="reglage-ligne"><div class="txt">Limite par matière<small>En % des cours de la matière, ou en nombre</small></div><span class="valeur-pastille">20 % ▾</span></div>
+     </div>
+     <div class="section-titre">Alerte</div>
+     <div class="carte reglage-carte">
+       <div class="reglage-ligne"><div class="txt">M'alerter à</div><span class="valeur-pastille">80 %</span></div>
+       <div class="echelle"><div></div><div></div><div></div></div>
+       <div class="legende-echelle"><span>🟢 tout va bien</span><span>🟠 dès 80 %</span><span>🔴 100 %</span></div>
+     </div>
+     <div class="section-titre">Retards</div>
+     <div class="carte reglage-carte"><div class="reglage-ligne"><div class="txt">Convertir les retards<small>3 retards = 1 absence</small></div><span class="interrupteur off"></span></div></div>
+   </div>`));
+
+/* A5 · Aujourd'hui : cours annulé et absence */
+E.push(bloc(5, "Annulé et absent dans Aujourd'hui",
+  "Le cours annulé est barré (aussi dans l'horaire), le cours manqué porte l'étiquette « Absent ». Le compte à rebours saute le cours annulé.",
+  `<div class="page">
+     <div class="date-jour">Mardi 1 décembre</div><div class="salut">Bonjour Bao 👋</div>
+     <div class="carte" style="margin-top:12px;padding:12px 14px;background:linear-gradient(135deg,rgba(167,139,250,.35),rgba(124,92,255,.25));border-color:rgba(167,139,250,.5)">
+       <div style="font-size:11px;font-weight:700;text-transform:uppercase;opacity:.8">Prochain cours · dans 25 min</div>
+       <div style="display:flex;align-items:center;gap:10px;margin-top:6px"><span style="font-size:26px">🇬🇧</span><div><b style="font-size:19px">Anglais</b><br><small style="opacity:.8">BE05 · 13h30</small></div></div>
+       <div style="font-size:12px;margin-top:8px;opacity:.85">🚫 Biologie de 12h40 annulée</div>
+     </div>
+     <div class="section-titre">Ma journée</div>
+     <div class="carte">
+       <div class="cours-jour"><span class="bande-couleur" style="--c:#2DD4BF"></span><span class="h"><b>8h15</b>9h50</span><span class="nom">🌍 Géographie<small>CE02</small></span></div>
+       <div class="cours-jour"><span class="bande-couleur" style="--c:#22D3EE"></span><span class="h"><b>10h10</b>11h45</span><span class="nom">📐 Math<small>D305</small></span><span class="etiquette-etat absent">Absent</span></div>
+       <div class="cours-jour"><span class="bande-couleur" style="--c:#FB923C"></span><span class="h"><b>11h50</b>12h35</span><span class="nom">🇩🇪 Allemand<small>C204</small></span><span class="etiquette-etat retard">Retard 5′</span></div>
+       <div class="cours-jour annule"><span class="bande-couleur" style="--c:#A3E635;opacity:.4"></span><span class="h"><b>12h40</b>13h25</span><span class="nom">🧬 Biologie<small>B203</small></span><span class="etiquette-etat annule">Annulé</span></div>
+       <div class="cours-jour"><span class="bande-couleur" style="--c:#A78BFA"></span><span class="h"><b>13h30</b>15h05</span><span class="nom">🇬🇧 Anglais<small>BE05</small></span></div>
+     </div>
+   </div>`));
+
+/* A6 · Page d'une matière */
+E.push(bloc(6, "Page de la matière",
+  "Les absences apparaissent aussi dans la page de chaque matière, avec la même couleur d'alerte.",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">←</span><div class="titre-barre"></div><span class="bouton-icone">✏️</span></div>
+     <div class="tete-matiere" style="--c:#FB923C"><div class="ico">🇩🇪</div><div><b>Allemand</b><small>Frau Weber · C204 · 3 pér./sem.</small></div></div>
+     <div class="mini-stats"><div class="carte"><b>4,5</b><small>Moyenne</small></div><div class="carte"><b>2</b><small>Devoirs</small></div><div class="carte"><b class="orange-t">5/6</b><small>Absences</small></div></div>
+     <div class="section-titre">Absences</div>
+     <div class="carte">
+       ${barre("Limite de la matière", "", 5, 6)}
+       <div class="absence"><div class="txt"><b>Mer. 25 nov. · 1 pér.</b><small>🩺 Rendez-vous</small></div><span class="etat-just non">À justifier</span></div>
+       <div class="absence"><div class="txt"><b>Ven. 13 nov. · 2 pér.</b><small>🤒 Maladie · 📎 photo</small></div><span class="etat-just ok">✓ Justifiée</span></div>
+     </div>
+     <div class="section-titre">Retards</div>
+     <div class="carte"><div class="absence"><div class="txt"><b>Mar. 1 déc. · 5 min</b><small>Train en retard</small></div></div></div>
+   </div>`));
+
+/* ===================== NOTIFICATIONS ===================== */
+
+/* N1 · Onboarding : explication avant la demande d'autorisation */
+E.push(bloc(7, "Onboarding · autoriser les notifications",
+  "Après l'étape Horaire (quand l'app a de quoi rappeler). La vraie demande du téléphone n'apparaît qu'après le toucher sur « Activer ».",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">←</span><div class="rail"><div style="width:89%"></div></div><span class="bouton-icone">☀️</span></div>
+     <div class="apercus-notifs">
+       <div class="notif n1">${logo}<div class="corps"><b>Agendo <small>7:00</small></b>☀️ 3 cours aujourd'hui · 1 devoir à rendre</div></div>
+       <div class="notif n2">${logo}<div class="corps"><b>Agendo <small>18:00</small></b>📝 Pour demain : vocabulaire d'allemand</div></div>
+       <div class="notif n3">${logo}<div class="corps"><b>Agendo <small>maintenant</small></b>📐 Math dans 10 min · salle D305</div></div>
+     </div>
+     <h3>Ne rate <span class="degrade">plus rien</span></h3>
+     <div class="avantages">
+       <div><span>⏰</span>Le prochain cours et sa salle</div>
+       <div><span>📝</span>Les devoirs la veille au soir</div>
+       <div><span>🎯</span>Les évaluations quelques jours avant</div>
+       <div><span>🌙</span>Jamais le week-end ni en vacances</div>
+     </div>
+     <div class="bas">
+       <button class="bouton-principal">🔔 Activer les notifications</button>
+       <button class="lien">Plus tard</button>
+       <p class="note-ios">Tu choisiras lesquelles dans les réglages.</p>
+     </div>
+   </div>`));
+
+/* N2 · Réglages des notifications */
+E.push(bloc(8, "Réglages des notifications",
+  "Chaque type s'active séparément, avec son heure ou son délai. « Ne pas déranger » coupe tout le week-end et pendant les vacances.",
+  `<div class="page">
+     <div class="haut"><span class="bouton-icone">←</span><div class="titre-barre">Notifications</div><span class="bouton-icone" style="visibility:hidden"></span></div>
+     <div class="defile">
+     <div class="carte liste-notifs" style="margin-top:12px">
+       <div class="reglage-ligne"><span class="i" style="background:rgba(250,204,21,.16)">☀️</span><div class="txt">Résumé du matin<span class="sous-reglage">à 7h00 ›</span></div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:rgba(34,211,238,.15)">⏰</span><div class="txt">Avant chaque cours<span class="sous-reglage">10 min avant ›</span></div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:rgba(124,92,255,.18)">📝</span><div class="txt">Devoirs pour demain<span class="sous-reglage">à 18h00 ›</span></div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:rgba(255,92,168,.16)">🎯</span><div class="txt">Évaluations<span class="sous-reglage">3 jours avant + la veille ›</span></div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:rgba(248,113,113,.15)">📋</span><div class="txt">Absences à justifier<span class="sous-reglage">après 3 jours ›</span></div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:rgba(251,146,60,.16)">⚠️</span><div class="txt">Limite d'absences proche<span class="sous-reglage">dès 80 % ›</span></div><span class="interrupteur"></span></div>
+     </div>
+     <div class="section-titre">Ne pas déranger</div>
+     <div class="carte liste-notifs">
+       <div class="reglage-ligne"><span class="i" style="background:var(--carte)">🛋️</span><div class="txt">Le week-end</div><span class="interrupteur"></span></div>
+       <div class="reglage-ligne"><span class="i" style="background:var(--carte)">🌴</span><div class="txt">Pendant les vacances</div><span class="interrupteur"></span></div>
+     </div>
+     <p class="explication">🌍 Les notifications sont écrites dans la langue de l'app (Français).</p>
+     </div>
+   </div>`));
+
+/* N3 · Écran verrouillé */
+E.push(bloc(9, "Sur l'écran verrouillé",
+  "À quoi ressemblent les notifications quand l'app est fermée (avec la solution de « web push » à choisir, voir explications).",
+  `<div class="verrouille"></div>
+   <div class="heure-ecran"><small>mardi 1 décembre</small><b>10:00</b></div>
+   <div class="pile-notifs">
+     <div class="notif">${logo}<div class="corps"><b>Agendo <small>maintenant</small></b>📐 Math dans 10 min · salle D305</div></div>
+     <div class="notif">${logo}<div class="corps"><b>Agendo <small>7:00</small></b>☀️ Bonjour Bao ! 5 cours aujourd'hui, 1 devoir à rendre</div></div>
+     <div class="notif">${logo}<div class="corps"><b>Agendo <small>hier, 18:00</small></b>🎯 Épreuve de biologie dans 3 jours · Génétique</div></div>
+     <div class="notif">${logo}<div class="corps"><b>Agendo <small>lundi</small></b>⚠️ Allemand : 5 absences sur 6 autorisées</div></div>
+   </div>`));
+
+document.getElementById("galerie").innerHTML = E.join("");
+document.getElementById("bascule").onclick = e => {
+  const clair = document.documentElement.dataset.theme !== "clair";
+  document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+  e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+};
+</script>
+</body>
+</html>

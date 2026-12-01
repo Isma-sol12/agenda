@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendo · Matières, profil et réglages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   KIT COMMUN des maquettes d'onglets (direction Néon)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --orange: #FB923C; --rouge: #F87171; --jaune: #FACC15; --violet: #A78BFA;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --orange: #EA580C; --rouge: #DC2626; --jaune: #A16207; --violet: #6D4AFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 26px 14px 60px; transition: background .4s; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.page-tete { max-width: 1240px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header.page-tete h1 { font-size: 26px; font-weight: 800; }
+header.page-tete a { color: var(--violet); font-weight: 700; text-decoration: none; font-size: 14px; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; overflow: clip; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 280px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 60; }
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 50px 14px 104px; }
+.contenu::-webkit-scrollbar { display: none; }
+.contenu.sans-onglets { padding-bottom: 20px; }
+
+/* En-tête d'onglet */
+.tete { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.tete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; flex: 1; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); flex-shrink: 0; }
+.titre-barre { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+/* Éléments communs */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 7px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section h2.rouge { color: var(--rouge); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--violet); cursor: pointer; }
+.segments { display: flex; padding: 3px; border-radius: 13px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.segments span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--texte-2); cursor: pointer; }
+.segments span.actif { background: var(--degrade); color: #fff; }
+.puces { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.puces span { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; }
+.puces span.actif { border-color: var(--violet); color: var(--violet); background: rgba(124,92,255,.14); }
+.ligne { display: flex; align-items: center; gap: 11px; padding: 11px 13px; }
+.ligne + .ligne { border-top: 1px solid var(--bord); }
+.ligne .txt { flex: 1; min-width: 0; }
+.ligne .txt b { display: block; font-size: 15px; font-weight: 600; }
+.ligne .txt small { font-size: 12px; color: var(--texte-2); }
+.ligne .fl { color: var(--texte-2); font-size: 18px; }
+.pastille-m { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.epreuve { background: #F87171; color: #fff; } .tag.recitation { background: rgba(251,146,60,.2); color: var(--orange); } .tag.oral { background: rgba(167,139,250,.2); color: var(--violet); }
+.tag.coef { background: var(--carte); border: 1px solid var(--bord); } .tag.obj { background: rgba(124,92,255,.2); color: var(--violet); }
+.tag.important { background: var(--degrade); color: #fff; } .tag.retard { background: color-mix(in srgb, var(--rouge) 18%, transparent); color: var(--rouge); }
+.tag.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); } .tag.absent { background: rgba(250,204,21,.16); color: var(--jaune); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.fab { position: absolute; z-index: 25; right: 16px; bottom: 102px; width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--degrade); box-shadow: 0 12px 30px rgba(255,92,168,.45); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.inter.on { background: var(--degrade); } .inter.on::after { left: 21px; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 4px 26px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 82%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets span.o { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--texte-2); width: 66px; }
+.onglets svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 15px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas */
+.voile { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.feuille { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; padding: 10px 16px 22px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); max-height: 88%; overflow-y: auto; scrollbar-width: none; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.champ { width: 100%; border: 1px solid var(--bord); background: var(--fond); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.lib { display: block; font-size: 12px; font-weight: 700; color: var(--texte-2); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* =========================================================
+   Onglet Matières · page d'une matière · Profil et réglages
+   ========================================================= */
+.grille-m { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.carte-m { position: relative; padding: 13px; border-radius: 22px; min-height: 128px; overflow: hidden; background: linear-gradient(150deg, color-mix(in srgb, var(--c) 42%, var(--carte-pleine)), color-mix(in srgb, var(--c) 12%, var(--carte-pleine))); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); }
+.carte-m::after { content: ""; position: absolute; width: 90px; height: 90px; border-radius: 50%; right: -30px; top: -30px; background: var(--c); opacity: .25; filter: blur(20px); }
+.carte-m .ico { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgba(255,255,255,.14); }
+.carte-m b { display: block; font-size: 15px; margin-top: 10px; }
+.carte-m small { font-size: 12px; color: var(--texte-2); }
+.carte-m .moy { position: absolute; top: 12px; right: 13px; font-size: 20px; font-weight: 800; z-index: 1; }
+.carte-m .prochain { display: inline-block; margin-top: 6px; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; background: rgba(0,0,0,.25); color: #fff; }
+:root[data-theme="clair"] .carte-m .prochain { background: rgba(255,255,255,.7); color: var(--texte); }
+.carte-m.ajouter { display: grid; place-items: center; text-align: center; background: var(--carte); border: 1.5px dashed var(--bord); color: var(--violet); font-weight: 700; }
+
+/* Page d'une matière */
+.tete-matiere { padding: 16px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 60%, #1a1640), rgba(124,92,255,.45)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
+:root[data-theme="clair"] .tete-matiere { background: linear-gradient(135deg, var(--c), #7C5CFF); }
+.tete-matiere .l1 { display: flex; gap: 12px; align-items: center; }
+.tete-matiere .ico { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; font-size: 30px; background: rgba(255,255,255,.16); }
+.tete-matiere b { font-size: 24px; display: block; } .tete-matiere small { opacity: .85; }
+.stats-m { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.stats-m div { padding: 9px; border-radius: 14px; text-align: center; background: rgba(255,255,255,.14); font-size: 11px; }
+.stats-m b { font-size: 20px; display: block; }
+.creneaux { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.creneaux span { font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 9px; background: rgba(255,255,255,.16); }
+
+/* Profil et réglages */
+.carte-eleve { position: relative; overflow: hidden; margin-top: 12px; padding: 16px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, rgba(124,92,255,.55), rgba(255,92,168,.4) 60%, rgba(34,211,238,.35)); border: 1px solid rgba(255,255,255,.2); }
+:root[data-theme="clair"] .carte-eleve { background: linear-gradient(135deg, #7C5CFF, #FF5CA8 70%, #FF8FC4); }
+.carte-eleve::after { content: ""; position: absolute; inset: -50%; background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,.25) 50%, transparent 60%); animation: reflet 4s ease-in-out infinite; }
+@keyframes reflet { from { transform: translateX(-60%); } to { transform: translateX(60%); } }
+.carte-eleve .haut { display: flex; align-items: center; gap: 12px; }
+.carte-eleve .avatar { width: 54px; height: 54px; font-size: 24px; background: rgba(255,255,255,.2); }
+.carte-eleve b { font-size: 22px; display: block; } .carte-eleve small { opacity: .9; }
+.carte-eleve .modif { margin-left: auto; font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.2); position: relative; z-index: 1; }
+.reglage { display: flex; align-items: center; gap: 11px; padding: 11px 13px; font-size: 15px; }
+.reglage + .reglage { border-top: 1px solid var(--bord); }
+.reglage .i { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+.reglage .txt { flex: 1; min-width: 0; }
+.reglage .txt small { display: block; font-size: 12px; color: var(--texte-2); }
+.reglage .val { font-size: 13px; color: var(--texte-2); white-space: nowrap; }
+.reglage .fl { color: var(--texte-2); font-size: 18px; }
+.reglage.danger { color: var(--rouge); }
+.alerte-pt { width: 9px; height: 9px; border-radius: 50%; background: var(--jaune); }
+
+/* Thème et langue */
+.themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.theme { padding: 8px; border-radius: 18px; text-align: center; font-size: 13px; font-weight: 700; background: var(--carte); border: 1.5px solid var(--bord); }
+.theme.actif { border-color: transparent; background: linear-gradient(var(--carte-pleine), var(--carte-pleine)) padding-box, var(--neon) border-box; }
+.mini-ecran { height: 92px; border-radius: 12px; margin-bottom: 7px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+.mini-ecran i { display: block; height: 10px; border-radius: 4px; }
+.mini-ecran.sombre { background: #0B0D17; } .mini-ecran.sombre i { background: #22263a; } .mini-ecran.sombre i:first-child { background: linear-gradient(90deg, #7C5CFF, #FF5CA8); }
+.mini-ecran.clair { background: #F4F5FB; border: 1px solid #e3e4ef; } .mini-ecran.clair i { background: #e3e4ef; } .mini-ecran.clair i:first-child { background: linear-gradient(90deg, #7C5CFF, #FF5CA8); }
+.mini-ecran.auto { background: linear-gradient(135deg, #F4F5FB 50%, #0B0D17 50%); }
+.langue-l { display: flex; align-items: center; gap: 12px; padding: 10px 13px; font-size: 15px; font-weight: 600; }
+.langue-l + .langue-l { border-top: 1px solid var(--bord); }
+.drapeau { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0; box-shadow: 0 0 0 1.5px var(--bord); }
+.drapeau svg { width: 100%; height: 100%; display: block; }
+.langue-l .coche { margin-left: auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; color: #fff; background: var(--degrade); }
+
+/* Réinitialiser */
+.danger-zone { margin-top: 14px; padding: 18px; border-radius: 24px; text-align: center; background: color-mix(in srgb, var(--rouge) 10%, var(--carte-pleine)); border: 1px solid color-mix(in srgb, var(--rouge) 40%, transparent); }
+.danger-zone .grosse { font-size: 46px; }
+.danger-zone h3 { font-size: 21px; margin-top: 6px; }
+.danger-zone p { font-size: 14px; color: var(--texte-2); margin-top: 6px; line-height: 1.4; }
+.perdu { text-align: left; margin-top: 12px; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+.bouton-danger { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: linear-gradient(90deg, #DC2626, #F87171); position: relative; overflow: hidden; }
+.bouton-danger .rempl { position: absolute; left: 0; top: 0; bottom: 0; width: 45%; background: rgba(255,255,255,.25); }
+.bouton-danger span { position: relative; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+  <symbol id="drapeau-fr" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></symbol>
+  <symbol id="drapeau-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></symbol>
+  <symbol id="drapeau-de" viewBox="0 0 30 18" preserveAspectRatio="xMidYMid slice"><rect width="30" height="6" fill="#000"/><rect y="6" width="30" height="6" fill="#DD0000"/><rect y="12" width="30" height="6" fill="#FFCE00"/></symbol>
+  <symbol id="drapeau-it" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></symbol>
+  <symbol id="drapeau-es" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#C60B1E"/><rect y="5" width="30" height="10" fill="#FFC400"/></symbol>
+  <symbol id="drapeau-pt" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE000" stroke-width="1.6"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".8"/></symbol>
+</defs></svg>
+<header class="page-tete"><h1>Agendo · <span class="degrade">Matières, profil et réglages</span></h1><div><a href="index.html">← Toutes les maquettes</a> &nbsp; <button class="bascule" id="bascule">☀️ Mode clair</button></div></header>
+<div class="galerie" id="galerie"></div>
+<script>
+/* =========================================================
+   KIT COMMUN : données d'exemple et gabarits des maquettes
+   (dans l'app, tout viendra des données de l'élève et des fichiers de langue)
+   ========================================================= */
+const M = {
+  fr: { nom: "Français", ico: "📖", c: "#F472B6", salle: "A305", prof: "Mme Roux" },
+  ma: { nom: "Mathématiques", ico: "📐", c: "#22D3EE", salle: "D305", prof: "M. Rossi" },
+  al: { nom: "Allemand", ico: "🇩🇪", c: "#FB923C", salle: "C204", prof: "Frau Weber" },
+  an: { nom: "Anglais", ico: "🇬🇧", c: "#A78BFA", salle: "BE05", prof: "Mr Clark" },
+  bi: { nom: "Biologie", ico: "🧬", c: "#A3E635", salle: "B203", prof: "M. Duval" },
+  ch: { nom: "Chimie", ico: "🧪", c: "#2DD4BF", salle: "B104", prof: "Mme Nguyen" },
+  ph: { nom: "Physique", ico: "⚛️", c: "#60A5FA", salle: "B104", prof: "M. Favre" },
+  hi: { nom: "Histoire", ico: "🏛️", c: "#FACC15", salle: "B202", prof: "M. Martin" },
+  ge: { nom: "Géographie", ico: "🌍", c: "#34D399", salle: "CE02", prof: "Mme Keller" },
+  sp: { nom: "Éducation physique", ico: "🏃", c: "#F87171", salle: "GYM3", prof: "Mme Costa" },
+  ph2:{ nom: "Philosophie", ico: "💭", c: "#94A3B8", salle: "A305", prof: "M. Blanc" },
+};
+const PERIODES = [["08:15","09:00"],["09:05","09:50"],["10:10","10:55"],["11:00","11:45"],["11:50","12:35"],["12:40","13:25"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:00","17:45"]];
+/* Horaire de la semaine : [jour 0-4, première période, dernière période, matière, semaine "AB"/"A"/"B"] */
+const SEMAINE = [
+  [0,0,1,"fr"],[0,2,3,"hi"],[0,5,5,"al"],[0,8,9,"ma"],
+  [1,0,1,"ge"],[1,2,3,"ma"],[1,4,4,"al"],[1,6,7,"bi"],[1,8,9,"sp"],
+  [2,0,1,"an"],[2,2,3,"ch","A"],[2,2,3,"ph","B"],
+  [3,0,1,"ph"],[3,2,3,"fr"],[3,6,7,"ph2"],
+  [4,2,3,"an"],[4,6,7,"bi"],[4,8,9,"al"],
+];
+const min = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const fmtH = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const virgule = x => String(x).replace(".", ",");
+
+const ICONES_ONGLETS = {
+  aujourdhui: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  horaire: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  devoirs: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  moyennes: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  matieres: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+};
+const NOMS_ONGLETS = { aujourdhui: "Aujourd'hui", horaire: "Horaire", devoirs: "Devoirs", moyennes: "Moyennes", matieres: "Matières" };
+function barreOnglets(actif) {
+  return `<nav class="onglets">${Object.keys(ICONES_ONGLETS).map(k =>
+    `<span class="o ${k === actif ? "actif" : ""}"><span class="pastille"><svg viewBox="0 0 24 24">${ICONES_ONGLETS[k]}</svg>${k === "devoirs" ? `<span class="compteur">2</span>` : ""}</span>${NOMS_ONGLETS[k]}</span>`).join("")}</nav>`;
+}
+/* Un téléphone : contenu + (facultatif) barre d'onglets + extra (feuille, FAB…) */
+function tel(contenu, onglet = null, extra = "") {
+  return `<div class="tel"><div class="ecran"><div class="ilot"></div>
+    <div class="contenu ${onglet ? "" : "sans-onglets"}">${contenu}</div>${onglet ? barreOnglets(onglet) : ""}${extra}</div></div>`;
+}
+const bloc = (n, titre, legende, telephone) => `<div class="bloc-maquette">${telephone}<h2><b>${n}</b>${titre}</h2><p class="legende">${legende}</p></div>`;
+function basculeTheme() {
+  document.getElementById("bascule").onclick = e => {
+    const clair = document.documentElement.dataset.theme !== "clair";
+    document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+    e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+  };
+}
+
+const MOY = { ma: 4.7, fr: 5.2, al: 3.8, an: 5.5, bi: 4.4, hi: 5.0, ph: 4.1, ch: 4.9, ge: 5.3, sp: 5.5 };
+const PROCHAIN = { ma: "Épreuve · 3 j", al: "Récitation · demain", an: "Oral · 9 j", ph: "📝 1 devoir en retard" };
+const couleurMoy = m => m >= 5 ? "var(--vert)" : m >= 4 ? "var(--orange)" : "var(--rouge)";
+const reglage = (i, fond, txt, val = "", extra = "") => `<div class="reglage ${extra}"><span class="i" style="background:${fond}">${i}</span><span class="txt">${txt}</span><span class="val">${val}</span><span class="fl">›</span></div>`;
+
+const E = [];
+E.push(bloc(1, "Grille des matières",
+  "Une carte colorée par matière : icône, moyenne (vert / orange / rouge), et la prochaine chose à faire (évaluation, devoir en retard). Toucher une carte ouvre sa page.",
+  tel(`<div class="tete"><h1>Matières</h1><span class="bouton-icone">＋</span><span class="avatar">B</span></div>
+    <div class="grille-m">${["ma","fr","al","an","bi","ph","hi","ge"].map(k => `
+      <div class="carte-m" style="--c:${M[k].c}"><span class="moy" style="color:${couleurMoy(MOY[k])}">${virgule(MOY[k].toFixed(1))}</span>
+        <span class="ico">${M[k].ico}</span><b>${M[k].nom}</b><small>${M[k].prof}</small>
+        ${PROCHAIN[k] ? `<span class="prochain">${PROCHAIN[k]}</span>` : ""}</div>`).join("")}
+      <div class="carte-m ajouter">＋<br>Ajouter une matière</div>
+    </div>`, "matieres")));
+
+E.push(bloc(2, "Page d'une matière",
+  "Tout sur la matière : prof, salle, créneaux de l'horaire, moyenne avec objectif, devoirs, prochaines évaluations, notes et absences. Le crayon permet de changer nom, couleur, icône, prof et objectif.",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre"></span><span class="bouton-icone">✏️</span></div>
+    <div class="tete-matiere" style="--c:${M.al.c};margin-top:10px">
+      <div class="l1"><span class="ico">${M.al.ico}</span><div><b>Allemand</b><small>Frau Weber · salle C204</small></div></div>
+      <div class="creneaux"><span>Lu 12h40</span><span>Ma 11h50</span><span>Ve 15h20–16h55</span></div>
+      <div class="stats-m"><div>Moyenne<b style="color:#FCA5A5">3,8</b></div><div>Objectif<b>4,5</b></div><div>Absences<b>5/6</b></div></div>
+    </div>
+    <div class="section"><h2>Prochaine évaluation</h2></div>
+    <div class="carte"><div class="ligne"><span style="font-size:20px;font-weight:800;color:var(--rouge)">Dem.</span><div class="txt"><b>Vocabulaire Kapitel 4</b><small>🎯 il te faut 5 pour remonter à 4,0</small></div><span class="tag recitation">RÉCITATION</span></div></div>
+    <div class="section"><h2>Devoirs · 1</h2><button>＋</button></div>
+    <div class="carte"><div class="ligne"><span style="width:24px;height:24px;border-radius:8px;border:2.5px solid ${M.al.c}"></span><div class="txt"><b>Lire Die Welle, ch. 2</b><small>pour vendredi</small></div></div></div>
+    <div class="section"><h2>Notes · 3</h2><button>Tout voir ›</button></div>
+    <div class="carte"><div class="ligne"><div class="txt"><b>Grammaire</b><small>17 nov. · Épreuve ×2</small></div><b style="color:var(--rouge);font-size:19px">3,5</b></div>
+      <div class="ligne"><div class="txt"><b>Kapitel 3</b><small>2 nov. · Récitation ×1</small></div><b style="color:var(--orange);font-size:19px">4,5</b></div></div>
+    <div class="section"><h2>Absences</h2><button>Tout voir ›</button></div>
+    <div class="carte"><div class="ligne"><div class="txt"><b>5 sur 6 autorisées</b><small>1 à justifier</small></div><span class="tag retard">⚠️ 83 %</span></div></div>`, "matieres")));
+
+E.push(bloc(3, "Profil et réglages",
+  "Ouvert avec le rond « B » en haut à droite. La carte d'élève, puis tous les réglages de l'onboarding, modifiables à tout moment. En bas : exporter, importer, réinitialiser.",
+  tel(`<div class="tete"><span class="bouton-icone">✕</span><span class="titre-barre">Profil</span><span class="bouton-icone" style="visibility:hidden"></span></div>
+    <div class="carte-eleve"><div class="haut"><span class="avatar">B</span><div><b>Bao</b><small>André-Chavanne · 3e année</small></div><span class="modif">Modifier</span></div></div>
+    <div class="section"><h2>Apparence et langue</h2></div>
+    <div class="carte">${reglage("🎨", "rgba(124,92,255,.2)", "Thème", "Automatique")}${reglage("🌍", "rgba(34,211,238,.16)", "Langue", "Français")}</div>
+    <div class="section"><h2>École</h2></div>
+    <div class="carte">${reglage("🏫", "rgba(251,146,60,.18)", "École, type et année", "Collège")}${reglage("📚", "rgba(167,139,250,.2)", "Matières", "11")}${reglage("🕗", "rgba(250,204,21,.16)", "Horaires des périodes", "11 ✓")}${reglage("🔢", "rgba(52,211,153,.16)", "Notes et objectifs", "1–6 · 5,0")}${reglage("🌴", "rgba(45,212,191,.16)", "Vacances et semestres")}</div>
+    <div class="section"><h2>Suivi</h2></div>
+    <div class="carte">${reglage("📋", "rgba(248,113,113,.15)", "Absences", `<span class="alerte-pt"></span>`)}${reglage("🔔", "rgba(255,92,168,.16)", "Notifications", "5 actives")}</div>
+    <div class="section"><h2>Mes données</h2></div>
+    <div class="carte">${reglage("📤", "rgba(34,211,238,.16)", "Exporter une sauvegarde<small>Dernière : il y a 12 jours</small>")}${reglage("📥", "rgba(52,211,153,.16)", "Importer une sauvegarde")}${reglage("🗑️", "rgba(248,113,113,.15)", "Réinitialiser l'app", "", "danger")}</div>`)));
+
+E.push(bloc(4, "Thème et langue",
+  "Thème : Clair, Sombre ou Automatique (suit le téléphone), avec un aperçu. Langue : changement immédiat de toute l'app, sans perdre les données.",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre">Apparence et langue</span><span class="bouton-icone" style="visibility:hidden"></span></div>
+    <div class="section"><h2>Thème</h2></div>
+    <div class="themes"><div class="theme"><div class="mini-ecran clair"><i></i><i></i><i></i><i></i></div>Clair</div>
+      <div class="theme"><div class="mini-ecran sombre"><i></i><i></i><i></i><i></i></div>Sombre</div>
+      <div class="theme actif"><div class="mini-ecran auto"></div>Automatique</div></div>
+    <div class="section"><h2>Langue</h2></div>
+    <div class="carte">${[["fr","Français"],["en","English"],["de","Deutsch"],["it","Italiano"],["es","Español"],["pt","Português"]].map(([c, n], i) =>
+      `<div class="langue-l"><span class="drapeau"><svg><use href="#drapeau-${c}"/></svg></span>${n}${i === 0 ? `<span class="coche">✓</span>` : ""}</div>`).join("")}</div>
+    <p style="font-size:12px;color:var(--texte-2);margin:10px 4px">Tes devoirs, notes et matières personnelles ne sont jamais traduits.</p>`)));
+
+E.push(bloc(5, "Réinitialiser l'app",
+  "Action dangereuse : on propose d'abord une sauvegarde, puis il faut maintenir le bouton appuyé 3 secondes (la barre se remplit) pour confirmer. Impossible de tout effacer par erreur.",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre">Réinitialiser</span><span class="bouton-icone" style="visibility:hidden"></span></div>
+    <div class="danger-zone"><div class="grosse">⚠️</div><h3>Tout effacer ?</h3><p>Agendo revient à zéro, comme au premier lancement. Ça ne peut pas être annulé.</p>
+      <div class="perdu"><span>🗓️ 32 cours de l'horaire</span><span>📝 14 devoirs · 🎯 9 évaluations</span><span>🔢 23 notes · 📋 6 absences</span></div></div>
+    <button class="bouton-second" style="margin-top:14px">📤 Exporter une sauvegarde d'abord</button>
+    <button class="bouton-danger" style="margin-top:10px"><span class="rempl"></span><span>Maintiens appuyé pour tout effacer</span></button>
+    <p style="text-align:center;font-size:12px;color:var(--texte-2);margin-top:8px">Garde le doigt appuyé 3 secondes</p>`)));
+
+document.getElementById("galerie").innerHTML = E.join("");
+basculeTheme();
+</script>
+</body>
+</html>

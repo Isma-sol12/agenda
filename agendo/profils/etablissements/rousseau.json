@@ -1,0 +1,27 @@
+{
+  "id": "rousseau",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "Collège Rousseau",
+  "types": [
+    "college"
+  ],
+  "verifie": false,
+  "_note": "Données des années précédentes, à confirmer.",
+  "complet": false,
+  "periodes": [
+    {
+      "nom": "H1",
+      "debut": "08:00",
+      "fin": "08:45"
+    },
+    {
+      "nom": "H2",
+      "debut": "08:50",
+      "fin": "09:35"
+    }
+  ],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}

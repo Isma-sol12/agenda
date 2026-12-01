@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agendo · Aujourd'hui</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   MAQUETTE – Onglet « Aujourd'hui » (direction Néon)
+   Une heure simulée (curseur sous le téléphone) fait tout avancer :
+   salutation, cours en cours, compte à rebours, timeline.
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --rouge: #F87171; --jaune: #FACC15;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --rouge: #DC2626; --jaune: #A16207;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px 12px; transition: background .4s; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* Téléphone */
+.telephone { width: 390px; height: 844px; border-radius: 54px; padding: 11px; background: #0c0c0e; box-shadow: 0 30px 80px rgba(0,0,0,.35); flex-shrink: 0; }
+.ecran { position: relative; height: 100%; border-radius: 44px; overflow: hidden; overflow: clip; background: var(--fond); transition: background .4s; }
+.ilot { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 110px; height: 32px; border-radius: 20px; background: #000; z-index: 40; }
+.halo { position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.halo.h1 { width: 320px; height: 320px; background: var(--halo-1); top: -100px; left: -110px; }
+.halo.h2 { width: 260px; height: 260px; background: var(--halo-2); top: 300px; right: -140px; }
+@media (max-width: 500px) {
+  body { padding: 0; justify-content: flex-start; }
+  .telephone { width: 100%; height: 100dvh; padding: 0; border-radius: 0; box-shadow: none; }
+  .ecran { border-radius: 0; } .ilot { display: none; }
+}
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 54px 16px 110px; }
+.contenu::-webkit-scrollbar { display: none; }
+
+/* En-tête */
+.entete { display: flex; align-items: flex-start; gap: 12px; }
+.entete .date { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: var(--texte-2); }
+.entete h1 { font-size: 32px; font-weight: 800; letter-spacing: -.6px; line-height: 1.05; margin-top: 2px; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.avatar { margin-left: auto; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; color: #fff; background: var(--degrade); box-shadow: 0 0 0 3px var(--fond), 0 0 0 4.5px rgba(167,139,250,.6); position: relative; flex-shrink: 0; cursor: pointer; }
+.avatar i { position: absolute; top: -2px; right: -2px; width: 13px; height: 13px; border-radius: 50%; background: var(--jaune); border: 2px solid var(--fond); }
+.rappel { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(250,204,21,.13); border: 1px solid rgba(250,204,21,.35); color: var(--jaune); cursor: pointer; }
+
+/* Carte « maintenant » */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 22px; backdrop-filter: blur(14px); }
+.maintenant { margin-top: 14px; padding: 15px 16px; border-radius: 24px; color: #fff; background: linear-gradient(135deg, color-mix(in srgb, var(--c) 55%, #1a1640), rgba(124,92,255,.45)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); box-shadow: 0 14px 40px color-mix(in srgb, var(--c) 30%, transparent); position: relative; overflow: hidden; cursor: pointer; }
+:root[data-theme="clair"] .maintenant { background: linear-gradient(135deg, var(--c), #7C5CFF); }
+.maintenant .etiquette { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .85; display: flex; align-items: center; gap: 6px; }
+.point-vivant { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: pulse 1.6s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 70% { box-shadow: 0 0 0 8px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+.mt-ligne { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.mt-ico { width: 54px; height: 54px; border-radius: 17px; display: grid; place-items: center; font-size: 28px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); flex-shrink: 0; }
+.mt-nom { font-size: 24px; font-weight: 800; line-height: 1.05; }
+.mt-sous { font-size: 14px; opacity: .85; margin-top: 2px; }
+.mt-rebours { margin-left: auto; text-align: right; }
+.mt-rebours b { display: block; font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mt-rebours b.long { font-size: 24px; }
+.mt-rebours small { font-size: 12px; opacity: .85; }
+.barre-prog { height: 7px; border-radius: 4px; background: rgba(255,255,255,.22); margin-top: 14px; overflow: hidden; }
+.barre-prog div { height: 100%; border-radius: 4px; background: #fff; box-shadow: 0 0 10px #fff; transition: width .5s; }
+.ensuite { margin-top: 10px; font-size: 13px; opacity: .9; display: flex; gap: 6px; align-items: center; }
+.maintenant.calme { --c: #7C5CFF; text-align: center; }
+.maintenant.calme .mt-nom { font-size: 21px; }
+
+/* Titres de section */
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 4px 8px; }
+.section h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: #A78BFA; cursor: pointer; }
+:root[data-theme="clair"] .section button { color: #6D4AFF; }
+
+/* Timeline de la journée */
+.timeline { padding: 12px 12px 10px; }
+.piste { position: relative; height: 46px; }
+.bloc-t { position: absolute; top: 0; bottom: 0; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: color-mix(in srgb, var(--c) 45%, var(--carte-pleine)); border: 1px solid color-mix(in srgb, var(--c) 70%, transparent); cursor: pointer; transition: opacity .4s, filter .4s; }
+.bloc-t.fini { opacity: .38; filter: saturate(.4); }
+.bloc-t.en-cours { box-shadow: 0 0 14px var(--c); }
+.bloc-t.annule { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--rouge) 18%, transparent) 0 5px, transparent 5px 10px); border: 1px dashed var(--rouge); opacity: .7; }
+.bloc-t.annule::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 2px; background: var(--rouge); transform: rotate(-12deg); }
+.ligne-mtn { position: absolute; top: -6px; bottom: -6px; width: 2.5px; border-radius: 2px; background: #fff; box-shadow: 0 0 8px #FF5CA8, 0 0 2px #fff; transition: left .5s; z-index: 2; }
+:root[data-theme="clair"] .ligne-mtn { background: #FF2E93; }
+.ligne-mtn::before { content: ""; position: absolute; top: -5px; left: -3.5px; width: 9px; height: 9px; border-radius: 50%; background: inherit; }
+.heures-t { position: relative; height: 16px; margin-top: 6px; font-size: 10px; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+.heures-t span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.heures-t span:first-child { transform: none; } .heures-t span:last-child { transform: translateX(-100%); }
+.legende-t { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; font-size: 12px; color: var(--texte-2); }
+.legende-t b { color: var(--texte); }
+
+/* Devoirs à cocher */
+.devoir { display: flex; align-items: center; gap: 12px; padding: 11px 14px; position: relative; }
+.devoir + .devoir { border-top: 1px solid var(--bord); }
+.case { width: 28px; height: 28px; border-radius: 9px; border: 2.5px solid var(--c); flex-shrink: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; position: relative; transition: background .25s; }
+.devoir.fait .case { background: var(--c); animation: coche .45s cubic-bezier(.3,1.8,.5,1); }
+@keyframes coche { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.devoir .txt { flex: 1; min-width: 0; }
+.devoir .txt b { display: block; font-size: 15px; font-weight: 600; position: relative; width: fit-content; max-width: 100%; transition: color .3s; }
+.devoir .txt b::after { content: ""; position: absolute; left: 0; top: 55%; height: 2px; width: 0; background: var(--texte-2); transition: width .35s .1s ease-out; }
+.devoir.fait .txt b { color: var(--texte-2); }
+.devoir.fait .txt b::after { width: 100%; }
+.devoir .txt small { font-size: 12px; color: var(--texte-2); }
+.important { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; color: #fff; background: var(--degrade); letter-spacing: .3px; }
+.etincelle { position: absolute; width: 6px; height: 6px; border-radius: 50%; pointer-events: none; animation: etincelle .7s ease-out forwards; }
+@keyframes etincelle { to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+/* Évaluation + stat */
+.duo { display: grid; grid-template-columns: 1.35fr 1fr; gap: 10px; }
+.eval { padding: 13px 14px; cursor: pointer; }
+.eval .rebours { display: flex; align-items: baseline; gap: 5px; }
+.eval .rebours b { font-size: 38px; font-weight: 800; line-height: 1; background: linear-gradient(90deg, #FB923C, #FF5CA8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.eval .rebours span { font-size: 14px; font-weight: 700; color: #FB923C; }
+.eval .nom { font-size: 14px; font-weight: 700; margin-top: 6px; }
+.eval .chap { font-size: 12px; color: var(--texte-2); }
+.etiquettes { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.etiquettes span { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; }
+.t-epreuve { background: #F87171; color: #fff; }
+.t-coef { background: var(--carte); border: 1px solid var(--bord); }
+.t-obj { background: rgba(124,92,255,.2); color: #A78BFA; }
+:root[data-theme="clair"] .t-obj { color: #6D4AFF; }
+.stat { padding: 13px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.stat .feu { font-size: 30px; filter: drop-shadow(0 0 10px rgba(251,146,60,.7)); }
+.stat b { font-size: 34px; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.stat b.monte { animation: monte .5s cubic-bezier(.3,1.8,.5,1); }
+@keyframes monte { 0% { transform: translateY(8px) scale(.8); opacity: .3; } }
+.stat small { font-size: 12px; color: var(--texte-2); line-height: 1.3; }
+.stat .serie { margin-top: 6px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(251,146,60,.16); color: #FB923C; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 88px; padding: 8px 6px 28px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 80%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets button { border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--texte-2); width: 70px; cursor: pointer; }
+.onglets svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 16px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -2px; right: 6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font-size: 10px; font-weight: 800; line-height: 17px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas (actions d'un cours) */
+.voile { position: absolute; inset: 0; z-index: 35; background: rgba(0,0,0,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.feuille { position: absolute; z-index: 36; left: 0; right: 0; bottom: 0; padding: 10px 18px 26px; border-radius: 28px 28px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); transform: translateY(105%); transition: transform .45s cubic-bezier(.2,.8,.2,1); visibility: hidden; }
+.feuille-ouverte .voile { opacity: 1; pointer-events: auto; }
+.feuille-ouverte .feuille { transform: none; visibility: visible; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.fc-tete { display: flex; gap: 12px; align-items: center; }
+.fc-tete .mt-ico { background: color-mix(in srgb, var(--c) 25%, transparent); border-color: color-mix(in srgb, var(--c) 50%, transparent); }
+.fc-tete b { font-size: 20px; display: block; } .fc-tete small { color: var(--texte-2); font-size: 13px; }
+.actions { display: flex; flex-direction: column; gap: 7px; margin-top: 14px; }
+.actions div { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--carte); border: 1px solid var(--bord); font-weight: 600; font-size: 15px; }
+.actions small { display: block; font-weight: 400; font-size: 12px; color: var(--texte-2); }
+
+/* Contrôles de la maquette (hors du téléphone) */
+.controles { width: 390px; max-width: 100%; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 18px; background: rgba(127,127,127,.12); font-size: 14px; }
+.controles label { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.controles input[type=range] { flex: 1; accent-color: #A78BFA; }
+.controles .ligne { display: flex; gap: 8px; }
+.controles button { flex: 1; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); border-radius: 12px; padding: 8px; font-weight: 700; cursor: pointer; }
+@media (max-width: 500px) { .controles { position: fixed; z-index: 99; left: 8px; right: 8px; bottom: 96px; width: auto; backdrop-filter: blur(14px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="telephone"><div class="ecran" id="ecran">
+  <div class="ilot"></div><div class="halo h1"></div><div class="halo h2"></div>
+  <div class="contenu" id="contenu"></div>
+
+  <nav class="onglets" id="onglets"></nav>
+
+  <div class="voile" data-action="fermer"></div>
+  <div class="feuille" id="feuille"></div>
+</div></div>
+
+<div class="controles">
+  <label>🕒 Heure simulée <input type="range" id="curseur" min="420" max="1110" step="1" value="648"><b id="heure-affichee"></b></label>
+  <div class="ligne">
+    <button data-heure="430">7h10</button><button data-heure="648">10h48</button><button data-heure="760">12h40</button><button data-heure="1050">17h30</button>
+    <button id="bascule">☀️</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   Données d'exemple : mardi au Collège André-Chavanne
+   (dans l'app : profil de l'établissement + horaire de l'élève)
+   ========================================================= */
+const PERIODES = [["08:15","09:00"],["09:05","09:50"],["10:10","10:55"],["11:00","11:45"],["11:50","12:35"],["12:40","13:25"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:00","17:45"]];
+const M = {
+  ge: { nom: "Géographie", ico: "🌍", c: "#2DD4BF", salle: "CE02", prof: "Mme Keller" },
+  ma: { nom: "Mathématiques", ico: "📐", c: "#22D3EE", salle: "D305", prof: "M. Rossi" },
+  al: { nom: "Allemand", ico: "🇩🇪", c: "#FB923C", salle: "C204", prof: "Frau Weber" },
+  bi: { nom: "Biologie", ico: "🧬", c: "#A3E635", salle: "B203", prof: "M. Duval" },
+  sp: { nom: "Éducation physique", ico: "🏃", c: "#F87171", salle: "GYM3", prof: "Mme Costa" },
+  an: { nom: "Anglais", ico: "🇬🇧", c: "#A78BFA" }, av: { nom: "Arts visuels", ico: "🎨", c: "#E879F9" },
+};
+/* Cours du jour : périodes de début et de fin (H1 = 0), cours annulé */
+const JOURNEE = [
+  { m: "ge", de: 0, a: 1 }, { m: "ma", de: 2, a: 3 }, { m: "al", de: 4, a: 4 },
+  { m: "bi", de: 6, a: 7, annule: true }, { m: "sp", de: 8, a: 9 },
+];
+const DEVOIRS = [
+  { m: "an", txt: "Essay « My hero » (250 mots)", important: true, fait: false },
+  { m: "av", txt: "Apporter le carnet de croquis", fait: false },
+  { m: "al", txt: "Vocabulaire Kapitel 4", fait: true },
+];
+let minute = 648;            // 10h48
+const PRENOM = "Bao";
+
+/* ---------- Outils ---------- */
+const min = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const fmtH = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const debut = c => min(PERIODES[c.de][0]), fin = c => min(PERIODES[c.a][1]);
+const duree = n => n >= 60 ? `${Math.floor(n / 60)} h ${String(n % 60).padStart(2, "0")}` : `${n} min`;
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+/* Salutation selon l'heure */
+function salutation() {
+  if (minute < 11 * 60) return "Bonjour";
+  if (minute < 18 * 60) return "Bon après-midi";
+  return "Bonsoir";
+}
+
+/* ---------- Carte « en cours / prochain cours » ---------- */
+function carteMaintenant() {
+  const cours = JOURNEE.filter(c => !c.annule);
+  const enCours = cours.find(c => minute >= debut(c) && minute < fin(c));
+  const prochain = cours.find(c => debut(c) > minute);
+  const suivant = enCours ? cours[cours.indexOf(enCours) + 1] : prochain && cours[cours.indexOf(prochain) + 1];
+  const ensuite = s => s ? `<div class="ensuite">Ensuite : ${M[s.m].ico} ${M[s.m].nom} à ${fmtH(debut(s))} · ${M[s.m].salle}</div>` : "";
+  if (enCours) {
+    const m = M[enCours.m], total = fin(enCours) - debut(enCours), passe = minute - debut(enCours);
+    return `<div class="maintenant" style="--c:${m.c}" data-cours="${JOURNEE.indexOf(enCours)}">
+      <div class="etiquette"><span class="point-vivant"></span>En cours</div>
+      <div class="mt-ligne"><div class="mt-ico">${m.ico}</div>
+        <div><div class="mt-nom">${m.nom}</div><div class="mt-sous">📍 ${m.salle} · ${m.prof}</div></div>
+        <div class="mt-rebours"><b class="${total - passe >= 60 ? "long" : ""}">${duree(total - passe)}</b><small>restantes</small></div></div>
+      <div class="barre-prog"><div style="width:${passe / total * 100}%"></div></div>
+      ${ensuite(suivant)}</div>`;
+  }
+  if (prochain) {
+    const m = M[prochain.m], dans = debut(prochain) - minute;
+    return `<div class="maintenant" style="--c:${m.c}" data-cours="${JOURNEE.indexOf(prochain)}">
+      <div class="etiquette">⏭ Prochain cours</div>
+      <div class="mt-ligne"><div class="mt-ico">${m.ico}</div>
+        <div><div class="mt-nom">${m.nom}</div><div class="mt-sous">📍 ${m.salle} · ${fmtH(debut(prochain))}</div></div>
+        <div class="mt-rebours"><small>dans</small><b class="${dans >= 60 ? "long" : ""}">${duree(dans)}</b></div></div>
+      ${ensuite(suivant)}</div>`;
+  }
+  return `<div class="maintenant calme"><div class="mt-nom">Les cours sont finis pour aujourd'hui 🎉</div>
+    <div class="mt-sous" style="margin-top:6px">Demain : premier cours à 8h15 · 🇬🇧 Anglais</div></div>`;
+}
+
+/* ---------- Timeline de la journée ---------- */
+function timeline() {
+  const t0 = min(PERIODES[0][0]), t1 = min(PERIODES[9][1]), pos = m => (m - t0) / (t1 - t0) * 100;
+  const blocs = JOURNEE.map((c, i) => {
+    const etat = c.annule ? "annule" : minute >= fin(c) ? "fini" : minute >= debut(c) ? "en-cours" : "";
+    return `<div class="bloc-t ${etat}" data-cours="${i}" style="--c:${M[c.m].c};left:${pos(debut(c))}%;width:calc(${pos(fin(c)) - pos(debut(c))}% - 3px)">${M[c.m].ico}</div>`;
+  }).join("");
+  const ligne = minute >= t0 && minute <= t1 ? `<div class="ligne-mtn" style="left:${pos(minute)}%"></div>` : "";
+  const reperes = [t0, min("12:00"), min("14:00"), t1].map(m => `<span style="left:${pos(m)}%">${fmtH(m)}</span>`).join("");
+  const restants = JOURNEE.filter(c => !c.annule && debut(c) > minute).length;
+  return `<div class="carte timeline"><div class="piste">${blocs}${ligne}</div><div class="heures-t">${reperes}</div>
+    <div class="legende-t"><span><b>${JOURNEE.filter(c => !c.annule).length}</b> cours</span><span>·</span><span><b>${restants}</b> à venir</span><span>·</span><span style="color:var(--rouge)">🚫 Biologie annulée</span></div></div>`;
+}
+
+/* ---------- Devoirs pour demain ---------- */
+function devoirs() {
+  return `<div class="carte">${DEVOIRS.map((d, i) => `
+    <div class="devoir ${d.fait ? "fait" : ""}" style="--c:${M[d.m].c}">
+      <span class="case" data-devoir="${i}">${d.fait ? "✓" : ""}</span>
+      <div class="txt"><b>${echapper(d.txt)}</b><small>${M[d.m].ico} ${M[d.m].nom}</small></div>
+      ${d.important && !d.fait ? `<span class="important">IMPORTANT</span>` : ""}
+    </div>`).join("")}</div>`;
+}
+
+/* ---------- Écran complet ---------- */
+function afficher(animerStat = false) {
+  const aFaire = DEVOIRS.filter(d => !d.fait).length;
+  document.getElementById("contenu").innerHTML = `
+    <div class="entete">
+      <div><div class="date">mardi 1 décembre</div><h1>${salutation()}<br><span class="degrade">${PRENOM}</span> 👋</h1></div>
+      <div class="avatar" title="Profil et réglages">${PRENOM[0]}<i></i></div>
+    </div>
+    <div class="rappel">⚠️ 2 absences à justifier ›</div>
+    ${carteMaintenant()}
+    <div class="section"><h2>Ma journée</h2><button>Horaire ›</button></div>
+    ${timeline()}
+    <div class="section"><h2>Pour demain · ${aFaire}</h2><button>Tous les devoirs ›</button></div>
+    ${devoirs()}
+    <div class="section"><h2>Prochaine évaluation</h2></div>
+    <div>
+      <div class="carte eval">
+        <div class="rebours"><b>3</b><span>jours</span></div>
+        <div class="nom">📐 Mathématiques</div><div class="chap">Fonctions affines · vendredi</div>
+        <div class="etiquettes"><span class="t-epreuve">ÉPREUVE</span><span class="t-coef">×2</span><span class="t-obj">🎯 5 pour 5,0</span></div>
+      </div>
+    </div>`;
+  document.getElementById("onglets").innerHTML = [
+    ["Aujourd'hui", '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', true],
+    ["Horaire", '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>'],
+    ["Devoirs", '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>', false, aFaire],
+    ["Moyennes", '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
+    ["Matières", '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],
+  ].map(([nom, ico, actif, n]) => `<button class="${actif ? "actif" : ""}"><span class="pastille"><svg viewBox="0 0 24 24">${ico}</svg>${n ? `<span class="compteur">${n}</span>` : ""}</span>${nom}</button>`).join("");
+  document.getElementById("heure-affichee").textContent = fmtH(minute);
+}
+
+/* Petites étincelles autour de la case cochée */
+function etincelles(el) {
+  const r = el.getBoundingClientRect(), e = document.getElementById("ecran").getBoundingClientRect();
+  const couleurs = ["#22D3EE", "#7C5CFF", "#FF5CA8", "#FACC15"];
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement("span");
+    const a = i / 12 * Math.PI * 2, d = 26 + Math.random() * 14;
+    s.className = "etincelle";
+    s.style.cssText = `left:${r.left - e.left + r.width / 2 - 3}px;top:${r.top - e.top + r.height / 2 - 3}px;background:${couleurs[i % 4]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;z-index:20`;
+    document.getElementById("ecran").append(s);
+    setTimeout(() => s.remove(), 750);
+  }
+}
+
+/* Fiche d'un cours (actions validées : absent, retard, annulé…) */
+function ouvrirCours(i) {
+  const c = JOURNEE[i], m = M[c.m];
+  document.getElementById("feuille").innerHTML = `<div class="tirette"></div>
+    <div class="fc-tete" style="--c:${m.c}"><div class="mt-ico">${m.ico}</div><div><b>${m.nom}</b><small>Mardi · ${fmtH(debut(c))}–${fmtH(fin(c))} · ${m.salle} · ${m.prof}</small></div></div>
+    <div class="actions">
+      <div>🙋<span>Marquer absent<small>Ce cours seulement</small></span></div>
+      <div>⏱️<span>Marquer en retard</span></div>
+      <div>${c.annule ? "↩️" : "🚫"}<span>${c.annule ? "Le cours a lieu finalement" : "Cours annulé aujourd'hui"}</span></div>
+      <div>📝<span>Devoirs liés · 1</span></div>
+    </div>`;
+  document.getElementById("ecran").classList.add("feuille-ouverte");
+}
+
+/* ---------- Interactions ---------- */
+document.getElementById("ecran").addEventListener("click", e => {
+  const caseD = e.target.closest("[data-devoir]");
+  if (caseD) {
+    const d = DEVOIRS[caseD.dataset.devoir];
+    d.fait = !d.fait;
+    afficher(d.fait);
+    if (d.fait) etincelles(document.querySelector(`[data-devoir="${caseD.dataset.devoir}"]`));
+    return;
+  }
+  const cours = e.target.closest("[data-cours]");
+  if (cours) return ouvrirCours(Number(cours.dataset.cours));
+  if (e.target.closest("[data-action=fermer]")) document.getElementById("ecran").classList.remove("feuille-ouverte");
+});
+const curseur = document.getElementById("curseur");
+curseur.addEventListener("input", () => { minute = Number(curseur.value); afficher(); });
+document.querySelectorAll("[data-heure]").forEach(b => b.onclick = () => { minute = Number(b.dataset.heure); curseur.value = minute; afficher(); });
+document.getElementById("bascule").onclick = e => {
+  const clair = document.documentElement.dataset.theme !== "clair";
+  document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+  e.target.textContent = clair ? "🌙" : "☀️";
+};
+/* Dans l'app, l'écran se met à jour chaque minute ; ici, l'heure simulée avance aussi */
+setInterval(() => { if (minute < 1110) { minute++; curseur.value = minute; afficher(); } }, 60000);
+afficher();
+</script>
+</body>
+</html>

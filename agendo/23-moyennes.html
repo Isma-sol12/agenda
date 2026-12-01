@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="sombre">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendo · Moyennes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   KIT COMMUN des maquettes d'onglets (direction Néon)
+   ========================================================= */
+:root {
+  --fond: #0B0D17; --halo-1: #2A1B5E; --halo-2: #4A1240;
+  --carte: rgba(255,255,255,.06); --carte-pleine: #151827; --bord: rgba(255,255,255,.12);
+  --texte: #F4F5FB; --texte-2: #9A9CC0;
+  --degrade: linear-gradient(90deg, #7C5CFF, #FF5CA8);
+  --neon: linear-gradient(90deg, #22D3EE, #7C5CFF, #FF5CA8);
+  --page: #050608; --vert: #34D399; --orange: #FB923C; --rouge: #F87171; --jaune: #FACC15; --violet: #A78BFA;
+}
+:root[data-theme="clair"] {
+  --fond: #F4F5FB; --halo-1: #E4DDFF; --halo-2: #FFD9EC;
+  --carte: rgba(255,255,255,.85); --carte-pleine: #FFFFFF; --bord: rgba(20,20,60,.10);
+  --texte: #12142B; --texte-2: #6B6E91; --page: #DCDCE6; --vert: #059669; --orange: #EA580C; --rouge: #DC2626; --jaune: #A16207; --violet: #6D4AFF;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body { font-family: "Outfit", system-ui, sans-serif; background: var(--page); color: var(--texte); padding: 26px 14px 60px; transition: background .4s; }
+button, input, select, textarea { font: inherit; color: inherit; }
+header.page-tete { max-width: 1240px; margin: 0 auto 24px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+header.page-tete h1 { font-size: 26px; font-weight: 800; }
+header.page-tete a { color: var(--violet); font-weight: 700; text-decoration: none; font-size: 14px; }
+.bascule { border: 1px solid var(--bord); background: var(--carte); border-radius: 12px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+.galerie { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 26px; }
+.bloc-maquette { width: 360px; }
+.bloc-maquette h2 { font-size: 18px; margin: 14px 4px 2px; }
+.bloc-maquette h2 b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--degrade); color: #fff; font-size: 14px; margin-right: 6px; }
+.bloc-maquette p.legende { font-size: 13px; color: var(--texte-2); margin: 0 4px; line-height: 1.4; }
+.degrade { background: var(--degrade); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Téléphone ---------- */
+.tel { width: 360px; height: 760px; border-radius: 48px; padding: 10px; background: #0c0c0e; box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+.ecran { position: relative; height: 100%; border-radius: 39px; overflow: hidden; overflow: clip; background: var(--fond); }
+.ecran::before, .ecran::after { content: ""; position: absolute; border-radius: 50%; filter: blur(60px); pointer-events: none; }
+.ecran::before { width: 280px; height: 280px; background: var(--halo-1); top: -90px; left: -100px; }
+.ecran::after { width: 240px; height: 240px; background: var(--halo-2); top: 280px; right: -130px; }
+.ilot { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 100px; height: 29px; border-radius: 20px; background: #000; z-index: 60; }
+.contenu { position: relative; z-index: 1; height: 100%; overflow-y: auto; scrollbar-width: none; padding: 50px 14px 104px; }
+.contenu::-webkit-scrollbar { display: none; }
+.contenu.sans-onglets { padding-bottom: 20px; }
+
+/* En-tête d'onglet */
+.tete { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+.tete h1 { font-size: 30px; font-weight: 800; letter-spacing: -.6px; flex: 1; }
+.bouton-icone { width: 38px; height: 38px; border-radius: 13px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 16px; flex-shrink: 0; cursor: pointer; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: var(--degrade); flex-shrink: 0; }
+.titre-barre { flex: 1; text-align: center; font-size: 17px; font-weight: 700; }
+
+/* Éléments communs */
+.carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 20px; backdrop-filter: blur(14px); }
+.section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 4px 7px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--texte-2); }
+.section h2.rouge { color: var(--rouge); }
+.section button { background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--violet); cursor: pointer; }
+.segments { display: flex; padding: 3px; border-radius: 13px; background: var(--carte); border: 1px solid var(--bord); margin-top: 10px; }
+.segments span { flex: 1; text-align: center; padding: 7px 4px; border-radius: 10px; font-size: 13px; font-weight: 700; color: var(--texte-2); cursor: pointer; }
+.segments span.actif { background: var(--degrade); color: #fff; }
+.puces { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.puces span { flex-shrink: 0; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: var(--carte); border: 1px solid var(--bord); cursor: pointer; }
+.puces span.actif { border-color: var(--violet); color: var(--violet); background: rgba(124,92,255,.14); }
+.ligne { display: flex; align-items: center; gap: 11px; padding: 11px 13px; }
+.ligne + .ligne { border-top: 1px solid var(--bord); }
+.ligne .txt { flex: 1; min-width: 0; }
+.ligne .txt b { display: block; font-size: 15px; font-weight: 600; }
+.ligne .txt small { font-size: 12px; color: var(--texte-2); }
+.ligne .fl { color: var(--texte-2); font-size: 18px; }
+.pastille-m { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; flex-shrink: 0; background: color-mix(in srgb, var(--c) 22%, transparent); border: 2px solid color-mix(in srgb, var(--c) 70%, transparent); }
+.tag { font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.epreuve { background: #F87171; color: #fff; } .tag.recitation { background: rgba(251,146,60,.2); color: var(--orange); } .tag.oral { background: rgba(167,139,250,.2); color: var(--violet); }
+.tag.coef { background: var(--carte); border: 1px solid var(--bord); } .tag.obj { background: rgba(124,92,255,.2); color: var(--violet); }
+.tag.important { background: var(--degrade); color: #fff; } .tag.retard { background: color-mix(in srgb, var(--rouge) 18%, transparent); color: var(--rouge); }
+.tag.annule { background: color-mix(in srgb, var(--rouge) 15%, transparent); color: var(--rouge); } .tag.absent { background: rgba(250,204,21,.16); color: var(--jaune); }
+.bouton-principal { width: 100%; border: 0; border-radius: 18px; padding: 15px; font-size: 16px; font-weight: 700; color: #fff; background: var(--degrade); box-shadow: 0 10px 26px rgba(255,92,168,.3); cursor: pointer; }
+.bouton-second { width: 100%; border: 1px solid var(--bord); border-radius: 18px; padding: 13px; font-size: 15px; font-weight: 600; background: var(--carte); cursor: pointer; }
+.fab { position: absolute; z-index: 25; right: 16px; bottom: 102px; width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center; font-size: 30px; color: #fff; background: var(--degrade); box-shadow: 0 12px 30px rgba(255,92,168,.45); }
+.inter { width: 46px; height: 28px; border-radius: 14px; background: var(--bord); position: relative; flex-shrink: 0; }
+.inter::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+.inter.on { background: var(--degrade); } .inter.on::after { left: 21px; }
+
+/* Barre d'onglets */
+.onglets { position: absolute; z-index: 30; left: 0; right: 0; bottom: 0; height: 84px; padding: 8px 4px 26px; display: flex; justify-content: space-around; align-items: flex-start; background: color-mix(in srgb, var(--fond) 82%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--bord); }
+.onglets span.o { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 600; color: var(--texte-2); width: 66px; }
+.onglets svg { width: 23px; height: 23px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.onglets .pastille { padding: 4px 15px; border-radius: 14px; display: grid; place-items: center; position: relative; }
+.onglets .actif { color: var(--texte); }
+.onglets .actif .pastille { background: var(--degrade); }
+.onglets .actif svg { stroke: #fff; }
+.onglets .compteur { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; color: #fff; background: #FF5CA8; }
+
+/* Feuille du bas */
+.voile { position: absolute; inset: 0; z-index: 40; background: rgba(0,0,0,.45); }
+.feuille { position: absolute; z-index: 41; left: 0; right: 0; bottom: 0; padding: 10px 16px 22px; border-radius: 26px 26px 0 0; background: var(--carte-pleine); border-top: 1px solid var(--bord); box-shadow: 0 -14px 40px rgba(0,0,0,.35); max-height: 88%; overflow-y: auto; scrollbar-width: none; }
+.tirette { width: 40px; height: 5px; border-radius: 3px; background: var(--bord); margin: 0 auto 12px; }
+.champ { width: 100%; border: 1px solid var(--bord); background: var(--fond); border-radius: 14px; padding: 12px 14px; font-size: 15px; }
+.lib { display: block; font-size: 12px; font-weight: 700; color: var(--texte-2); margin: 12px 4px 6px; text-transform: uppercase; letter-spacing: .4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition: none !important; } }
+
+/* =========================================================
+   Onglet Moyennes : jauge, objectif, matières, graphique, simulateur
+   ========================================================= */
+.jauge-zone { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+.jauge { position: relative; width: 200px; height: 200px; }
+.jauge svg { transform: rotate(-90deg); overflow: visible; }
+.jauge .arc { stroke-dasharray: 534; animation: remplir 1.6s .2s cubic-bezier(.2,.8,.2,1) both; filter: drop-shadow(0 0 10px rgba(255,92,168,.6)); }
+@keyframes remplir { from { stroke-dashoffset: 534; } }
+.jauge .valeur { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.jauge .valeur b { font-size: 54px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; animation: apparaitre .8s .6s both; }
+@keyframes apparaitre { from { opacity: 0; transform: scale(.8); } }
+.jauge .valeur small { font-size: 13px; color: var(--texte-2); font-weight: 600; }
+.repere-obj { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #FACC15; box-shadow: 0 0 10px #FACC15; transform: translate(-50%, -50%); }
+.objectif-msg { margin-top: 12px; padding: 10px 14px; border-radius: 16px; font-size: 14px; text-align: center; background: rgba(250,204,21,.1); border: 1px solid rgba(250,204,21,.35); }
+.objectif-msg b { color: var(--jaune); }
+.matiere-moy { display: flex; align-items: center; gap: 11px; padding: 10px 13px; }
+.matiere-moy + .matiere-moy { border-top: 1px solid var(--bord); }
+.matiere-moy .txt { flex: 1; min-width: 0; }
+.matiere-moy .txt b { display: block; font-size: 15px; font-weight: 600; }
+.matiere-moy .barre { height: 6px; border-radius: 3px; background: var(--bord); margin-top: 6px; position: relative; }
+.matiere-moy .barre div { height: 100%; border-radius: 3px; background: var(--etat); }
+.matiere-moy .barre i { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--texte-2); border-radius: 1px; }
+.matiere-moy .moy { font-size: 22px; font-weight: 800; min-width: 44px; text-align: right; color: var(--etat); font-variant-numeric: tabular-nums; }
+.legende-etats { display: flex; gap: 12px; justify-content: center; margin-top: 8px; font-size: 11px; color: var(--texte-2); }
+.legende-etats i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+/* Graphique */
+.graphique { padding: 12px 10px 8px; }
+.graphique svg { width: 100%; height: auto; display: block; overflow: visible; }
+.graphique .legende-g { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--texte-2); margin: 6px 4px 0; }
+.note-l { display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-size: 14px; }
+.note-l + .note-l { border-top: 1px solid var(--bord); }
+.note-l .txt { flex: 1; } .note-l .txt small { display: block; font-size: 12px; color: var(--texte-2); }
+.note-l b.n { font-size: 19px; font-variant-numeric: tabular-nums; }
+
+/* Simulateur */
+.sim-resultat { margin-top: 12px; padding: 18px; border-radius: 24px; text-align: center; background: linear-gradient(135deg, rgba(124,92,255,.3), rgba(255,92,168,.22)); border: 1px solid rgba(167,139,250,.4); }
+:root[data-theme="clair"] .sim-resultat { background: linear-gradient(135deg, #EDE7FF, #FFE4F1); }
+.sim-resultat small { font-size: 13px; color: var(--texte-2); font-weight: 600; }
+.sim-resultat b { display: block; font-size: 64px; font-weight: 800; line-height: 1.05; }
+.sim-resultat p { font-size: 14px; }
+.stepper { display: flex; align-items: center; gap: 10px; }
+.stepper span.b { width: 42px; height: 42px; border-radius: 14px; border: 1px solid var(--bord); background: var(--carte); display: grid; place-items: center; font-size: 22px; font-weight: 700; }
+.stepper b { min-width: 56px; text-align: center; font-size: 24px; font-weight: 800; }
+.sim-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; }
+.sim-ligne + .sim-ligne { border-top: 1px solid var(--bord); }
+.curseur-sim { padding: 14px; }
+.curseur-sim input { width: 100%; accent-color: #FF5CA8; }
+.curseur-sim .lect { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.curseur-sim .lect b { font-size: 26px; }
+.curseur-sim .lect .res { color: var(--vert); font-weight: 800; font-size: 20px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="fond-vif" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+  <symbol id="logo" viewBox="0 0 100 100">
+    <rect width="100" height="100" rx="22" fill="url(#fond-vif)"/>
+    <circle cx="46" cy="56" r="17" fill="none" stroke="#fff" stroke-width="10"/>
+    <path d="M63 38 V74" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="74" cy="27" r="7" fill="#22D3EE" stroke="#fff" stroke-width="3"/>
+  </symbol>
+  <symbol id="drapeau-fr" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></symbol>
+  <symbol id="drapeau-en" viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#C8102E" stroke-width="2"/><path d="M30 0V30M0 15H60" stroke="#fff" stroke-width="10"/><path d="M30 0V30M0 15H60" stroke="#C8102E" stroke-width="6"/></symbol>
+  <symbol id="drapeau-de" viewBox="0 0 30 18" preserveAspectRatio="xMidYMid slice"><rect width="30" height="6" fill="#000"/><rect y="6" width="30" height="6" fill="#DD0000"/><rect y="12" width="30" height="6" fill="#FFCE00"/></symbol>
+  <symbol id="drapeau-it" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="10" height="20" fill="#009246"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#CE2B37"/></symbol>
+  <symbol id="drapeau-es" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#C60B1E"/><rect y="5" width="30" height="10" fill="#FFC400"/></symbol>
+  <symbol id="drapeau-pt" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice"><rect width="30" height="20" fill="#FF0000"/><rect width="12" height="20" fill="#006600"/><circle cx="12" cy="10" r="4" fill="none" stroke="#FFE000" stroke-width="1.6"/><circle cx="12" cy="10" r="2" fill="#fff" stroke="#FF0000" stroke-width=".8"/></symbol>
+</defs></svg>
+<header class="page-tete"><h1>Agendo · <span class="degrade">Moyennes</span></h1><div><a href="index.html">← Toutes les maquettes</a> &nbsp; <button class="bascule" id="bascule">☀️ Mode clair</button></div></header>
+<div class="galerie" id="galerie"></div>
+<script>
+/* =========================================================
+   KIT COMMUN : données d'exemple et gabarits des maquettes
+   (dans l'app, tout viendra des données de l'élève et des fichiers de langue)
+   ========================================================= */
+const M = {
+  fr: { nom: "Français", ico: "📖", c: "#F472B6", salle: "A305", prof: "Mme Roux" },
+  ma: { nom: "Mathématiques", ico: "📐", c: "#22D3EE", salle: "D305", prof: "M. Rossi" },
+  al: { nom: "Allemand", ico: "🇩🇪", c: "#FB923C", salle: "C204", prof: "Frau Weber" },
+  an: { nom: "Anglais", ico: "🇬🇧", c: "#A78BFA", salle: "BE05", prof: "Mr Clark" },
+  bi: { nom: "Biologie", ico: "🧬", c: "#A3E635", salle: "B203", prof: "M. Duval" },
+  ch: { nom: "Chimie", ico: "🧪", c: "#2DD4BF", salle: "B104", prof: "Mme Nguyen" },
+  ph: { nom: "Physique", ico: "⚛️", c: "#60A5FA", salle: "B104", prof: "M. Favre" },
+  hi: { nom: "Histoire", ico: "🏛️", c: "#FACC15", salle: "B202", prof: "M. Martin" },
+  ge: { nom: "Géographie", ico: "🌍", c: "#34D399", salle: "CE02", prof: "Mme Keller" },
+  sp: { nom: "Éducation physique", ico: "🏃", c: "#F87171", salle: "GYM3", prof: "Mme Costa" },
+  ph2:{ nom: "Philosophie", ico: "💭", c: "#94A3B8", salle: "A305", prof: "M. Blanc" },
+};
+const PERIODES = [["08:15","09:00"],["09:05","09:50"],["10:10","10:55"],["11:00","11:45"],["11:50","12:35"],["12:40","13:25"],["13:30","14:15"],["14:20","15:05"],["15:20","16:05"],["16:10","16:55"],["17:00","17:45"]];
+/* Horaire de la semaine : [jour 0-4, première période, dernière période, matière, semaine "AB"/"A"/"B"] */
+const SEMAINE = [
+  [0,0,1,"fr"],[0,2,3,"hi"],[0,5,5,"al"],[0,8,9,"ma"],
+  [1,0,1,"ge"],[1,2,3,"ma"],[1,4,4,"al"],[1,6,7,"bi"],[1,8,9,"sp"],
+  [2,0,1,"an"],[2,2,3,"ch","A"],[2,2,3,"ph","B"],
+  [3,0,1,"ph"],[3,2,3,"fr"],[3,6,7,"ph2"],
+  [4,2,3,"an"],[4,6,7,"bi"],[4,8,9,"al"],
+];
+const min = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const fmtH = m => `${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}`;
+const echapper = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const virgule = x => String(x).replace(".", ",");
+
+const ICONES_ONGLETS = {
+  aujourdhui: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  horaire: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  devoirs: '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  moyennes: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  matieres: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+};
+const NOMS_ONGLETS = { aujourdhui: "Aujourd'hui", horaire: "Horaire", devoirs: "Devoirs", moyennes: "Moyennes", matieres: "Matières" };
+function barreOnglets(actif) {
+  return `<nav class="onglets">${Object.keys(ICONES_ONGLETS).map(k =>
+    `<span class="o ${k === actif ? "actif" : ""}"><span class="pastille"><svg viewBox="0 0 24 24">${ICONES_ONGLETS[k]}</svg>${k === "devoirs" ? `<span class="compteur">2</span>` : ""}</span>${NOMS_ONGLETS[k]}</span>`).join("")}</nav>`;
+}
+/* Un téléphone : contenu + (facultatif) barre d'onglets + extra (feuille, FAB…) */
+function tel(contenu, onglet = null, extra = "") {
+  return `<div class="tel"><div class="ecran"><div class="ilot"></div>
+    <div class="contenu ${onglet ? "" : "sans-onglets"}">${contenu}</div>${onglet ? barreOnglets(onglet) : ""}${extra}</div></div>`;
+}
+const bloc = (n, titre, legende, telephone) => `<div class="bloc-maquette">${telephone}<h2><b>${n}</b>${titre}</h2><p class="legende">${legende}</p></div>`;
+function basculeTheme() {
+  document.getElementById("bascule").onclick = e => {
+    const clair = document.documentElement.dataset.theme !== "clair";
+    document.documentElement.dataset.theme = clair ? "clair" : "sombre";
+    e.target.textContent = clair ? "🌙 Mode sombre" : "☀️ Mode clair";
+  };
+}
+
+const OBJECTIF = 5.0;
+/* Couleur : vert si l'objectif est atteint, orange entre 4 et l'objectif, rouge sous 4 */
+const etat = (moy, obj = OBJECTIF) => moy >= obj ? "var(--vert)" : moy >= 4 ? "var(--orange)" : "var(--rouge)";
+const MOYENNES = [["ma", 4.7], ["fr", 5.2], ["al", 3.8], ["an", 5.5], ["bi", 4.4], ["hi", 5.0], ["ph", 4.1]];
+const generale = Math.round(MOYENNES.reduce((s, [, m]) => s + m, 0) / MOYENNES.length * 10) / 10;
+
+function jauge(valeur) {
+  const r = 85, l = 2 * Math.PI * r, pc = (valeur - 1) / 5, po = (OBJECTIF - 1) / 5;
+  const ang = po * 2 * Math.PI - Math.PI / 2, x = 100 + r * Math.cos(ang), y = 100 + r * Math.sin(ang);
+  return `<div class="jauge"><svg width="200" height="200" viewBox="0 0 200 200">
+      <defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset=".5" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--bord)" stroke-width="16"/>
+      <circle class="arc" cx="100" cy="100" r="${r}" fill="none" stroke="url(#dg)" stroke-width="16" stroke-linecap="round" stroke-dashoffset="${l * (1 - pc)}"/>
+    </svg>
+    <span class="repere-obj" style="left:${x}px;top:${y}px" title="Objectif ${OBJECTIF}"></span>
+    <div class="valeur"><small>Moyenne générale</small><b>${virgule(generale.toFixed(1))}</b><small>🎯 objectif ${virgule(OBJECTIF.toFixed(1))}</small></div></div>`;
+}
+
+/* Graphique d'évolution des notes (Mathématiques) */
+function graphique() {
+  const notes = [["12.09", 4.5, 2], ["03.10", 4, 1], ["24.10", 5, 2], ["14.11", 4.5, 1], ["28.11", 5, 2]];
+  let cumul = 0, coefs = 0;
+  const moyennes = notes.map(([, n, c]) => { cumul += n * c; coefs += c; return cumul / coefs; });
+  const W = 300, H = 150, x = i => 20 + i * (W - 40) / (notes.length - 1), y = v => H - 10 - (v - 3) / 3 * (H - 20);
+  const lignePts = moyennes.map((m, i) => `${x(i)},${y(m)}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H + 18}">
+    <defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#22D3EE"/><stop offset="1" stop-color="#FF5CA8"/></linearGradient>
+    <linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C5CFF" stop-opacity=".35"/><stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/></linearGradient></defs>
+    ${[3, 4, 5, 6].map(v => `<line x1="14" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(--bord)"/><text x="0" y="${y(v) + 4}" font-size="10" fill="var(--texte-2)">${v}</text>`).join("")}
+    <line x1="14" x2="${W}" y1="${y(4)}" y2="${y(4)}" stroke="var(--rouge)" stroke-dasharray="4 4" opacity=".7"/>
+    <line x1="14" x2="${W}" y1="${y(OBJECTIF)}" y2="${y(OBJECTIF)}" stroke="#FACC15" stroke-dasharray="4 4"/>
+    <polygon points="${x(0)},${y(3)} ${lignePts} ${x(notes.length - 1)},${y(3)}" fill="url(#ga)"/>
+    <polyline points="${lignePts}" fill="none" stroke="url(#gl)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 6px rgba(255,92,168,.6))"/>
+    ${notes.map(([d, n, c], i) => `<circle cx="${x(i)}" cy="${y(n)}" r="${3 + c * 1.5}" fill="var(--carte-pleine)" stroke="#22D3EE" stroke-width="2"/><text x="${x(i)}" y="${H + 14}" font-size="9.5" fill="var(--texte-2)" text-anchor="middle">${d}</text>`).join("")}
+  </svg>
+  <div class="legende-g"><span>⚪ note (taille = pondération)</span><span style="color:#FF5CA8">━ moyenne</span><span style="color:#FACC15">┅ objectif</span><span style="color:var(--rouge)">┅ suffisant</span></div>`;
+}
+
+const E = [];
+E.push(bloc(1, "Vue d'ensemble",
+  "Moyenne générale en grand dans une jauge qui se remplit à l'ouverture. Le point jaune marque l'objectif. Message clair (« il te manque… »), puis chaque matière en vert (objectif atteint), orange (entre 4 et l'objectif) ou rouge (sous 4).",
+  tel(`<div class="tete"><h1>Moyennes</h1><span class="avatar">B</span></div>
+    <div class="segments"><span class="actif">1er semestre</span><span>2e semestre</span><span>Année</span></div>
+    <div class="jauge-zone">${jauge(generale)}</div>
+    <div class="objectif-msg">Il te manque <b>${virgule((OBJECTIF - generale).toFixed(1))}</b> pour atteindre ton objectif de <b>${virgule(OBJECTIF.toFixed(1))}</b> 🎯</div>
+    <div class="section"><h2>Par matière</h2><button>🧮 Simulateur</button></div>
+    <div class="carte">${MOYENNES.map(([k, m]) => `<div class="matiere-moy" style="--etat:${etat(m)}">
+      <span class="pastille-m" style="--c:${M[k].c}">${M[k].ico}</span>
+      <div class="txt"><b>${M[k].nom}</b><div class="barre"><div style="width:${(m - 1) / 5 * 100}%"></div><i style="left:${(OBJECTIF - 1) / 5 * 100}%"></i></div></div>
+      <span class="moy">${virgule(m.toFixed(1))}</span></div>`).join("")}</div>
+    <div class="legende-etats"><span><i style="background:var(--vert)"></i>objectif atteint</span><span><i style="background:var(--orange)"></i>suffisant</span><span><i style="background:var(--rouge)"></i>sous 4</span></div>`, "moyennes")));
+
+E.push(bloc(2, "Une matière : évolution",
+  "Le graphique montre chaque note (taille = pondération) et l'évolution de la moyenne, avec les lignes « suffisant » (4) et « objectif ». En dessous, les notes avec leur pondération.",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre">📐 Mathématiques</span><span class="bouton-icone">＋</span></div>
+    <div class="carte" style="margin-top:12px;padding:14px 16px;display:flex;align-items:center;gap:14px">
+      <div><small style="color:var(--texte-2);font-size:12px;font-weight:700">MOYENNE DU SEMESTRE</small><b style="display:block;font-size:40px;font-weight:800;color:var(--orange)">4,7</b></div>
+      <div style="margin-left:auto;text-align:right;font-size:13px">🎯 objectif <b>5,0</b><br><span style="color:var(--violet);font-weight:700">il te faut 6 à la prochaine (×2)</span></div></div>
+    <div class="section"><h2>Évolution</h2></div>
+    <div class="carte graphique">${graphique()}</div>
+    <div class="section"><h2>Notes · 5</h2></div>
+    <div class="carte">
+      <div class="note-l"><div class="txt">Fonctions affines<small>28 nov. · Épreuve</small></div><span class="tag coef">×2</span><b class="n" style="color:var(--vert)">5</b></div>
+      <div class="note-l"><div class="txt">Récitation théorèmes<small>14 nov. · Récitation</small></div><span class="tag coef">×1</span><b class="n" style="color:var(--orange)">4,5</b></div>
+      <div class="note-l"><div class="txt">Équations<small>24 oct. · Épreuve</small></div><span class="tag coef">×2</span><b class="n" style="color:var(--vert)">5</b></div>
+    </div>`, "moyennes")));
+
+E.push(bloc(3, "Simulateur",
+  "« Quelle note me faut-il ? » : on choisit la matière, la pondération du prochain test et l'objectif, et le résultat s'affiche (arrondi au demi-point). En dessous, l'inverse : « Et si j'ai… » avec un curseur, la nouvelle moyenne s'affiche.",
+  tel(`<div class="tete"><span class="bouton-icone">←</span><span class="titre-barre">Simulateur</span><span class="bouton-icone" style="visibility:hidden"></span></div>
+    <div class="puces" style="margin-top:12px">${["ma","al","bi","ph"].map((k, i) => `<span class="${i === 0 ? "actif" : ""}">${M[k].ico} ${M[k].nom}</span>`).join("")}</div>
+    <div class="carte" style="margin-top:12px">
+      <div class="sim-ligne"><span>Prochain test</span><span class="segments" style="margin:0;width:150px"><span>×1</span><span class="actif">×2</span><span>×3</span></span></div>
+      <div class="sim-ligne"><span>Moyenne visée</span><div class="stepper"><span class="b">−</span><b>5,0</b><span class="b">+</span></div></div>
+    </div>
+    <div class="sim-resultat"><small>IL TE FAUT AU MOINS</small><b class="degrade">6</b><p>au prochain test de Mathématiques (×2)<br>pour avoir <b style="display:inline;font-size:14px">5,0</b> au bulletin.</p></div>
+    <div class="section"><h2>Et si j'ai…</h2></div>
+    <div class="carte curseur-sim">
+      <div class="lect"><span>Note au prochain test <b>4,5</b></span><span>→ moyenne <span class="res" style="color:var(--orange)">4,7</span></span></div>
+      <input type="range" min="1" max="6" step="0.5" value="4.5">
+    </div>`, "moyennes")));
+
+document.getElementById("galerie").innerHTML = E.join("");
+basculeTheme();
+</script>
+</body>
+</html>
