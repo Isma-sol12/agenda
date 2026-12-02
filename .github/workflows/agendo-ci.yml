@@ -1,0 +1,75 @@
+# =========================================================
+# Agendo — intégration continue
+# Lancée sur chaque Pull Request et sur main, UNIQUEMENT si Agendo change
+# (l'ancienne app et les maquettes ne déclenchent rien).
+# =========================================================
+name: agendo-ci
+
+on:
+  pull_request:
+    paths:
+      - "agendo-app/**"
+      - "app/**"
+      - ".github/workflows/agendo-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "agendo-app/**"
+      - "app/**"
+      - ".github/workflows/agendo-ci.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agendo-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  agendo-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: agendo-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: agendo-app/.nvmrc
+          cache: npm
+          cache-dependency-path: agendo-app/package-lock.json
+
+      - name: Installation reproductible
+        run: npm ci
+
+      - name: Typage (TypeScript strict)
+        run: npm run typecheck
+
+      - name: Règles de code (ESLint)
+        run: npm run lint
+
+      - name: Tests unitaires et couverture
+        run: npm run test:coverage
+
+      - name: Compilation vers app/
+        run: npm run build
+
+      - name: app/ correspond exactement aux sources
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain -- app/)" ]; then
+            echo "::error::Le dossier app/ ne correspond pas aux sources. Lance « npm run build » dans agendo-app/ et commite app/."
+            git status --porcelain -- app/
+            git diff --stat -- app/
+            exit 1
+          fi
+
+      - name: Navigateur pour les tests de bout en bout
+        run: npx playwright install --with-deps chromium
+
+      - name: Tests de bout en bout (version compilée sous /agenda/app/)
+        run: npm run test:e2e
+        env:
+          CI: "true"

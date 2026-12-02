@@ -1,0 +1,56 @@
+/* =========================================================
+   Règles de code d'Agendo (ESLint, configuration « flat »)
+   Trois règles de sécurité/architecture sont bloquantes :
+   1. aucun texte en dur dans le JSX (tout passe par i18n)
+   2. jamais de HTML injecté (dangerouslySetInnerHTML)
+   3. le moteur de calcul (src/engine) reste indépendant de l'interface
+   ========================================================= */
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+import react from "eslint-plugin-react";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+
+export default tseslint.config(
+  { ignores: ["node_modules", "coverage", "test-results", "playwright-report", "../app"] },
+  js.configs.recommended,
+  ...tseslint.configs.strict,
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    languageOptions: { globals: globals.browser },
+    plugins: { react, "react-hooks": reactHooks },
+    settings: { react: { version: "18.3" } },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      "react/no-danger": "error",
+      "react/jsx-no-literals": ["error", { noStrings: true, ignoreProps: true, allowedStrings: ["·", "—", "/", ":"] }],
+      "react/jsx-no-target-blank": "error",
+      "no-eval": "error",
+      "no-implied-eval": "error",
+    },
+  },
+  {
+    // Moteur de calcul : fonctions pures, sans React, stockage ni navigateur
+    files: ["src/engine/**/*.ts"],
+    languageOptions: { globals: {} },
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*", "*/services/*"],
+            message: "Le moteur de calcul doit rester indépendant de l'interface et du stockage." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB", "navigator"],
+      "no-restricted-properties": ["error", { object: "Date", property: "now", message: "Passer l'heure en paramètre." }],
+    },
+  },
+  {
+    // Tests : les textes en dur sont autorisés
+    files: ["src/**/*.test.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+    rules: { "react/jsx-no-literals": "off" },
+  },
+  {
+    files: ["*.config.{js,ts}", "scripts/**/*.mjs", "tests/e2e/**/*.ts"],
+    languageOptions: { globals: globals.node },
+  },
+);
