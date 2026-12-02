@@ -1,5 +1,5 @@
 /* Coquille : contenu de la page active + barre d'onglets */
-import { Outlet } from "react-router-dom";
+import { Outlet } from "react-router";
 import { TabBar, type TabItem } from "../ui/components/TabBar";
 import { t } from "../i18n";
 import styles from "./AppShell.module.css";

@@ -1,7 +1,7 @@
 /* Point d'entrée d'Agendo */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router-dom";
+import { RouterProvider } from "react-router/dom";
 import { createRouter } from "./app/router";
 import { followSystemTheme } from "./app/theme";
 import { setupServiceWorker } from "./app/pwa";
@@ -14,7 +14,7 @@ if (!root) throw new Error("Élément #root introuvable");
 
 createRoot(root).render(
   <StrictMode>
-    <RouterProvider router={createRouter()} future={{ v7_startTransition: true }} />
+    <RouterProvider router={createRouter()} />
   </StrictMode>,
 );
 

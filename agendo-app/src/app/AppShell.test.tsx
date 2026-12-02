@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { RouterProvider, createMemoryRouter } from "react-router-dom";
-import { routerFuture, routes } from "./router";
+import { RouterProvider, createMemoryRouter } from "react-router";
+import { routes } from "./router";
 
 function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path], future: routerFuture });
-  render(<RouterProvider router={router} future={{ v7_startTransition: true }} />);
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
+  render(<RouterProvider router={router} />);
   return router;
 }
 
@@ -32,6 +32,15 @@ describe("Coquille de l'app", () => {
 
   it("revient sur Aujourd'hui pour une adresse inconnue", () => {
     renderAt("/nimporte-quoi");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aujourd'hui");
+  });
+});
+
+describe("Routeur de l'app (mode hash)", () => {
+  it("crée un routeur qui affiche Aujourd'hui à l'adresse de départ", async () => {
+    const { createRouter } = await import("./router");
+    window.location.hash = "";
+    render(<RouterProvider router={createRouter()} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aujourd'hui");
   });
 });

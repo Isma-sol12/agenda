@@ -2,7 +2,7 @@
    Barre d'onglets : 5 onglets, liens de navigation accessibles
    (l'onglet actif est annoncé aux lecteurs d'écran via aria-current)
    ========================================================= */
-import { NavLink } from "react-router-dom";
+import { NavLink } from "react-router";
 import type { ReactNode } from "react";
 import styles from "./TabBar.module.css";
 

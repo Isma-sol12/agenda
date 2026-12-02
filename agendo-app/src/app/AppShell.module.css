@@ -6,7 +6,7 @@
 .main {
   position: relative;
   z-index: 1;
-  max-width: 720px;
+  max-width: var(--content-max-width);
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 24px) var(--space-page) calc(var(--tabbar-height) + 24px);
 }

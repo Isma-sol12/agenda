@@ -68,3 +68,32 @@ test("l'app fonctionne hors ligne après une première visite", async ({ page, c
   await page.getByRole("link", { name: "Devoirs" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Devoirs");
 });
+
+/* ---------- Correctifs de la validation du lot 1 ---------- */
+
+test("pas d'éclair sombre en mode clair : couleurs correctes avant tout JavaScript", async ({ browser }) => {
+  // JavaScript désactivé = état de la page avant l'exécution du script
+  for (const [scheme, fond] of [["light", "rgb(244, 245, 251)"], ["dark", "rgb(11, 13, 23)"]] as const) {
+    const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: scheme });
+    const page = await context.newPage();
+    await page.goto(APP);
+    expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), scheme).toBe(fond);
+    await context.close();
+  }
+});
+
+test("sur ordinateur, les onglets restent alignés sur la largeur du contenu", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await page.goto(APP);
+  const liens = await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link").all();
+  const premier = await liens[0]?.boundingBox();
+  const dernier = await liens[liens.length - 1]?.boundingBox();
+  const contenu = await page.locator("main").boundingBox();
+  expect(premier && dernier && contenu).toBeTruthy();
+  if (!premier || !dernier || !contenu) return;
+  // Les onglets tiennent dans la colonne du contenu (720 px centrés)
+  expect(premier.x).toBeGreaterThanOrEqual(contenu.x - 1);
+  expect(dernier.x + dernier.width).toBeLessThanOrEqual(contenu.x + contenu.width + 1);
+  await context.close();
+});

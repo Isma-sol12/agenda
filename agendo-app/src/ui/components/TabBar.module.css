@@ -6,7 +6,9 @@
   right: 0;
   bottom: 0;
   min-height: var(--tabbar-height);
-  padding: 8px 4px calc(env(safe-area-inset-bottom) + 10px);
+  /* Sur grand écran, les onglets restent groupés au-dessus du contenu (max 720 px),
+     le fond flouté occupe toute la largeur comme sur téléphone */
+  padding: 8px max(4px, calc((100% - var(--content-max-width)) / 2)) calc(env(safe-area-inset-bottom) + 10px);
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
