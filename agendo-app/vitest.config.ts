@@ -5,9 +5,9 @@ import viteConfig from "./vite.config";
 export default mergeConfig(
   viteConfig,
   defineConfig({
-    // Tests seulement : lecture (texte brut) des profils d'origine dans ../agendo/profils,
+    // Tests seulement : lecture (texte brut) des profils et des langues d'origine dans ../agendo,
     // pour vérifier que les copies de l'application leur sont identiques.
-    server: { fs: { allow: [".", "../agendo/profils"] } },
+    server: { fs: { allow: [".", "../agendo/profils", "../agendo/langues"] } },
     test: {
       environment: "jsdom",
       setupFiles: ["./tests/setup.ts"],
@@ -26,6 +26,11 @@ export default mergeConfig(
           "src/db/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/services/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/utils/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          // Étape 2.8 : première tranche visible (onglet Matières) et accès de l'interface à la base
+          "src/features/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/i18n/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/app/{database,RescueNotice}.tsx": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/app/download.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },
