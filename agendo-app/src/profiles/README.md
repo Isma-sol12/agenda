@@ -14,6 +14,16 @@ Profils scolaires : cantons, types d'école, établissements, et règles officie
 Il y a **23** fichiers de profils d'origine. Un test vérifie que chaque copie est identique,
 octet pour octet, au fichier validé dans `agendo/profils/` (qui ne doit jamais être modifié).
 
+## Code
+
+| Fichier | Rôle |
+|---|---|
+| `schemas.ts` | Schémas Zod des fichiers de profils (noms français des fichiers d'origine) et conversion en types de l'app |
+| `catalog.ts` | Chargement de tous les fichiers (`import.meta.glob`), contrôles de cohérence, `resolveProfile` |
+| `grading.ts` | Règles officielles par type d'école : statuts, gel en lecture seule, `resolveEffectiveRules` |
+
+Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
+
 ## Règles officielles et préférences : séparation stricte
 
 - Les règles officielles (`data/grading/*.json`) sont **gelées** au chargement (lecture seule)

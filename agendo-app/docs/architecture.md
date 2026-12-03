@@ -1,5 +1,8 @@
 # AGENDO — Phase 2 : architecture et modèle de données
 
+> **État réel au lot 2** : ce document est le plan validé. Le code du lot 2 en diffère sur quelques
+> points (noms de fichiers, tables, langues) ; ces écarts sont listés dans `docs/lot-2-validation.md` § 7.
+
 **Version 2 (finale), en attente de validation.** Aucun fichier du dépôt n'a été créé ni modifié.
 
 ## Décisions validées

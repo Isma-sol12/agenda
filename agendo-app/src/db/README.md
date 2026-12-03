@@ -2,6 +2,7 @@
 
 Stockage local (Dexie 4 sur IndexedDB). **Seuls les fichiers de ce dossier importent Dexie**
 (règle ESLint). Tout reste sur l'appareil.
+Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
 
 ## Fichiers
 
@@ -9,6 +10,8 @@ Stockage local (Dexie 4 sur IndexedDB). **Seuls les fichiers de ce dossier impor
 |---|---|
 | `open.ts` | `openAgendoDatabase()` : base prête, ou **mode secours** (ne lève jamais d'erreur) |
 | `database.ts` | Classe Dexie, tables déclarées |
+| `schema.ts` | Tables, schéma Zod de chaque table synchronisée, formes des tables techniques |
+| `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `storageFull`…) |
 | `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
 | `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
 | `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()` |

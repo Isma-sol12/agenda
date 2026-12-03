@@ -1,6 +1,7 @@
 # services
 
 Services métier, au-dessus du domaine, du moteur et des profils.
+Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
 
 ## `queries/` — requêtes métier (étape 2.6)
 

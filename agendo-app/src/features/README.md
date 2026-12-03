@@ -1,6 +1,7 @@
 # features
 
 Fonctionnalités métier : composants, hooks et logique d'un écran (voir docs/architecture.md).
+Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
 
 ## `subjects/` — onglet Matières (étape 2.8, version minimale)
 
