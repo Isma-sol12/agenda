@@ -58,6 +58,18 @@ export default tseslint.config(
     },
   },
   {
+    // Stockage : seuls les fichiers de src/db parlent à Dexie (et donc à IndexedDB)
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/db/**", "src/engine/**", "src/domain/**"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["dexie", "fake-indexeddb"], message: "Passer par les dépôts de src/db (validation, transactions, journal)." },
+        ],
+      }],
+    },
+  },
+  {
     // Tests : les textes en dur sont autorisés
     files: ["src/**/*.test.{ts,tsx}", "tests/**/*.{ts,tsx}"],
     rules: { "react/jsx-no-literals": "off" },

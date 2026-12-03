@@ -1,3 +1,61 @@
 # db
 
-Dossier réservé (voir docs/architecture.md). Rempli à partir des lots suivants.
+Stockage local (Dexie 4 sur IndexedDB). **Seuls les fichiers de ce dossier importent Dexie**
+(règle ESLint). Tout reste sur l'appareil.
+
+## Fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `open.ts` | `openAgendoDatabase()` : base prête, ou **mode secours** (ne lève jamais d'erreur) |
+| `database.ts` | Classe Dexie, tables déclarées |
+| `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
+| `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
+| `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()` |
+| `dataset-io.ts` | Lecture validée, garde d'intégrité des écritures |
+| `changes.ts` | `changesSince()` pour la synchronisation future (aucun serveur branché) |
+| `maintenance.ts` | Effacement définitif après 30 jours minimum, journalisé |
+| `quarantine.ts` | Données illisibles mises de côté au démarrage (jamais effacées) |
+| `rescue.ts` | Lecture brute d'IndexedDB et effacement, sans Dexie ni schémas |
+
+## Chaque écriture
+
+Dans **une seule transaction** (tout ou rien) : préconditions (existence, révision attendue)
+→ champs de suivi (`id`, `createdAt`, `updatedAt`, `rev`, `updatedBy`) → **validation Zod** →
+**garde d'intégrité** (une écriture ne peut pas créer de nouvelle incohérence : référence cassée,
+doublon, chevauchement…) → écriture et journal.
+
+Les champs de suivi ne peuvent pas être fournis par l'appelant. Une modification sans changement
+réel n'écrit rien. `expectedRev` empêche d'écraser une modification faite entre-temps.
+Plusieurs opérations peuvent être groupées avec `transaction()`.
+
+## Suppressions
+
+- **Douces** (`deletedAt`), avec la cascade prévue par `domain/deletion.ts`, ou **bloquées**
+  (l'archivage est proposé pour une matière ou un enseignant).
+- **Journal** (`deletionLog`) : suppression, détachement, restauration, effacement définitif,
+  regroupés par opération (`batchId`).
+- **Restauration** : la cible d'une cascade revient avec ce qui est parti avec elle ; les champs
+  détachés restent vides. Refusée si elle créerait une incohérence.
+- **Effacement définitif** : seulement après `MIN_RETENTION_DAYS` (30 jours), journalisé pour
+  que `changesSince()` le signale.
+
+## Protection contre la perte de données
+
+| Risque | Protection |
+|---|---|
+| Objet invalide ou piégé | Validation Zod avant chaque écriture et à chaque lecture |
+| Écriture à moitié faite | Transaction unique, annulée entièrement en cas d'erreur |
+| Deux écrans modifient la même donnée | `expectedRev` → erreur `conflict` |
+| Suppression par erreur | Suppression douce, restauration, effacement définitif après 30 jours |
+| Donnée abîmée dans la base | Quarantaine (contenu d'origine gardé), l'app démarre quand même |
+| Migration ratée | Copie complète avant migration (3 gardées) ; IndexedDB annule tout : base intacte |
+| Base d'une version plus récente | Détectée (Dexie 4 l'ouvrirait sans erreur) → mode secours, rien n'est écrit |
+| Base illisible | Mode secours : export brut d'abord ; la réinitialisation exige cet export |
+| Stockage plein | Erreur `storageFull`, rien n'est écrit |
+
+## Ajouter une version
+
+Ne jamais modifier `V1_STORES` ni une migration publiée. Ajouter `{ version: n, stores, upgrade }`
+à `MIGRATIONS`, utiliser `migrateRecords()` (validation par les schémas de la version n), et
+écrire le test de migration à partir d'une base de la version n-1.
