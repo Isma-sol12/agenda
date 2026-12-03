@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | — |
+| 3.4 | Devoirs | en cours : 3.4.1 (logique et écritures) terminée, en attente de validation |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -253,3 +253,39 @@ comme pour toute restauration. Seul cas particulier : un enseignant **nouvelleme
 
 **Nombre de tests** : 1 424 tests Vitest (1 341 avant ces compléments, + 83) ; 46 tests e2e (41 + 5),
 dont 20 contrôles axe (thèmes clair et sombre).
+
+## 3.4 — Devoirs
+
+**Plan validé** (sous-étapes validées une à une) : 3.4.1 logique et écritures, sans interface ; 3.4.2 page
+Devoirs (liste, filtres, « Fait » annulable) ; 3.4.3 feuille d'ajout et de modification, suppression
+annulable ; 3.4.4 liens avec l'horaire (devoirs dans la fiche d'un cours) et pastille de l'onglet ; 3.4.5
+e2e, axe, documentation, build, CI, captures.
+
+**Décisions validées**
+| # | Décision |
+|---|---|
+| D1 | Priorité à 3 niveaux : Haute (« ! » de la maquette), Normale (par défaut), Basse |
+| D2 | « Cette semaine » : après demain, jusqu'au dimanche de la semaine en cours (vide le samedi et le dimanche) |
+| D3 | Filtres : statut (À faire par défaut, En retard, Faits du plus récent au plus ancien, Tous) × matière, gardés dans l'adresse ; rien n'est effacé automatiquement |
+| D4 | Pas de balayage en 3.4 : case « Fait » visible, modifier et supprimer dans la feuille du devoir |
+| D5 | Date limite : « Prochain cours » (si l'horaire le permet), « Demain », « Autre date » ; date passée acceptée avec avertissement |
+| D6 | Matière archivée : ses devoirs restent visibles ; plus proposée pour un nouveau devoir ; un devoir existant garde la sienne |
+| D7 | Pastille de l'onglet : devoirs non terminés en retard ou à rendre aujourd'hui, chacun compté une seule fois |
+| D8 | Tri : priorité haute, normale, basse ; à priorité égale, date limite la plus proche d'abord |
+
+### 3.4.1 — Logique et écritures (en attente de validation)
+
+- `src/services/queries/homework.ts` : groupe « Cette semaine » (`dueKindOf`, `DUE_KINDS`) ; passages de
+  semaine testés (lundi, jeudi, vendredi, samedi, dimanche, changement d'année).
+- `src/features/homework/homework.ts` : sections, tri (D8), filtres (D3), compteurs, pastille (D7),
+  matières proposées (D6), filtres dans l'adresse.
+- `src/features/homework/homework-form.ts` : valeurs de départ, nettoyage de la description, contrôles,
+  avertissement de date passée (D5), choix rapides de date, messages d'échec.
+- `src/features/homework/actions.ts` : ajouter, modifier (lien au cours retiré si la matière change),
+  fait / à faire et « Annuler » exact, supprimer et « Annuler ».
+- **Compatibilité** : aucune nouvelle version de la base (reste 2) ni du format de sauvegarde (reste 2) ;
+  testé : base existante rouverte sans changement de version, devoirs 3.4 sauvegardés puis restaurés à
+  l'identique, sauvegarde au format 1 avec devoirs restaurée.
+
+**Nombre de tests** : 1 491 tests Vitest (1 424 avant, + 67) ; 46 tests e2e inchangés (aucune interface).
+

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { emptyDataset, type Dataset } from "../../domain/dataset";
 import type { LocalDate } from "../../domain/schemas/common";
 import { deleted, make, uuid } from "../../../tests/fixtures/domain";
-import { homeworkByDueDate } from "./homework";
+import { DUE_KINDS, dueKindOf, homeworkByDueDate } from "./homework";
 
 const today = "2026-10-05" as LocalDate;
 
@@ -47,7 +47,35 @@ describe("homeworkByDueDate", () => {
     const groups = homeworkByDueDate({ ...emptyDataset(), subjects: [s.maths], homework: [a, b, first] }, today);
     expect(groups[0]?.items.map((i) => i.homework.id)).toEqual([first.id, b.id, a.id]);
   });
+  it("devoir d'après-demain dans la semaine : groupe « cette semaine »", () => {
+    const h = make.homework({ subjectId: s.maths.id, dueDate: "2026-10-09" });
+    expect(homeworkByDueDate({ ...emptyDataset(), subjects: [s.maths], homework: [h] }, today)).toMatchObject([{ dueDate: "2026-10-09", kind: "thisWeek" }]);
+  });
   it("aucun devoir : aucun groupe", () => {
     expect(homeworkByDueDate(emptyDataset(), today)).toEqual([]);
+  });
+});
+
+describe("dueKindOf : passages de semaine (semaine du lundi 30 novembre au dimanche 6 décembre 2026)", () => {
+  const d = (x: string) => x as LocalDate;
+  const kinds = (todayDate: string, dates: string[]) => dates.map((x) => dueKindOf(d(x), d(todayDate)));
+  it("ordre d'affichage des groupes", () => {
+    expect(DUE_KINDS).toEqual(["overdue", "today", "tomorrow", "thisWeek", "later"]);
+  });
+  it("lundi : mercredi à dimanche dans « cette semaine », lundi suivant plus tard", () => {
+    expect(kinds("2026-11-30", ["2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02", "2026-12-06", "2026-12-07"])).toEqual(["overdue", "today", "tomorrow", "thisWeek", "thisWeek", "later"]);
+  });
+  it("jeudi : samedi et dimanche dans « cette semaine »", () => {
+    expect(kinds("2026-12-03", ["2026-12-02", "2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07"])).toEqual(["overdue", "tomorrow", "thisWeek", "thisWeek", "later"]);
+  });
+  it("vendredi : dimanche dans « cette semaine »", () => {
+    expect(kinds("2026-12-04", ["2026-12-05", "2026-12-06", "2026-12-07"])).toEqual(["tomorrow", "thisWeek", "later"]);
+  });
+  it("samedi et dimanche : « cette semaine » est vide (demain est le dimanche, ou déjà la semaine suivante)", () => {
+    expect(kinds("2026-12-05", ["2026-12-06", "2026-12-07", "2026-12-08"])).toEqual(["tomorrow", "later", "later"]);
+    expect(kinds("2026-12-06", ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-13"])).toEqual(["overdue", "today", "tomorrow", "later", "later"]);
+  });
+  it("changement de mois et d'année", () => {
+    expect(kinds("2026-12-29", ["2026-12-31", "2027-01-01", "2027-01-03", "2027-01-04"])).toEqual(["thisWeek", "thisWeek", "thisWeek", "later"]);
   });
 });
