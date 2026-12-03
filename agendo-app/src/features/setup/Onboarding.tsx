@@ -29,7 +29,7 @@ const STEPS: ReadonlyArray<{ title: TranslationKey; text: TranslationKey; icon: 
   { title: "setup.name.title", text: "setup.name.text", icon: "👋" },
   { title: "setup.school.title", text: "setup.school.text", icon: "🏫" },
   { title: "setup.schoolDetail.title", text: "setup.schoolDetail.text", icon: "📍" },
-  { title: "setup.year.title", text: "setup.year.text", icon: "📅" },
+  { title: "setup.year.title", text: "setup.year.text", icon: "🎒" },
   { title: "setup.periods.title", text: "setup.periods.text", icon: "🗓️" },
   { title: "setup.subjects.title", text: "setup.subjects.text", icon: "📚" },
 ];

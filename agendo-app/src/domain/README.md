@@ -8,6 +8,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `schemas/common.ts` | Types de base marqués (Zod) : `Id`, `LocalDate`, `LocalTime`, `Timestamp`, `Centi`, `Color`, `Icon`, `WeekPattern` |
 | `ids.ts` | Création d'identifiants UUID v4 |
 | `dates.ts` | Dates locales sans fuseau, jours de la semaine, semaines A/B, périodes de dates (bornes incluses) |
+| `display-date.ts` | Affichage et saisie au format suisse `JJ.MM.AAAA` (jour toujours en premier, date impossible refusée) ; la base garde `AAAA-MM-JJ` |
 | `times.ts` | Heures `HH:mm`, créneaux `[début, fin)`, détection des chevauchements |
 | `centi.ts` | Saisie et affichage exacts des centièmes (aucun nombre à virgule) |
 | `schemas/sync.ts` | Champs de suivi communs (`id`, `createdAt`, `updatedAt`, `rev`, `updatedBy`, `deletedAt`) |

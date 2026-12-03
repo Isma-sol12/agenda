@@ -106,11 +106,28 @@ migration nécessaire : toute donnée valide avant l'est encore).
 - contraste du rouge d'erreur en thème clair (`--color-danger` : `#dc2626` → `#b91c1c`, 4,4:1 → plus
   de 5,9:1 sur le fond clair), relevé par axe.
 
+**Dates au format suisse `JJ.MM.AAAA`** (correction demandée à la relecture) : les champs natifs
+(`type="date"`) suivaient la langue du téléphone (MM/JJ/AAAA sur un appareil en anglais). Ils sont
+remplacés par `DateField` (`src/ui/components/`) et `src/domain/display-date.ts` :
+- seul l'affichage change : la base enregistre toujours `AAAA-MM-JJ`, comme avant ;
+- la saisie se lit toujours jour, mois, année (`24.08.2026`, `24.8.2026`, `24/08/2026`, `24082026`…) ;
+  une date impossible (`31.02.2027`) ou à l'américaine impossible en Suisse (`08.24.2026`) est refusée
+  avec un message rappelant le format, jamais corrigée en silence ;
+- une date en cours de frappe ne redécoupe pas les périodes ;
+- tests contre l'inversion jour/mois : `05.03.2027` = 5 mars (jamais 3 mai), aller-retour exact
+  affichage → saisie pour 2 000 jours tirés au hasard entre 1990 et 2100, composant, parcours et e2e
+  (valeur affichée et valeur lue dans IndexedDB).
+
 **Différences assumées avec la maquette `agendo/01-onboarding.html`** : pas d'étape « langue » (le
 français est la seule langue de l'interface) ni de bouton de thème (le thème suit le système) ; pas
 d'étapes « horaires des cours » et « vacances » (3.3, saisie libre, S5). Les Réglages sont des cartes
 avec un bouton « Modifier » ; la liste complète de la maquette (thème, langue, notes, suivi, données)
 viendra avec les étapes concernées (sauvegarde en 3.2).
+
+**Nombre de tests** (Vitest, unitaires et composants) : 1 118 au commit de l'étape 3.1
+(`fb26794`), 1 130 après la correction des dates (+ 12). Un comptage intermédiaire de 1 117 cité
+dans le premier rapport précédait l'ajout du dernier test ; il ne figurait dans aucun fichier.
+Tests de bout en bout (Playwright) : 30, dont 14 contrôles axe.
 
 **Tests** : logique pure (`setup.test.ts`), enregistrement (`save.test.ts`), composants (premier
 lancement, aiguillage, Réglages, matières, champs de choix), `year-plan.test.ts` ; e2e

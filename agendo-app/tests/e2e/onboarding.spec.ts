@@ -20,8 +20,8 @@ async function completeCollegeSetup(page: Page) {
   await page.getByRole("radio", { name: "1re" }).check();
   await expect(page.getByRole("region", { name: "Ce qu'Agendo sait de ton école" })).toContainText("Règles vérifiées : 10 · à confirmer : 5");
   await continueStep(page);
-  await page.getByLabel("Premier jour").fill("2026-08-24");
-  await page.getByLabel("Dernier jour").fill("2027-06-25");
+  await page.getByLabel("Premier jour").fill("24.08.2026");
+  await page.getByLabel("Dernier jour").fill("25.06.2027");
   await continueStep(page);
   await page.getByRole("radio", { name: "2", exact: true }).check();
   await continueStep(page);
@@ -40,6 +40,43 @@ test("premier lancement complet → rechargement : configuré, rien à refaire",
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
   await expect(page.getByText("12 matière(s)")).toBeVisible();
   expect(errors, "erreurs JavaScript ou CSP").toEqual([]);
+});
+
+test("dates au format suisse JJ.MM.AAAA à l'écran, AAAA-MM-JJ dans la base (jamais d'inversion jour/mois)", async ({ page }) => {
+  await page.goto(APP);
+  await continueStep(page, "Passer");
+  await page.getByRole("combobox", { name: "Canton" }).selectOption("other");
+  await continueStep(page);
+  await page.getByRole("textbox", { name: "Nom de l'établissement" }).fill("Mon école");
+  await page.getByRole("radio", { name: "1re" }).check();
+  await continueStep(page);
+  // Saisie au clavier, jour d'abord : 05.03 = 5 mars
+  await page.getByLabel("Premier jour").pressSequentially("01092026");
+  await page.getByLabel("Dernier jour").pressSequentially("05.03.2027");
+  await expect(page.getByLabel("Premier jour")).toHaveValue("01.09.2026");
+  await expect(page.getByLabel("Dernier jour")).toHaveValue("05.03.2027");
+  await continueStep(page);
+  await page.getByRole("radio", { name: "2", exact: true }).check();
+  await expect(page.getByLabel("Début").first()).toHaveValue("01.09.2026");
+  await expect(page.getByLabel("Fin").last()).toHaveValue("05.03.2027");
+  await continueStep(page);
+  await continueStep(page, "Terminer · matières : 0");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
+  const stored = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve) => {
+      const r = indexedDB.open("agendo");
+      r.onsuccess = () => resolve(r.result);
+    });
+    return new Promise<Array<{ start: string; end: string }>>((resolve) => {
+      const r = db.transaction("years").objectStore("years").getAll();
+      r.onsuccess = () => resolve(r.result as Array<{ start: string; end: string }>);
+    });
+  });
+  expect(stored.map((y) => [y.start, y.end])).toEqual([["2026-09-01", "2027-03-05"]]);
+  // Relu depuis la base : affiché à nouveau au format suisse
+  await page.getByRole("link", { name: "Réglages" }).click();
+  await page.getByRole("button", { name: "Modifier l'année et les périodes" }).click();
+  await expect(page.getByRole("dialog").getByLabel("Dernier jour")).toHaveValue("05.03.2027");
 });
 
 test("premier lancement interrompu (rechargement) : on recommence, rien n'a été écrit", async ({ page }) => {

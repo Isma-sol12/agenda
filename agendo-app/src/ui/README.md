@@ -21,6 +21,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
 | `SectionHeader.tsx` | Titre de section en petites capitales, ton `danger`, action à droite | `.section` |
 | `TextField.tsx` | Champ ou zone de texte (`multiline`) avec étiquette, aide et erreur reliées (`aria-describedby`, `aria-invalid`) | `.lib`, `.champ` |
+| `DateField.tsx` | Date toujours affichée et saisie au format suisse `JJ.MM.AAAA` (le champ natif suivrait la langue du téléphone, ex. MM/JJ/AAAA) ; valeur `AAAA-MM-JJ` dès qu'elle est complète ; clavier numérique | `.champ` (dates de l'année et des périodes) |
 | `SelectField.tsx` | Liste déroulante native (menu du téléphone), première ligne « Choisis… », aide et erreur reliées | `.champ` (canton, établissement) |
 | `ChoiceGroup.tsx` | Choix unique en cartes ou en pastilles : boutons radio natifs habillés (flèches du clavier), rien de choisi d'office | `.choix`, `.puce` (type d'école, année, périodes) |
 | `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |

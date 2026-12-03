@@ -187,12 +187,18 @@ describe("année scolaire", () => {
       ok: false,
       errors: {
         periodFields: {
-          0: "Dates de la période invalides.",
+          0: "Dates de la période à compléter au format JJ.MM.AAAA.",
           1: "La fin doit venir après le début.",
           2: "La période doit rester dans l'année.",
           4: "Cette période chevauche la précédente.",
         },
       },
+    });
+  });
+  it("date incomplète ou impossible : format rappelé (vide : date manquante)", () => {
+    expect(checkYear(year({ start: "24.08.20", end: "2027-02-30" }))).toMatchObject({
+      ok: false,
+      errors: { start: "Date invalide : écris-la au format JJ.MM.AAAA (par exemple 24.08.2026).", end: "Date invalide : écris-la au format JJ.MM.AAAA (par exemple 24.08.2026)." },
     });
   });
   it("une date d'année invalide n'empêche pas le contrôle des périodes", () => {

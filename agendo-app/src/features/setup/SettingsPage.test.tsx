@@ -182,12 +182,28 @@ describe("Réglages : modifier sans rien perdre", () => {
     expect(within(dialog()).getByRole("button", { name: "Enregistrer" })).toBeEnabled();
   });
 
-  it("année : dates invalides signalées", async () => {
-    await configured();
+  it("année : dates affichées JJ.MM.AAAA ; date en cours de frappe sans effet sur les périodes ; invalide signalée", async () => {
+    const db = await configured();
     await userEvent.click(screen.getByRole("button", { name: "Modifier l'année et les périodes" }));
-    fireEvent.change(within(dialog()).getByLabelText("Dernier jour"), { target: { value: "" } });
+    expect(within(dialog()).getByLabelText("Premier jour")).toHaveValue("24.08.2026");
+    expect(within(dialog()).getAllByLabelText("Fin").map((f) => (f as HTMLInputElement).value)).toEqual(["29.01.2027", "25.06.2027"]);
+    const end = within(dialog()).getByLabelText("Dernier jour");
+    await userEvent.type(end, "{backspace}");
+    expect(end).toHaveValue("25.06.202");
+    // Les dates des périodes ne sont pas redécoupées par une date incomplète
+    expect(within(dialog()).getAllByLabelText("Fin").map((f) => (f as HTMLInputElement).value)).toEqual(["29.01.2027", "25.06.2027"]);
+    await saveIn();
+    expect(within(dialog()).getAllByRole("alert")[0]).toHaveTextContent("Date invalide : écris-la au format JJ.MM.AAAA");
+    fireEvent.change(end, { target: { value: "" } });
     await saveIn();
     expect(within(dialog()).getAllByRole("alert")[0]).toHaveTextContent("Indique une date.");
+    // Corrigée : enregistrée en AAAA-MM-JJ
+    fireEvent.change(end, { target: { value: "30.06.2027" } });
+    fireEvent.change(within(dialog()).getAllByLabelText("Fin")[1] as HTMLElement, { target: { value: "30.06.2027" } });
+    await saveIn();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const [year] = await db.repositories.years.list();
+    expect(year).toMatchObject({ start: "2026-08-24", end: "2027-06-30" });
   });
 
   it("aucune année : en ajouter une, qui devient l'année affichée", async () => {
@@ -197,8 +213,8 @@ describe("Réglages : modifier sans rien perdre", () => {
     expect(await screen.findByText("Aucune année enregistrée")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Ajouter une année" }));
     expect(within(dialog()).getByRole("textbox", { name: "Nom de l'année" })).toHaveValue("2026-2027");
-    fireEvent.change(within(dialog()).getByLabelText("Premier jour"), { target: { value: "2026-08-24" } });
-    fireEvent.change(within(dialog()).getByLabelText("Dernier jour"), { target: { value: "2027-06-25" } });
+    fireEvent.change(within(dialog()).getByLabelText("Premier jour"), { target: { value: "24.08.2026" } });
+    fireEvent.change(within(dialog()).getByLabelText("Dernier jour"), { target: { value: "25.06.2027" } });
     await userEvent.click(within(dialog()).getByRole("radio", { name: "2" }));
     await saveIn();
     await waitFor(() => expect(row("Année et périodes")).toHaveTextContent("2026-2027 · périodes : 2"));

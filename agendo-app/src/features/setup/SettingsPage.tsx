@@ -93,7 +93,7 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
         <Row icon="👋" title={t("settings.name.title")} value={profile.firstName ?? t("settings.name.empty")} action={edit("name", t("settings.name.edit"))} />
         <Row icon="🏫" title={t("settings.school.title")} value={`${school.name} · ${school.detail}`} action={edit("school", t("settings.school.edit"))} />
         <Row
-          icon="📅"
+          icon="🎒"
           title={t("settings.year.title")}
           value={year === undefined ? t("settings.year.none") : t("settings.year.value", { label: year.label, count: periods.length })}
           action={year === undefined ? edit("year", t("settings.year.add"), t("settings.add")) : edit("year", t("settings.year.edit"))}

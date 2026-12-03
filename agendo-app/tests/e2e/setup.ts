@@ -23,8 +23,8 @@ export async function completeQuickSetup(page: Page) {
   await page.getByRole("textbox", { name: "Nom de l'établissement" }).fill("Mon école");
   await page.getByRole("radio", { name: "1re" }).check();
   await continueStep(page);
-  await page.getByLabel("Premier jour").fill("2026-08-24");
-  await page.getByLabel("Dernier jour").fill("2027-06-25");
+  await page.getByLabel("Premier jour").fill("24.08.2026");
+  await page.getByLabel("Dernier jour").fill("25.06.2027");
   await continueStep(page);
   await page.getByRole("radio", { name: "1", exact: true }).check();
   await continueStep(page);

@@ -224,8 +224,10 @@ export function checkYear(values: YearValues): { ok: true; plan: YearPlan } | { 
   else if ([...label].length > MAX_YEAR_LABEL) errors.label = t("setup.error.tooLong", { max: MAX_YEAR_LABEL });
   const start = tryLocalDate(values.start);
   const end = tryLocalDate(values.end);
-  if (start === undefined) errors.start = t("setup.error.dateRequired");
-  if (end === undefined) errors.end = t("setup.error.dateRequired");
+  // Champ vide : date manquante ; texte incomplet ou impossible (31.02…) : format rappelé
+  const dateError = (text: string) => (text.trim() === "" ? t("setup.error.dateRequired") : t("setup.error.dateFormat"));
+  if (start === undefined) errors.start = dateError(values.start);
+  if (end === undefined) errors.end = dateError(values.end);
   else if (start !== undefined && end <= start) errors.end = t("setup.error.endBeforeStart");
 
   if (values.periods.length === 0) errors.periods = t("setup.error.periodCountRequired");

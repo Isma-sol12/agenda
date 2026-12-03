@@ -39,8 +39,8 @@ describe("aiguillage du premier lancement", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Nom de l'établissement" }), "Lycée");
     await userEvent.click(screen.getByRole("radio", { name: "1re" }));
     await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
-    fireEvent.change(screen.getByLabelText("Premier jour"), { target: { value: "2026-08-24" } });
-    fireEvent.change(screen.getByLabelText("Dernier jour"), { target: { value: "2027-06-25" } });
+    fireEvent.change(screen.getByLabelText("Premier jour"), { target: { value: "24.08.2026" } });
+    fireEvent.change(screen.getByLabelText("Dernier jour"), { target: { value: "25.06.2027" } });
     await userEvent.click(screen.getByRole("button", { name: "Continuer" }));
     await userEvent.click(screen.getByRole("radio", { name: "1" }));
     await userEvent.click(screen.getByRole("button", { name: "Continuer" }));

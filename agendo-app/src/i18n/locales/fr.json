@@ -129,7 +129,7 @@
   "setup.periods.text": "Combien de périodes de notes (semestres, trimestres…) compte ton année ?",
   "setup.periods.count": "Nombre de périodes",
   "setup.periods.countHint": "Agendo n'impose rien : choisis ce que fait ton école.",
-  "setup.periods.splitHint": "Proposition : l'année découpée en parts égales. Corrige les dates si besoin.",
+  "setup.periods.splitHint": "Proposition : l'année découpée en parts égales. Corrige les dates si besoin (format JJ.MM.AAAA).",
   "setup.periods.name": "Période {n}",
   "setup.periods.start": "Début",
   "setup.periods.end": "Fin",
@@ -156,7 +156,7 @@
   "setup.error.dateRequired": "Indique une date.",
   "setup.error.endBeforeStart": "La fin doit venir après le début.",
   "setup.error.periodCountRequired": "Choisis le nombre de périodes.",
-  "setup.error.periodDates": "Dates de la période invalides.",
+  "setup.error.periodDates": "Dates de la période à compléter au format JJ.MM.AAAA.",
   "setup.error.periodOutsideYear": "La période doit rester dans l'année.",
   "setup.error.periodOverlap": "Cette période chevauche la précédente.",
   "setup.error.storageFull": "Espace de stockage plein : rien n'a été enregistré.",
@@ -193,5 +193,7 @@
   "settings.subjects.add": "Ajouter des matières",
   "settings.subjects.addCount": "Ajouter · matières : {count}",
   "settings.subjects.see": "Voir et gérer mes matières",
-  "settings.add": "Ajouter"
+  "settings.add": "Ajouter",
+  "common.dateHint": "Format JJ.MM.AAAA, par exemple 24.08.2026",
+  "setup.error.dateFormat": "Date invalide : écris-la au format JJ.MM.AAAA (par exemple 24.08.2026)."
 }

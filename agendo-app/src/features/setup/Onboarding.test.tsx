@@ -42,8 +42,8 @@ async function fillUntilSubjects() {
   await userEvent.selectOptions(screen.getByRole("combobox", { name: "Établissement" }), "andre-chavanne");
   await userEvent.click(screen.getByRole("radio", { name: "1re" }));
   await next();
-  setDate("Premier jour", "2026-08-24");
-  setDate("Dernier jour", "2027-06-25");
+  setDate("Premier jour", "24.08.2026");
+  setDate("Dernier jour", "25.06.2027");
   await next();
   await userEvent.click(screen.getByRole("radio", { name: "2" }));
   await next();
@@ -97,8 +97,10 @@ describe("premier lancement", () => {
     await next();
     expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual(["Donne un nom à l'année.", "Indique une date.", "Indique une date."]);
     await userEvent.type(label, "Ma 1re");
-    setDate("Premier jour", "2026-08-24");
-    setDate("Dernier jour", "2027-06-25");
+    await userEvent.type(screen.getByLabelText("Premier jour"), "24082026");
+    await userEvent.type(screen.getByLabelText("Dernier jour"), "25.06.2027");
+    expect(screen.getByLabelText("Premier jour")).toHaveValue("24.08.2026");
+    expect(screen.getByLabelText("Dernier jour")).toHaveValue("25.06.2027");
     await next();
 
     // 5. Périodes : aucune présélectionnée
@@ -108,8 +110,16 @@ describe("premier lancement", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Choisis le nombre de périodes.");
     await userEvent.click(screen.getByRole("radio", { name: "2" }));
     expect(screen.getByRole("group", { name: "Période 1" })).toBeInTheDocument();
-    setDate("Fin", "2027-01-29", 0);
-    setDate("Début", "2027-02-01", 1);
+    // Découpage proposé, affiché au format suisse
+    expect(screen.getAllByLabelText("Début").map((f) => (f as HTMLInputElement).value)).toEqual(["24.08.2026", "24.01.2027"]);
+    // Date de période impossible : erreur reliée à la période, on reste à l'étape
+    setDate("Fin", "31.02.2027", 0);
+    await next();
+    const first = screen.getByRole("group", { name: "Période 1" });
+    expect(first).toHaveAccessibleDescription("Dates de la période à compléter au format JJ.MM.AAAA.");
+    expect(heading()).toHaveTextContent("Tes périodes");
+    setDate("Fin", "29.01.2027", 0);
+    setDate("Début", "01.02.2027", 1);
     await next();
 
     // 6. Matières : suggestions cochées, options non
@@ -167,8 +177,8 @@ describe("premier lancement", () => {
     await userEvent.click(screen.getByRole("radio", { name: "5e" }));
     expect(screen.getByRole("region", { name: "Ce qu'Agendo sait de ton école" })).toHaveTextContent("Aucune règle connue");
     await next();
-    setDate("Premier jour", "2026-09-01");
-    setDate("Dernier jour", "2027-06-30");
+    setDate("Premier jour", "01.09.2026");
+    setDate("Dernier jour", "30.06.2027");
     await next();
     await userEvent.click(screen.getByRole("radio", { name: "1" }));
     await next();

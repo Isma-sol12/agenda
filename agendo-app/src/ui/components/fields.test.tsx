@@ -4,6 +4,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SelectField } from "./SelectField";
 import { ChoiceGroup } from "./ChoiceGroup";
+import { DateField } from "./DateField";
+import { useState } from "react";
 
 describe("SelectField", () => {
   it("étiquette reliée, première ligne vide, choix transmis", async () => {
@@ -47,5 +49,49 @@ describe("ChoiceGroup", () => {
     expect(screen.getByRole("group", { name: "Année" })).toHaveAttribute("aria-invalid", "true");
     expect(container.querySelector("[class*=chips]")).not.toBeNull();
     expect(screen.getByRole("alert")).toHaveTextContent("Erreur");
+  });
+});
+
+describe("DateField (JJ.MM.AAAA)", () => {
+  function Harness({ initial = "", onValue }: { initial?: string; onValue: (v: string) => void }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <DateField
+        label="Premier jour"
+        value={value}
+        onChange={(v) => {
+          setValue(v);
+          onValue(v);
+        }}
+      />
+    );
+  }
+
+  it("date enregistrée (AAAA-MM-JJ) affichée au format suisse ; aide avec exemple ; clavier numérique", () => {
+    render(<Harness initial="2026-08-24" onValue={() => undefined} />);
+    const field = screen.getByRole("textbox", { name: "Premier jour" });
+    expect(field).toHaveValue("24.08.2026");
+    expect(field).toHaveAttribute("placeholder", "JJ.MM.AAAA");
+    expect(field).toHaveAttribute("inputmode", "decimal");
+    expect(field).not.toHaveAttribute("type", "date");
+    expect(field).toHaveAccessibleDescription("Format JJ.MM.AAAA, par exemple 24.08.2026");
+  });
+
+  it("saisie jour d'abord : texte gardé pendant la frappe, puis date AAAA-MM-JJ (5 mars, pas 3 mai)", async () => {
+    const values: string[] = [];
+    render(<Harness onValue={(v) => values.push(v)} />);
+    const field = screen.getByRole("textbox", { name: "Premier jour" });
+    await userEvent.type(field, "05.03.2027");
+    expect(values.at(-2)).toBe("05.03.202");
+    expect(values.at(-1)).toBe("2027-03-05");
+    expect(field).toHaveValue("05.03.2027");
+  });
+
+  it("date impossible : texte gardé (refusé ensuite par le formulaire) ; erreur annoncée ; sans aide", () => {
+    const { rerender } = render(<DateField label="Fin" value="31.02.2027" error="Date invalide" hint={false} onChange={() => undefined} />);
+    expect(screen.getByRole("textbox", { name: "Fin" })).toHaveValue("31.02.2027");
+    expect(screen.getByRole("textbox", { name: "Fin" })).toHaveAccessibleDescription("Date invalide");
+    rerender(<DateField label="Fin" value="" hint="Aide" onChange={() => undefined} />);
+    expect(screen.getByRole("textbox", { name: "Fin" })).toHaveAccessibleDescription("Aide");
   });
 });

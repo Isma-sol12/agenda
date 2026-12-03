@@ -70,8 +70,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await continueStep(page);
       await expect(page.getByRole("alert")).toHaveCount(2);
       await expectNoViolations(page, "étape année, erreurs");
-      await page.getByLabel("Premier jour").fill("2026-08-24");
-      await page.getByLabel("Dernier jour").fill("2027-06-25");
+      await page.getByLabel("Premier jour").fill("24.08.2026");
+      await page.getByLabel("Dernier jour").fill("25.06.2027");
       await continueStep(page);
       await page.getByRole("radio", { name: "2", exact: true }).check();
       await expectNoViolations(page, "étape périodes");
