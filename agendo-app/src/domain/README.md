@@ -10,6 +10,22 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `dates.ts` | Dates locales sans fuseau, jours de la semaine, semaines A/B, périodes de dates (bornes incluses) |
 | `times.ts` | Heures `HH:mm`, créneaux `[début, fin)`, détection des chevauchements |
 | `centi.ts` | Saisie et affichage exacts des centièmes (aucun nombre à virgule) |
+| `schemas/sync.ts` | Champs de suivi communs (`id`, `createdAt`, `updatedAt`, `rev`, `updatedBy`, `deletedAt`) |
+| `schemas/academic.ts` | Années scolaires, périodes d'enseignement (nombre libre), vacances |
+| `schemas/subject.ts` | Matières et enseignants (archivage au lieu de suppression) |
+| `schemas/course.ts` | Cours de l'horaire et exceptions d'un jour (annulé, déplacé) |
+| `schemas/homework.ts` · `assessment.ts` · `grade.ts` | Devoirs ; évaluations et chapitres ; notes et objectifs |
+| `schemas/student.ts` · `settings.ts` | Profil de l'élève, horaires des périodes de la journée ; réglages |
+| `dataset.ts` | Forme du jeu de données complet (collections) |
+| `relations.ts` | Vérification des relations : références, doublons, cohérences entre collections |
+| `deletion.ts` | Plan de suppression : bloquer, archiver, supprimer en cascade ou détacher |
 
 Règle : une valeur marquée (`LocalDate`, `Color`…) ne s'obtient **que par validation**.
 Toute donnée venue de l'extérieur passe donc par un schéma avant d'être utilisée.
+
+Suppressions : toujours **douces** (`deletedAt`). Un parent encore utilisé (matière,
+enseignant, année, période) n'est jamais supprimé ; une matière ou un enseignant
+s'**archive**. Les données supprimées sont gardées telles quelles pour l'historique.
+
+Aucune règle scolaire cantonale (échelle, nombre de périodes, arrondis) n'est écrite ici :
+elles viennent des profils (étape 2.4).

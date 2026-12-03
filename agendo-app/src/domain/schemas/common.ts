@@ -132,3 +132,45 @@ export type WeekPattern = z.infer<typeof WeekPatternSchema>;
 
 /** Lettre d'une semaine donnée. */
 export type WeekLetter = "A" | "B";
+
+/* ---------- Textes saisis ---------- */
+
+/**
+ * Caractères interdits dans tout texte : caractères de contrôle (C0, DEL, C1)
+ * et contrôles de direction bidirectionnelle (U+202A–U+202E, U+2066–U+2069),
+ * qui permettent de maquiller un texte affiché.
+ */
+// eslint-disable-next-line no-control-regex -- ces caractères sont justement ceux qu'on refuse
+const FORBIDDEN_SINGLE_LINE = /[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/u;
+/** Même règle, mais le retour à la ligne (U+000A) est autorisé. */
+// eslint-disable-next-line no-control-regex -- idem, sauf le retour à la ligne
+const FORBIDDEN_MULTI_LINE = /[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/u;
+
+export interface TextOptions {
+  /** Longueur minimale (1 par défaut : texte non vide). */
+  min?: number;
+  /** Retours à la ligne autorisés (texte d'un devoir, par exemple). */
+  multiline?: boolean;
+}
+
+/**
+ * Texte saisi par l'élève : borné, sans espaces au début ni à la fin,
+ * sans caractère de contrôle. Le texte n'est jamais interprété comme du HTML
+ * (React l'échappe à l'affichage) ; ces règles évitent les textes piégés ou invisibles.
+ */
+export function textSchema(max: number, options: TextOptions = {}) {
+  const { min = 1, multiline = false } = options;
+  const forbidden = multiline ? FORBIDDEN_MULTI_LINE : FORBIDDEN_SINGLE_LINE;
+  return z
+    .string()
+    .min(min)
+    .max(max)
+    .refine((v) => v.trim() === v, "pas d'espace au début ni à la fin")
+    .refine((v) => !forbidden.test(v), "caractère de contrôle interdit");
+}
+
+/* ---------- Clés techniques ---------- */
+
+/** Clé d'un élément de catalogue ou d'un fichier de profil, ex. « maths », « andre-chavanne ». */
+export const KeySchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "clé en minuscules attendue").max(60);
+export type Key = z.infer<typeof KeySchema>;
