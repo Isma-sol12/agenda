@@ -1,5 +1,8 @@
 /* Tests du calcul complet d'une année : nombre libre de périodes, oracle indépendant, propriétés */
 import { describe, expect, it } from "vitest";
+
+/** Délai des tests de propriétés : la CI (avec couverture) est plus lente qu'un poste local. */
+const PROPERTY_TIMEOUT = 60_000;
 import fc from "fast-check";
 import { computeYear, type YearInput } from "./year";
 import { EngineInputError, type AverageResult, type GradeInput } from "./averages";
@@ -92,7 +95,7 @@ describe("computeYear : propriétés (fast-check, 1 000 tirages chacune)", () =>
       }),
       RUNS,
     );
-  });
+  }, PROPERTY_TIMEOUT);
 
   it("ordre indifférent : mélanger les notes et les matières ne change aucune moyenne", () => {
     fc.assert(
@@ -113,7 +116,7 @@ describe("computeYear : propriétés (fast-check, 1 000 tirages chacune)", () =>
       }),
       RUNS,
     );
-  });
+  }, PROPERTY_TIMEOUT);
 
   it("bornes : chaque moyenne arrondie reste entre la note la plus basse et la plus haute", () => {
     // Avec des notes au demi-point et des arrondis dont le pas divise le demi-point
@@ -132,7 +135,7 @@ describe("computeYear : propriétés (fast-check, 1 000 tirages chacune)", () =>
       }),
       { numRuns: 300 },
     );
-  });
+  }, PROPERTY_TIMEOUT);
 
   it("monotonie : remplacer une note par une meilleure ne fait jamais baisser une moyenne", () => {
     fc.assert(
@@ -158,7 +161,7 @@ describe("computeYear : propriétés (fast-check, 1 000 tirages chacune)", () =>
       }),
       RUNS,
     );
-  });
+  }, PROPERTY_TIMEOUT);
 });
 
 function sameAnnual(a: AverageResult | null | undefined, b: AverageResult | null | undefined): boolean {

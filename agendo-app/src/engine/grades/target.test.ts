@@ -1,5 +1,8 @@
 /* Tests de la note visée : exemples et vérification systématique par recalcul */
 import { describe, expect, it } from "vitest";
+
+/** Délai des tests de propriétés : la CI (avec couverture) est plus lente qu'un poste local. */
+const PROPERTY_TIMEOUT = 60_000;
 import fc from "fast-check";
 import { allowedGrades, readLevel, requiredGrade, type TargetLevel } from "./target";
 import { simulate } from "./simulator";
@@ -131,5 +134,5 @@ describe("requiredGrade : propriété (fast-check, 1 000 tirages)", () => {
       }),
       { numRuns: 1000 },
     );
-  });
+  }, PROPERTY_TIMEOUT);
 });
