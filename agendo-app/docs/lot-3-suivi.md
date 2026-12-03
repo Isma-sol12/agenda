@@ -25,8 +25,8 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | Étape | Contenu | État |
 |---|---|---|
 | 3.0 | Fondations de l'interface | validée |
-| 3.1 | Configuration minimale (modifiable ensuite) | terminée, en attente de validation |
-| 3.2 | Sauvegarde dans l'interface | — |
+| 3.1 | Configuration minimale (modifiable ensuite) | validée |
+| 3.2 | Sauvegarde dans l'interface | terminée, en attente de validation |
 | 3.3 | Horaire, modification et archivage des matières | — |
 | 3.4 | Devoirs | — |
 | 3.5 | Évaluations | — |
@@ -135,3 +135,38 @@ lancement, aiguillage, Réglages, matières, champs de choix), `year-plan.test.t
 modifications sans perte avec une note dans une période) ; axe en clair et sombre sur chaque étape et
 sur les feuilles des Réglages. Les autres e2e terminent d'abord un premier lancement minimal
 (`tests/e2e/setup.ts`).
+
+## 3.2 — Sauvegarde dans l'interface
+
+Écran **Réglages → Sauvegarde** (`#/settings/backup`), code dans `src/features/backup/` (détail dans
+`src/features/README.md`). Le moteur du lot 2 (`src/db/backup.ts`, `src/services/backup/`) est réutilisé
+tel quel ; seuls ses messages passent désormais par le fichier de langue (`backup.*`).
+
+| Exigence | Réalisation |
+|---|---|
+| Export complet et versionné | `agendo-AAAA-MM-JJ.json`, `format: "agendo-backup"`, `formatVersion: 1` ; toutes les collections, la corbeille, le journal des suppressions et les réglages ; jamais l'identifiant d'appareil ni les règles officielles. Le fichier porte son heure d'export (`lastBackupAt`) |
+| Aperçu avant confirmation | Fichier, date d'export, prénom et école, version du format ; tableau « Ce qui va changer » (fichier / appareil) par type de données ; corbeille ; avertissements |
+| Copie de sécurité automatique | Prise dans la même transaction que le remplacement ; les 3 dernières copies sont listées et restaurables |
+| Annuler une restauration | Carte « Annuler la restauration » et « Annuler » dans le message ; l'annulation est elle-même précédée d'une copie : ni les anciennes ni les nouvelles données ne sont perdues |
+| Fichiers invalides refusés sans rien modifier | Contrôles AVANT toute écriture : taille, JSON, format, version (plus récente, inconnue), schéma complet et strict (collection ou champ manquant, champ inconnu), doublons ; ancienne app et export brut reconnus. Message clair terminé par « Rien n'a été modifié. » |
+| Aucune restauration partielle | Copie + remplacement en UNE transaction IndexedDB ; testé avec une panne au milieu (place pleine pendant l'écriture des notes) : état identique, aucune copie gardée |
+| Stockage persistant | Carte « Protection du stockage » : état réel (activée, pas activée, inconnue) et « Demander la protection » ; la demande automatique après le premier lancement (3.1) est conservée |
+| Rappel après 30 jours | Bandeau en haut des onglets : 30 jours après le dernier export (sans export : 30 jours après le premier lancement, jamais dès le premier jour), seulement s'il y a des données ; « Exporter maintenant » ou « Plus tard » (jusqu'à la prochaine ouverture) |
+
+**Données réelles de test** : `tests/fixtures/school-year.ts` remplit la base par les vrais dépôts
+(premier lancement Collège de Genève, deux périodes, trois matières, enseignant, cours A et B, cours
+annulé, devoir rattaché à un cours, devoir à la corbeille, évaluation, notes dans chaque période,
+vacances, objectif). Les tests vérifient une à une les relations après restauration (matière ↔ cours
+↔ devoir, période ↔ note, évaluation ↔ note, exception ↔ cours, année affichée) et le retour exact à
+l'état d'avant après « Annuler ».
+
+**Différences assumées** : pas de partage direct (feuille de partage) : le fichier est téléchargé,
+iOS propose « Enregistrer dans Fichiers ». Pas d'export chiffré (💡 plus tard) : l'écran prévient que le
+fichier est en clair. L'import de l'ancienne application reste pour une étape ultérieure (fichier
+reconnu, refusé avec explication).
+
+**Nombre de tests** : 1 184 tests Vitest (1 130 après 3.1, + 54) ; 35 tests e2e (30 + 5), dont 16
+contrôles axe (thèmes clair et sombre).
+
+**Corrigé grâce aux tests** : nom accessible du bouton « Remettre ces données » (doit commencer par le
+texte visible) ; contraste du bandeau de rappel en thème clair.

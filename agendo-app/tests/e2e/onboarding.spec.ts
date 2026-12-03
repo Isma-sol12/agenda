@@ -3,33 +3,8 @@
    au format iPhone, avec la vraie IndexedDB : configuration complète,
    persistance, puis corrections sans réinitialiser ni rien perdre.
    ========================================================= */
-import { expect, test, type Page } from "@playwright/test";
-import { APP, continueStep, countLive, insertGrade } from "./setup";
-
-/** Collège de Genève, André-Chavanne, 1re, deux périodes, matières suggérées. */
-async function completeCollegeSetup(page: Page) {
-  await page.goto(APP);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment t'appelles-tu ?");
-  await expect(page.getByRole("navigation")).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Prénom (facultatif)" }).fill("Léa");
-  await continueStep(page);
-  await page.getByRole("combobox", { name: "Canton" }).selectOption("geneve");
-  await page.getByRole("radio", { name: "Collège de Genève" }).check();
-  await continueStep(page);
-  await page.getByRole("combobox", { name: "Établissement" }).selectOption("andre-chavanne");
-  await page.getByRole("radio", { name: "1re" }).check();
-  await expect(page.getByRole("region", { name: "Ce qu'Agendo sait de ton école" })).toContainText("Règles vérifiées : 10 · à confirmer : 5");
-  await continueStep(page);
-  await page.getByLabel("Premier jour").fill("24.08.2026");
-  await page.getByLabel("Dernier jour").fill("25.06.2027");
-  await continueStep(page);
-  await page.getByRole("radio", { name: "2", exact: true }).check();
-  await continueStep(page);
-  await expect(page.getByRole("checkbox", { name: "Mathématiques" })).toBeChecked();
-  await continueStep(page, "Terminer · matières : 12");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
-  await expect(page.getByText("12 matière(s)")).toBeVisible();
-}
+import { expect, test } from "@playwright/test";
+import { APP, completeCollegeSetup, continueStep, countLive, insertGrade } from "./setup";
 
 test("premier lancement complet → rechargement : configuré, rien à refaire", async ({ page }) => {
   const errors: string[] = [];

@@ -7,7 +7,7 @@
    ========================================================= */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { APP, completeQuickSetup, continueStep } from "./setup";
+import { APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade } from "./setup";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page, label: string) {
@@ -94,6 +94,51 @@ for (const colorScheme of ["light", "dark"] as const) {
         await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
         await expect(page.getByRole("dialog")).toHaveCount(0);
       }
+    });
+
+    test("Sauvegarde : écran, export, refus, aperçu (incohérence à accepter), restauration, copies, confirmation, rappel", async ({ page }) => {
+      await completeCollegeSetup(page);
+      await insertGrade(page, 1);
+      await page.getByRole("link", { name: "Réglages" }).click();
+      await page.getByRole("link", { name: "Ouvrir la sauvegarde" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sauvegarde");
+      await expectNoViolations(page, "Sauvegarde");
+
+      const downloading = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Exporter mes données" }).click();
+      const file = JSON.parse(await (await downloading).createReadStream().then(async (stream) => {
+        const chunks: Buffer[] = [];
+        for await (const chunk of stream) chunks.push(chunk as Buffer);
+        return Buffer.concat(chunks).toString("utf8");
+      })) as { content: { grades: Array<{ periodId: string }> } };
+      await expect(page.getByRole("heading", { name: "À savoir sur ce fichier" })).toBeVisible();
+      await expectNoViolations(page, "après l'export");
+
+      const input = page.locator('input[type="file"]');
+      await input.setInputFiles({ name: "abime.json", mimeType: "application/json", buffer: Buffer.from("{") });
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expectNoViolations(page, "fichier refusé");
+
+      (file.content.grades[0] as { periodId: string }).periodId = "00000000-0000-4000-8000-0000000fffff";
+      await input.setInputFiles({ name: "incoherent.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+      const sheet = page.getByRole("dialog", { name: "Avant de restaurer" });
+      await expect(sheet).toBeVisible();
+      await expectNoViolations(page, "aperçu avant restauration");
+      await sheet.getByRole("checkbox").check();
+      await sheet.getByRole("button", { name: "Remplacer mes données" }).click();
+      await expect(page.getByRole("region", { name: "Restauration terminée" })).toBeVisible();
+      await expectNoViolations(page, "restauration terminée, copies de sécurité");
+
+      await page.getByRole("button", { name: /^Remettre ces données : copie du/ }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      await expectNoViolations(page, "confirmation : remettre une copie");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Annuler" }).click();
+
+      await page.clock.install({ time: new Date(Date.now() + 40 * 86_400_000) });
+      await page.goto(`${APP}#/subjects`);
+      await page.reload();
+      await expect(page.getByRole("region", { name: "Rappel de sauvegarde" })).toBeVisible();
+      await expectNoViolations(page, "rappel d'export");
     });
   });
 }

@@ -472,7 +472,7 @@ Jamais de `eval`, jamais de HTML à partir des données.
 
 ### 6.5 Sauvegarde et restauration
 - Export : un fichier `agendo-AAAA-MM-JJ.json` (`formatVersion`, `exportedAt`, toutes les tables). Les photos sont exclues par défaut ; une option permet un export complet en `.zip` (v1.1).
-- Rappel d'export après 30 jours (le principe de l'ancienne app est conservé).
+- Rappel d'export après 30 jours (le principe de l'ancienne app est conservé) : fait depuis l'étape 3.2 (bandeau en haut des onglets ; écran Réglages → Sauvegarde).
 - Restauration = import (§6.3).
 
 ### 6.6 Protection des données (élèves mineurs)

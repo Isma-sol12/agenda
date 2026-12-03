@@ -40,6 +40,31 @@ Règles de la configuration :
   notes ne peut pas être retirée (refus `inUse`, rien n'est écrit).
 - Une feuille ouverte dans un formulaire arrête la propagation de son envoi (portail React).
 
+## `backup/` — Sauvegarde dans l'interface (étape 3.2)
+
+| Fichier | Rôle |
+|---|---|
+| `backup.ts` | Logique pure : lignes de l'aperçu (fichier / appareil), corbeille, résumé d'une copie, date « JJ.MM.AAAA à HH:MM », rappel d'export (30 jours), messages d'échec (« Rien n'a été modifié ») |
+| `actions.ts` | `exportData()` (fichier versionné, lecture seule), `markExported()`, `prepareRestore()` (lecture et contrôle du fichier, aperçu, place ; n'écrit rien), `restoreFromFile()` (copie de sécurité + remplacement en UNE transaction), `restoreCopy()` (annuler) |
+| `useBackupStatus.ts` | Données, dernier export et copies de sécurité, relus après chaque écriture |
+| `BackupPage.tsx` | Écran `#/settings/backup` : exporter, restaurer, « Annuler la restauration », copies de sécurité, protection du stockage |
+| `RestorePreview.tsx` | Aperçu avant restauration : origine du fichier, tableau « Ce qui va changer », corbeille, avertissements, accord explicite pour les incohérences |
+| `BackupReminder.tsx` | Rappel d'export en haut des onglets (30 jours), « Exporter maintenant » ou « Plus tard » |
+| `Backup.module.css` | Styles (cartes Néon, tableau de l'aperçu, rappel) |
+
+Règles de la sauvegarde :
+- Export : `agendo-AAAA-MM-JJ.json`, format `agendo-backup` version `formatVersion` ; toutes les collections, la
+  corbeille, le journal des suppressions et les réglages (jamais l'identifiant d'appareil ni les règles
+  officielles). Le fichier porte `lastBackupAt` = son heure d'export. Téléchargé sur l'appareil, aucun envoi.
+- Restauration : fichier lu et contrôlé AVANT toute écriture (taille, JSON, format, version, schéma complet,
+  doublons) ; refusé avec un message clair sinon. Aperçu obligatoire ; incohérences acceptées seulement en
+  cochant l'accord. Puis UNE transaction : copie de sécurité des données actuelles, remplacement complet ;
+  au moindre échec, IndexedDB annule tout (jamais d'état partiel).
+- Annuler : remet la copie de sécurité (elle-même précédée d'une copie : rien n'est perdu). Les 3 dernières
+  copies sont gardées et listées.
+- Rappel : 30 jours après le dernier export ; sans export, 30 jours après la fin du premier lancement ;
+  jamais sans données. Protection du stockage : état réel et demande au navigateur.
+
 Règles communes à tous les écrans (lot 3) :
 - Composants de `src/ui/components/` (boutons, feuilles, confirmations, états, messages) ; aucun texte
   en dur (i18n).

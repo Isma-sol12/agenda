@@ -32,6 +32,31 @@ export async function completeQuickSetup(page: Page) {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
 }
 
+/** Collège de Genève, André-Chavanne, 1re, deux périodes, matières suggérées. */
+export async function completeCollegeSetup(page: Page) {
+  await page.goto(APP);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment t'appelles-tu ?");
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await page.getByRole("textbox", { name: "Prénom (facultatif)" }).fill("Léa");
+  await continueStep(page);
+  await page.getByRole("combobox", { name: "Canton" }).selectOption("geneve");
+  await page.getByRole("radio", { name: "Collège de Genève" }).check();
+  await continueStep(page);
+  await page.getByRole("combobox", { name: "Établissement" }).selectOption("andre-chavanne");
+  await page.getByRole("radio", { name: "1re" }).check();
+  await expect(page.getByRole("region", { name: "Ce qu'Agendo sait de ton école" })).toContainText("Règles vérifiées : 10 · à confirmer : 5");
+  await continueStep(page);
+  await page.getByLabel("Premier jour").fill("24.08.2026");
+  await page.getByLabel("Dernier jour").fill("25.06.2027");
+  await continueStep(page);
+  await page.getByRole("radio", { name: "2", exact: true }).check();
+  await continueStep(page);
+  await expect(page.getByRole("checkbox", { name: "Mathématiques" })).toBeChecked();
+  await continueStep(page, "Terminer · matières : 12");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
+  await expect(page.getByText("12 matière(s)")).toBeVisible();
+}
+
 /**
  * Ajoute une note directement dans IndexedDB (aucun écran de notes avant 3.5),
  * dans la période donnée par son rang : sert à vérifier qu'aucune note n'est perdue.
@@ -83,4 +108,22 @@ export async function countLive(page: Page, store: string): Promise<number> {
     db.close();
     return rows.filter((r) => r.deletedAt === undefined).length;
   }, store);
+}
+
+/** Tous les enregistrements d'une collection (corbeille comprise), lus dans IndexedDB. */
+export async function readStore<T = Record<string, unknown>>(page: Page, store: string): Promise<T[]> {
+  return page.evaluate(async (name) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("agendo");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise<unknown[]>((resolve, reject) => {
+      const request = db.transaction(name).objectStore(name).getAll();
+      request.onsuccess = () => resolve(request.result as unknown[]);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return rows;
+  }, store) as Promise<T[]>;
 }

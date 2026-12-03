@@ -7,7 +7,7 @@
    est refusée, jamais corrigée en silence.
    ========================================================= */
 import type { LocalDate } from "./schemas/common";
-import { tryLocalDate } from "./dates";
+import { localDateOf, tryLocalDate } from "./dates";
 
 /** Format montré à l'élève (aide de saisie). */
 export const DISPLAY_DATE_PATTERN = "JJ.MM.AAAA";
@@ -42,4 +42,15 @@ export function dateFieldValue(text: string): string {
 export function dateFieldText(value: string): string {
   const date = tryLocalDate(value);
   return date === undefined ? value : formatDisplayDate(date);
+}
+
+/** Heure « HH:MM » (24 h) d'un instant, à l'heure de l'appareil. */
+export function formatDisplayTime(instant: Date): string {
+  return `${String(instant.getHours()).padStart(2, "0")}:${String(instant.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Horodatage (« 2026-12-03T09:05:00.000Z ») → date « JJ.MM.AAAA » et heure « HH:MM » de l'appareil. */
+export function formatDisplayInstant(timestamp: string): { date: string; time: string } {
+  const instant = new Date(timestamp);
+  return { date: formatDisplayDate(localDateOf(instant)), time: formatDisplayTime(instant) };
 }

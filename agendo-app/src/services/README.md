@@ -37,9 +37,10 @@ Codes de refus : `tooLarge`, `empty`, `unreadable`, `invalidJson`, `unknownForma
 `invalidFormatVersion`, `migrationMissing`, `invalidContent`, `duplicateIds`.
 
 `messages.ts` : `exportWarnings`, `importWarnings`, `warningMessage`, `parseErrorMessage` (codes
-stables, messages clairs ; ils passeront par les fichiers de langues avec l'i18n).
+stables, messages clairs dans les fichiers de langues, clés `backup.warning.*` et `backup.refused.*`
+depuis l'étape 3.2).
 
-### Parcours prévu dans l'interface (Réglages → Sauvegarde)
+### Parcours dans l'interface (Réglages → Sauvegarde, fait à l'étape 3.2 : `src/features/backup/`)
 
 **Exporter** : « Exporter mes données » → `exportBackup()` → `serializeBackup()` →
 avertissements (`plainText` toujours ; `quarantinedNotIncluded`, `exportHasIntegrityIssues`,

@@ -5,6 +5,7 @@
    par partie, sans réinitialiser Agendo et sans perdre de matière, de
    cours, de devoir ni de note : prénom, école, année et périodes,
    matières du catalogue. Les règles affichées gardent leur statut réel.
+   Sauvegarde (3.2) : date du dernier export, accès à l'écran Sauvegarde.
    ========================================================= */
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
@@ -23,6 +24,9 @@ import { gradeLabel } from "./SchoolFields";
 import { NameSheet, SchoolSheet, SubjectsSheet, YearSheet } from "./SettingsSheets";
 import { OTHER_CANTON } from "./setup";
 import { useConfiguration, type Configuration } from "./useConfiguration";
+import { formatWhen } from "../backup/backup";
+import { BACKUP_PATH } from "../backup/BackupReminder";
+import buttonStyles from "../../ui/components/Button.module.css";
 import styles from "./Setup.module.css";
 
 /** Résumé lisible de l'école enregistrée. */
@@ -105,6 +109,16 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
           action={edit("subjects", t("settings.subjects.add"), t("settings.add"))}
         />
         <Link className={styles.textLink} to="/subjects">{t("settings.subjects.see")}</Link>
+        <Row
+          icon="💾"
+          title={t("settings.backup.title")}
+          value={config.settings?.lastBackupAt === undefined ? t("backup.last.never") : t("backup.last.value", { when: formatWhen(config.settings.lastBackupAt) })}
+          action={
+            <Link to={BACKUP_PATH} className={`${buttonStyles.button} ${buttonStyles.secondary}`} aria-label={t("settings.backup.open")}>
+              {t("settings.backup.openShort")}
+            </Link>
+          }
+        />
         <p className={styles.note}>{t("settings.noReset")}</p>
       </div>
 

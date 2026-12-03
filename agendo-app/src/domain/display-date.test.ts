@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { fromDayNumber, toDayNumber } from "./dates";
 import type { LocalDate } from "./schemas/common";
-import { dateFieldText, dateFieldValue, formatDisplayDate, parseDisplayDate } from "./display-date";
+import { dateFieldText, dateFieldValue, formatDisplayDate, formatDisplayInstant, formatDisplayTime, parseDisplayDate } from "./display-date";
 
 const d = (s: string) => s as LocalDate;
 
@@ -70,5 +70,14 @@ describe("valeur d'un champ de formulaire", () => {
     expect(dateFieldText("2026-08-24")).toBe("24.08.2026");
     expect(dateFieldText("24.08.20")).toBe("24.08.20");
     expect(dateFieldText("")).toBe("");
+  });
+});
+
+describe("date et heure d'un horodatage (heure de l'appareil)", () => {
+  it("JJ.MM.AAAA et HH:MM, jour avant mois", () => {
+    const instant = new Date(2027, 2, 5, 7, 4);
+    expect(formatDisplayTime(instant)).toBe("07:04");
+    expect(formatDisplayInstant(instant.toISOString())).toEqual({ date: "05.03.2027", time: "07:04" });
+    expect(formatDisplayInstant(new Date(2026, 11, 24, 23, 59).toISOString())).toEqual({ date: "24.12.2026", time: "23:59" });
   });
 });

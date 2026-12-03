@@ -7,6 +7,7 @@ import { AppShell } from "./AppShell";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
 import { SubjectsPage } from "../features/subjects/SubjectsPage";
 import { SettingsPage } from "../features/setup/SettingsPage";
+import { BackupPage } from "../features/backup/BackupPage";
 
 export const routes = [
   {
@@ -19,6 +20,7 @@ export const routes = [
       { path: "grades", element: <PlaceholderPage titleKey="nav.grades" /> },
       { path: "subjects", element: <SubjectsPage /> },
       { path: "settings", element: <SettingsPage /> },
+      { path: "settings/backup", element: <BackupPage /> },
       { path: "*", element: <PlaceholderPage titleKey="nav.today" /> },
     ],
   },

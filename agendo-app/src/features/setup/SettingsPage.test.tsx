@@ -104,6 +104,18 @@ describe("Réglages : résumé", () => {
   });
 });
 
+describe("Réglages : sauvegarde (étape 3.2)", () => {
+  it("dernier export : jamais, puis la date au format suisse ; lien vers l'écran Sauvegarde", async () => {
+    const db = await configured();
+    const backup = row("Sauvegarde");
+    expect(backup).toHaveTextContent("Jamais : exporte tes données pour les mettre à l'abri.");
+    expect(within(backup).getByRole("link", { name: "Ouvrir la sauvegarde" })).toHaveAttribute("href", "/settings/backup");
+    const settings = await db.repositories.settings.get();
+    await db.repositories.settings.save({ language: "fr", theme: "auto", currentYearId: settings?.currentYearId, lastBackupAt: new Date(2026, 10, 20, 16, 30).toISOString() } as never);
+    await waitFor(() => expect(row("Sauvegarde")).toHaveTextContent("Le 20.11.2026 à 16:30"));
+  });
+});
+
 describe("Réglages : modifier sans rien perdre", () => {
   it("prénom : effacé (facultatif) puis trop long refusé ; annuler ne change rien", async () => {
     const db = await configured();
