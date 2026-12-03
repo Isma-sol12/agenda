@@ -1,0 +1,58 @@
+/* Onglet Devoirs (étape 3.4, maquette agendo/22-devoirs.html).
+   La couleur de la matière (--c) ne sert qu'au contour et au remplissage de la case :
+   le texte garde la couleur du thème (contraste). Les états ne reposent jamais sur la
+   couleur seule : « En retard » est un titre, la priorité est écrite (« ! », « Basse »). */
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.textLink { display: inline-block; padding: 10px 4px; color: var(--color-accent); font-weight: 700; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Filtres (maquette : pastilles « À faire », « En retard · 1 », « Faits », « Matière ▾ ») */
+.filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.statusGroup { display: flex; gap: 6px; flex-shrink: 0; }
+.chip {
+  flex-shrink: 0; min-height: var(--tap-min); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer;
+}
+/* Texte violet légèrement foncé (clair) ou éclairci (sombre) : contraste AA sur le fond teinté */
+.chip[aria-pressed="true"] { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+.chip:focus-visible, .select:focus-visible, .check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.select {
+  flex-shrink: 0; min-height: var(--tap-min); max-width: 60vw; padding: 6px 28px 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cc0' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--color-border); color: var(--color-text); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer;
+}
+.select.active { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+
+/* Groupes */
+.section { margin: 16px 4px 7px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); }
+.section.late { color: var(--color-danger); }
+.list { list-style: none; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); }
+.row { position: relative; display: flex; align-items: center; gap: 11px; padding: 11px 13px 11px 4px; background: var(--color-surface-solid); }
+.row + .row { border-top: 1px solid var(--color-border); }
+.row.late { box-shadow: inset 3px 0 0 var(--color-danger); }
+
+/* Case « Fait » : case native (clavier, lecteurs d'écran) habillée comme la maquette, zone tactile de 44 px */
+.checkArea { flex-shrink: 0; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); }
+.check {
+  appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0;
+  border-radius: 9px; border: 2.5px solid var(--c, var(--color-accent)); background: transparent; cursor: pointer;
+}
+.check:checked { background: var(--c, var(--color-accent)); }
+.check:checked::after { content: "✓"; color: #fff; font-weight: 800; font-size: 14px; line-height: 1; }
+.check:disabled { cursor: progress; }
+
+.text { flex: 1; min-width: 0; }
+.text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.text small { display: block; margin-top: 2px; font-size: 12px; color: var(--color-text-muted); }
+.row.done .text b { text-decoration: line-through; color: var(--color-text-muted); }
+
+.tag { flex-shrink: 0; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.high { background: var(--gradient-brand); color: #fff; }
+.tag.low { background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); }
+
+.when { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
+.when b { display: block; font-size: 13px; color: var(--color-text); }
+.row.late .when, .row.late .when b { color: var(--color-danger); }
+
+.resetRow { display: flex; justify-content: center; margin-top: 8px; }

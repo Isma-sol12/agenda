@@ -1,10 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router";
 import { routes } from "./router";
 import { DatabaseProvider } from "./database";
 import type { OpenResult } from "../db/open";
+import { openReady, testEnv } from "../../tests/fixtures/db";
+import { fillSchoolYear } from "../../tests/fixtures/school-year";
+import type { LocalDate } from "../domain/schemas/common";
+import { addHomework } from "../features/homework/actions";
 
 /** Mode secours : l'application est affichée telle quelle (l'aiguillage du premier lancement est testé à part). */
 const opening = Promise.resolve<OpenResult>({ status: "rescue", reason: "openFailed", message: "x", exportRawData: () => Promise.resolve(undefined), reset: () => Promise.resolve() });
@@ -61,5 +65,30 @@ describe("Routeur de l'app (mode hash)", () => {
     renderAt("/homework");
     await screen.findByRole("navigation");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+});
+
+describe("Pastille de l'onglet Devoirs (étape 3.4)", () => {
+  it("devoirs non terminés en retard ou pour aujourd'hui : nombre visible et phrase lue ; rien sur les autres onglets", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 3, 10, 0));
+    try {
+      const db = await openReady(testEnv());
+      const ids = await fillSchoolYear(db);
+      for (const [dueDate, subjectId] of [["2026-12-01", ids.maths.id], ["2026-12-03", ids.french.id]] as const) {
+        await addHomework(db, { subjectId, text: "À faire", dueDate: dueDate as LocalDate, priority: 2 });
+      }
+      const router = createMemoryRouter(routes, { initialEntries: ["/homework"] });
+      render(
+        <DatabaseProvider opening={Promise.resolve(db)}>
+          <RouterProvider router={router} />
+        </DatabaseProvider>,
+      );
+      const link = await screen.findByRole("link", { name: "Devoirs 2 à rendre aujourd'hui ou en retard" });
+      expect(link).toHaveTextContent("2");
+      expect(screen.getByRole("link", { name: "Horaire" }).textContent).toBe("Horaire");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

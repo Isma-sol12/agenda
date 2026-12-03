@@ -2,13 +2,14 @@
    Accessibilité vérifiée automatiquement par axe (WCAG 2.1 A et AA)
    sur la version compilée, au format iPhone : chaque onglet, et les
    états de l'onglet Matières (vide, feuille ouverte, erreur, liste,
-   message temporaire), l'Horaire (vues, fiche, formulaires, réglages)
+   message temporaire), l'Horaire (vues, fiche, formulaires, réglages),
+   les Devoirs (groupes, pastille, filtres, message)
    et la modification d'une matière, en thème clair et sombre. Toute violation fait
    échouer la CI.
    ========================================================= */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addCourse, APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade } from "./setup";
+import { addCourse, APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade, insertHomework } from "./setup";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page, label: string) {
@@ -50,6 +51,35 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("button", { name: "Enregistrer" }).click();
       await expect(page.getByRole("status")).toHaveText(/« Chimie » ajoutée\./);
       await expectNoViolations(page, "liste et message temporaire");
+    });
+
+    test("onglet Devoirs : groupes, priorités, pastille, filtres, « Faits », filtre vide, message", async ({ page }) => {
+      await page.clock.install({ time: new Date("2026-12-03T10:00:00+01:00") });
+      await completeCollegeSetup(page);
+      await insertHomework(page, [
+        { subject: "maths", text: "Exercices p. 52", dueDate: "2026-12-01" },
+        { subject: "francais", text: "Fiche de lecture ch. 3", dueDate: "2026-12-03" },
+        { subject: "anglais", text: "Essay « My hero »", dueDate: "2026-12-04" },
+        { subject: "maths", text: "Série 3, ex. 1 à 8", dueDate: "2026-12-06", priority: 3 },
+        { subject: "histoire", text: "Exposé sur la Révolution", dueDate: "2027-01-11", priority: 1 },
+        { subject: "francais", text: "Résumé déjà rendu", dueDate: "2026-12-02", doneAt: "2026-12-02T17:00:00.000Z" },
+      ]);
+      await page.goto(`${APP}#/homework`);
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 2, name: "En retard" })).toBeVisible();
+      await expectNoViolations(page, "Devoirs : groupes et pastille");
+
+      await page.getByRole("checkbox", { name: "Fait : Fiche de lecture ch. 3" }).click();
+      await expect(page.getByRole("status")).toContainText("fait.");
+      await expectNoViolations(page, "Devoirs : message avec Annuler");
+
+      await page.getByRole("button", { name: "Faits" }).click();
+      await expect(page.getByRole("heading", { level: 2, name: "Faits" })).toBeVisible();
+      await expectNoViolations(page, "Devoirs : faits");
+
+      await page.getByRole("combobox", { name: "Matière" }).selectOption({ label: "Histoire" });
+      await expect(page.getByRole("heading", { level: 2, name: "Aucun devoir fait" })).toBeVisible();
+      await expectNoViolations(page, "Devoirs : filtre sans résultat");
     });
 
     test("premier lancement : chaque étape, erreurs, carte des règles, matières, personnalisation", async ({ page }) => {

@@ -16,7 +16,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 
 | Fichier | Rôle | Maquette |
 |---|---|---|
-| `TabBar.tsx` | Barre des 5 onglets, onglet actif annoncé (`aria-current`) | `.onglets` |
+| `TabBar.tsx` | Barre des 5 onglets, onglet actif annoncé (`aria-current`) ; pastille facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue ; texte foncé sur le rose pour le contraste AA) | `.onglets`, `.compteur` |
 | `Button.tsx` | `primary` (dégradé), `secondary`, `danger`, `ghost` ; `block` ; `busy` (désactivé, annoncé occupé) ; `type="button"` par défaut | `.bouton-principal`, `.bouton-second` |
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
 | `SectionHeader.tsx` | Titre de section en petites capitales, ton `danger`, action à droite | `.section` |

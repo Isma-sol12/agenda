@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { Button } from "./Button";
+import { TabBar } from "./TabBar";
 import { Card } from "./Card";
 import { SectionHeader } from "./SectionHeader";
 import { TextField } from "./TextField";
@@ -116,5 +118,29 @@ describe("États", () => {
     expect(screen.getByRole("button", { name: "Relire" })).toBeInTheDocument();
     rerender(<EmptyState title="Rien" text="—" />);
     expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("TabBar : pastille", () => {
+  const icon = <path d="M0 0" />;
+  const renderBar = (count: number) =>
+    render(
+      <MemoryRouter>
+        <TabBar ariaLabel="Navigation" items={[{ to: "/homework", label: "Devoirs", icon, badge: { count, label: `${String(count)} à rendre` } }, { to: "/", label: "Accueil", icon }]} />
+      </MemoryRouter>,
+    );
+  it("nombre visible, phrase complète lue avec le nom de l'onglet", () => {
+    renderBar(3);
+    const link = screen.getByRole("link", { name: "Devoirs 3 à rendre" });
+    expect(link).toHaveTextContent("3");
+    expect(screen.getByRole("link", { name: "Accueil" })).toBeInTheDocument();
+  });
+  it("au-delà de 99 : « 99+ » affiché, nombre exact lu", () => {
+    renderBar(120);
+    expect(screen.getByRole("link", { name: "Devoirs 120 à rendre" })).toHaveTextContent("99+");
+  });
+  it("0 : aucune pastille", () => {
+    renderBar(0);
+    expect(screen.getByRole("link", { name: "Devoirs" }).textContent).toBe("Devoirs");
   });
 });

@@ -160,3 +160,56 @@ export async function addCourse(page: Page, entry: CourseEntry) {
   await form.getByRole("button", { name: "Enregistrer" }).click();
   await expect(form).toHaveCount(0);
 }
+
+export interface HomeworkSeed {
+  /** Clé du catalogue de la matière (ex. « maths »). */
+  subject: string;
+  text: string;
+  dueDate: string;
+  priority?: 1 | 2 | 3;
+  doneAt?: string;
+}
+
+/**
+ * Ajoute des devoirs directement dans IndexedDB (le formulaire arrive à
+ * l'étape 3.4.3). Enregistrements complets et valides, comme ceux de
+ * l'app ; recharger la page ensuite pour les voir.
+ */
+export async function insertHomework(page: Page, seeds: HomeworkSeed[]): Promise<void> {
+  await page.evaluate(async (list) => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("agendo");
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const subjects = await new Promise<Array<{ id: string; catalogKey?: string; deletedAt?: string }>>((resolve, reject) => {
+      const request = db.transaction("subjects").objectStore("subjects").getAll();
+      request.onsuccess = () => resolve(request.result as Array<{ id: string; catalogKey?: string; deletedAt?: string }>);
+      request.onerror = () => reject(request.error);
+    });
+    const now = new Date().toISOString();
+    const records = list.map((seed) => {
+      const subject = subjects.find((s) => s.catalogKey === seed.subject && s.deletedAt === undefined);
+      if (subject === undefined) throw new Error(`matière ${seed.subject} absente`);
+      return {
+        id: crypto.randomUUID(),
+        createdAt: now,
+        updatedAt: now,
+        rev: 1,
+        updatedBy: crypto.randomUUID(),
+        subjectId: subject.id,
+        text: seed.text,
+        dueDate: seed.dueDate,
+        priority: seed.priority ?? 2,
+        ...(seed.doneAt === undefined ? {} : { doneAt: seed.doneAt }),
+      };
+    });
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("homework", "readwrite");
+      for (const r of records) tx.objectStore("homework").add(r);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, seeds);
+}

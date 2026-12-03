@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | en cours : 3.4.1 (logique et écritures) terminée, en attente de validation |
+| 3.4 | Devoirs | en cours : 3.4.1 validée ; 3.4.2 (page de liste, pastille) terminée, en attente de validation |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -258,7 +258,7 @@ dont 20 contrôles axe (thèmes clair et sombre).
 
 **Plan validé** (sous-étapes validées une à une) : 3.4.1 logique et écritures, sans interface ; 3.4.2 page
 Devoirs (liste, filtres, « Fait » annulable) ; 3.4.3 feuille d'ajout et de modification, suppression
-annulable ; 3.4.4 liens avec l'horaire (devoirs dans la fiche d'un cours) et pastille de l'onglet ; 3.4.5
+annulable ; 3.4.4 liens avec l'horaire (devoirs dans la fiche d'un cours) ; la pastille de l'onglet, demandée avec la liste, est faite en 3.4.2 ; 3.4.5
 e2e, axe, documentation, build, CI, captures.
 
 **Décisions validées**
@@ -273,7 +273,7 @@ e2e, axe, documentation, build, CI, captures.
 | D7 | Pastille de l'onglet : devoirs non terminés en retard ou à rendre aujourd'hui, chacun compté une seule fois |
 | D8 | Tri : priorité haute, normale, basse ; à priorité égale, date limite la plus proche d'abord |
 
-### 3.4.1 — Logique et écritures (en attente de validation)
+### 3.4.1 — Logique et écritures (validée)
 
 - `src/services/queries/homework.ts` : groupe « Cette semaine » (`dueKindOf`, `DUE_KINDS`) ; passages de
   semaine testés (lundi, jeudi, vendredi, samedi, dimanche, changement d'année).
@@ -288,4 +288,32 @@ e2e, axe, documentation, build, CI, captures.
   l'identique, sauvegarde au format 1 avec devoirs restaurée.
 
 **Nombre de tests** : 1 491 tests Vitest (1 424 avant, + 67) ; 46 tests e2e inchangés (aucune interface).
+
+### 3.4.2 — Page Devoirs, liste (en attente de validation)
+
+- **Écran `#/homework`** (remplace la page provisoire) : titre « Devoirs », pastilles de filtre « À faire »,
+  « En retard · n », « Faits », « Tous » et liste « Matière » (toutes, puis les matières ; archivées avec des
+  devoirs à la fin), gardées dans l'adresse ; une matière inconnue dans l'adresse est ignorée.
+- **Groupes** En retard (titre et date en rouge, bord rouge), Aujourd'hui, Demain · vendredi, Cette semaine,
+  Plus tard ; « Faits » du plus récent au plus ancien.
+- **Ligne** (maquette) : case « Fait » native de 44 px à la couleur de la matière, description (3 lignes au
+  plus, retours à la ligne gardés), matière (« (archivée) » si besoin), priorité écrite (« ! » = haute,
+  « Basse »), date limite (année affichée si elle diffère). Toucher la ligne elle-même : 3.4.3.
+- **« Fait » / « Remis à faire »** : message « « Fiche de lecture ch. 3 » : fait. » avec « Annuler » (état
+  d'avant exact) ; case désactivée pendant l'écriture ; erreurs claires (stockage plein, modifié ailleurs).
+- **États** : ouverture, mode secours, chargement, erreur avec « Réessayer », aucune matière (lien vers
+  Matières), aucun devoir, filtre sans résultat (bouton « Voir tous les devoirs à faire », sauf si c'est déjà
+  le filtre par défaut).
+- **Mises à jour** : à minuit (groupes et pastille) et après chaque écriture, dans cet onglet ou un autre.
+- **Pastille de l'onglet** (`TabBar`) : devoirs non terminés en retard ou à rendre aujourd'hui, chacun
+  compté une fois ; « 99+ » au-delà ; phrase lue « Devoirs, 2 à rendre aujourd'hui ou en retard » ; 0 si la
+  base n'est pas prête.
+
+**Écarts assumés par rapport à la maquette** (accessibilité, aucun autre changement esthétique) : chiffre de
+la pastille en texte foncé sur le rose (le blanc n'atteint pas le contraste AA) ; texte violet des filtres
+actifs légèrement foncé en thème clair (AA) ; balayage non repris (décision D4) ; onglet « Évaluations »
+absent jusqu'à l'étape 3.5.
+
+**Nombre de tests** : 1 524 tests Vitest (1 491 avant, + 33) ; 53 tests e2e (46 + 7), dont 22 contrôles axe
+(thèmes clair et sombre).
 

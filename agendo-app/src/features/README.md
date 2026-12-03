@@ -45,13 +45,19 @@ Règles de l'horaire :
   minuit et se relit au retour dans l'app.
 - Un cours supprimé emporte ses exceptions (cascade du dépôt) et peut être restauré par « Annuler ».
 
-## `homework/` — Devoirs (étape 3.4 ; 3.4.1 : logique et écritures, sans interface)
+## `homework/` — Devoirs (étape 3.4 ; 3.4.1 : logique et écritures ; 3.4.2 : page de liste et pastille)
 
 | Fichier | Rôle |
 |---|---|
 | `homework.ts` | Logique pure : groupes des devoirs à faire (En retard, Aujourd'hui, Demain, Cette semaine jusqu'au dimanche, Plus tard ; groupes vides omis), tri (priorité haute → normale → basse, puis date limite la plus proche, création, identifiant), devoirs faits du plus récemment terminé au plus ancien, filtres par statut (à faire, en retard, faits, tous) et par matière, compteurs, **pastille** (devoirs non terminés en retard ou à rendre aujourd'hui, chacun compté une fois), matières proposées (archivées : seulement si elles ont des devoirs, ou pour le devoir qui l'a déjà), filtres dans l'adresse (`?status=…&subject=…`) |
 | `homework-form.ts` | Formulaire d'un devoir : valeurs de départ (priorité normale), description nettoyée (retours à la ligne gardés, invisibles retirés, 500 caractères au plus), contrôles (matière active, non archivée pour un nouveau devoir), date passée acceptée avec avertissement, choix rapides « Prochain cours » (horaire réel, jamais inventé) et « Demain », messages d'échec (« rien n'a été enregistré ») |
 | `actions.ts` | Écritures par le dépôt des devoirs : ajouter (lié au cours s'il vient de sa fiche), modifier (`expectedRev` ; lien au cours retiré si la matière change), fait / à faire avec « Annuler » exact (la date d'avant revient), supprimer (corbeille) et « Annuler » |
+| `useHomework.ts` | Données de l'onglet (tout le jeu de données, validé), relues après chaque écriture, dans cet onglet ou un autre |
+| `HomeworkPage.tsx` | Écran `#/homework` : filtres statut (À faire, En retard · n, Faits, Tous) et matière, gardés dans l'adresse ; groupes ; « Fait » d'un toucher avec « Annuler » ; états (ouverture, secours, chargement, erreur avec « Réessayer », aucune matière, aucun devoir, filtre sans résultat avec retour au filtre par défaut) ; suit minuit |
+| `HomeworkRow.tsx` | Ligne d'un devoir : case « Fait » native (44 px), description, matière (archivée signalée), priorité écrite (« ! » haute, « Basse »), date limite (année affichée si elle diffère) ; en retard : date et bord rouges |
+| `homework-text.ts` | Extrait court d'une description (première ligne, 40 caractères) pour les messages et noms accessibles |
+| `useHomeworkBadge.ts` | Pastille de l'onglet Devoirs (`badgeCount`) : relue après chaque écriture, recalculée à minuit ; 0 si la base n'est pas prête ou illisible |
+| `Homework.module.css` | Styles (maquette `agendo/22-devoirs.html`) |
 
 Règles des devoirs :
 - Aucune nouvelle version de la base ni du format de sauvegarde : le schéma des devoirs (lot 2) contient
