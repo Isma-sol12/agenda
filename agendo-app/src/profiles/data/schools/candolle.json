@@ -1,0 +1,47 @@
+{
+  "id": "candolle",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "Collège de Candolle",
+  "types": [
+    "college"
+  ],
+  "verifie": false,
+  "_note": "Données des années précédentes, à confirmer.",
+  "complet": false,
+  "periodes": [
+    {
+      "nom": "H1",
+      "debut": "08:00",
+      "fin": "08:45"
+    },
+    {
+      "nom": "H2",
+      "debut": "08:50",
+      "fin": "09:35"
+    },
+    {
+      "nom": "H3",
+      "debut": "09:55",
+      "fin": "10:40"
+    },
+    {
+      "nom": "H4",
+      "debut": "10:45",
+      "fin": "11:30"
+    },
+    {
+      "nom": "H5",
+      "debut": "11:35",
+      "fin": "12:20"
+    },
+    {
+      "nom": "H6",
+      "debut": "12:25",
+      "fin": "13:10"
+    }
+  ],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}

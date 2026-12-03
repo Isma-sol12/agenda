@@ -1,0 +1,110 @@
+{
+  "schoolTypeKey": "geneve-commerce",
+  "source": "École de commerce : RCFPCom, art. 21 (coefficients fixés par les dispositions internes), NON vérifié dans l'application. Valeurs provisoires reprises du fichier canton, toutes « à confirmer ».",
+  "rules": {
+    "scale": {
+      "min": 100,
+      "max": 600,
+      "step": 50,
+      "passing": 400
+    },
+    "rounding": {
+      "period": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "annual": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "general": {
+        "step": 10,
+        "mode": "halfUp"
+      }
+    },
+    "aggregation": {
+      "annualFrom": "rounded",
+      "generalFrom": "rounded",
+      "subjectWeighting": "weighted",
+      "emptyPeriod": "skip",
+      "emptySubject": "skip"
+    }
+  },
+  "generalAverage": {
+    "excludedCatalogKeys": []
+  },
+  "status": {
+    "scale.min": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "scale.max": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "scale.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "scale.passing": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.period.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.period.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.annual.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.annual.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.general.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "rounding.general.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "aggregation.annualFrom": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "aggregation.generalFrom": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "aggregation.subjectWeighting": {
+      "status": "toConfirm",
+      "note": "Coefficients par matière fixés par les dispositions internes (RCFPCom, art. 21) : valeurs non vérifiées, à saisir par matière (1 par défaut)."
+    },
+    "aggregation.emptyPeriod": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "aggregation.emptySubject": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire du fichier canton."
+    },
+    "periodComputation": {
+      "status": "toConfirm",
+      "note": "Calcul de la note de période à contrôler dans RCFPCom, art. 21 et dispositions internes. Valeur provisoire : moyenne des notes, coefficient 1 par défaut."
+    },
+    "generalAverage.excludedCatalogKeys": {
+      "status": "toConfirm",
+      "note": "Disciplines comptées dans la moyenne générale à contrôler dans RCFPCom, art. 21 et dispositions internes. Aucune exclusion en attendant."
+    },
+    "periodTemplate": {
+      "status": "toConfirm",
+      "note": "Nombre et poids des périodes à contrôler dans RCFPCom, art. 21 et dispositions internes ; aucun modèle imposé en attendant."
+    }
+  }
+}

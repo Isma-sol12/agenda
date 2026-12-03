@@ -1,0 +1,110 @@
+{
+  "schoolTypeKey": "geneve-ecg",
+  "source": "École de culture générale : règlement propre (RECG, art. 14, 17 et 20), NON vérifié dans l'application. Valeurs provisoires reprises du fichier canton, toutes « à confirmer ».",
+  "rules": {
+    "scale": {
+      "min": 100,
+      "max": 600,
+      "step": 50,
+      "passing": 400
+    },
+    "rounding": {
+      "period": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "annual": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "general": {
+        "step": 10,
+        "mode": "halfUp"
+      }
+    },
+    "aggregation": {
+      "annualFrom": "rounded",
+      "generalFrom": "rounded",
+      "subjectWeighting": "equal",
+      "emptyPeriod": "skip",
+      "emptySubject": "skip"
+    }
+  },
+  "generalAverage": {
+    "excludedCatalogKeys": []
+  },
+  "status": {
+    "scale.min": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "scale.max": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "scale.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "scale.passing": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.period.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.period.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.annual.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.annual.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.general.step": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "rounding.general.mode": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "aggregation.annualFrom": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "aggregation.generalFrom": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "aggregation.subjectWeighting": {
+      "status": "toConfirm",
+      "note": "Non vérifié : poids des disciplines à contrôler dans le RECG (art. 14, 17 et 20). Valeur provisoire : à égalité."
+    },
+    "aggregation.emptyPeriod": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "aggregation.emptySubject": {
+      "status": "toConfirm",
+      "note": "Non vérifié : à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire du fichier canton."
+    },
+    "periodComputation": {
+      "status": "toConfirm",
+      "note": "Calcul de la note de période à contrôler dans RECG, art. 14, 17 et 20. Valeur provisoire : moyenne des notes, coefficient 1 par défaut."
+    },
+    "generalAverage.excludedCatalogKeys": {
+      "status": "toConfirm",
+      "note": "Disciplines comptées dans la moyenne générale à contrôler dans RECG, art. 14, 17 et 20. Aucune exclusion en attendant."
+    },
+    "periodTemplate": {
+      "status": "toConfirm",
+      "note": "Nombre et poids des périodes à contrôler dans RECG, art. 14, 17 et 20 ; aucun modèle imposé en attendant."
+    }
+  }
+}

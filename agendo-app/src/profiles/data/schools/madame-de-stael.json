@@ -1,0 +1,17 @@
+{
+  "id": "madame-de-stael",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "Collège et ECG Madame de Staël",
+  "types": [
+    "college",
+    "ecg"
+  ],
+  "verifie": false,
+  "_note": "Horaires inconnus : l'élève les entre lui-même.",
+  "complet": false,
+  "periodes": [],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}
