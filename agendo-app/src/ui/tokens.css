@@ -1,0 +1,73 @@
+/* =========================================================
+   Jetons du design system « Néon » (repris de agendo/20b-aujourdhui-v2.html)
+   Mêmes valeurs que les maquettes, noms en anglais.
+   ========================================================= */
+:root,
+:root[data-theme="dark"] {
+  --color-page: #050608;
+  --color-bg: #0b0d17;
+  --color-halo-1: #2a1b5e;
+  --color-halo-2: #4a1240;
+  --color-surface: rgba(255, 255, 255, 0.06);
+  --color-surface-solid: #151827;
+  --color-border: rgba(255, 255, 255, 0.12);
+  --color-text: #f4f5fb;
+  --color-text-muted: #9a9cc0;
+  --color-success: #34d399;
+  --color-warning: #fb923c;
+  --color-danger: #f87171;
+  --color-highlight: #facc15;
+  --color-accent: #a78bfa;
+  --gradient-brand: linear-gradient(90deg, #7c5cff, #ff5ca8);
+  --gradient-neon: linear-gradient(90deg, #22d3ee, #7c5cff, #ff5ca8);
+
+  --font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-sm: 13px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --space-page: 18px;
+  --content-max-width: 720px;
+  --tabbar-height: 84px;
+  --tap-min: 44px; /* taille tactile minimale */
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --color-page: #dcdce6;
+  --color-bg: #f4f5fb;
+  --color-halo-1: #e4ddff;
+  --color-halo-2: #ffd9ec;
+  --color-surface: rgba(255, 255, 255, 0.85);
+  --color-surface-solid: #ffffff;
+  --color-border: rgba(20, 20, 60, 0.1);
+  --color-text: #12142b;
+  --color-text-muted: #6b6e91;
+  --color-success: #059669;
+  --color-warning: #ea580c;
+  --color-danger: #dc2626;
+  --color-highlight: #a16207;
+  --color-accent: #6d4aff;
+  color-scheme: light;
+}
+
+/* Avant l'exécution du JavaScript (aucun data-theme) : on suit directement le système,
+   ce qui évite un éclair sombre au chargement pour les élèves en mode clair. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --color-page: #dcdce6;
+    --color-bg: #f4f5fb;
+    --color-halo-1: #e4ddff;
+    --color-halo-2: #ffd9ec;
+    --color-surface: rgba(255, 255, 255, 0.85);
+    --color-surface-solid: #ffffff;
+    --color-border: rgba(20, 20, 60, 0.1);
+    --color-text: #12142b;
+    --color-text-muted: #6b6e91;
+    --color-success: #059669;
+    --color-warning: #ea580c;
+    --color-danger: #dc2626;
+    --color-highlight: #a16207;
+    --color-accent: #6d4aff;
+    color-scheme: light;
+  }
+}

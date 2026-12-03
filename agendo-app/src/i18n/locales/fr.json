@@ -1,0 +1,15 @@
+{
+  "app.name": "Agendo",
+  "nav.label": "Navigation principale",
+  "nav.today": "Aujourd'hui",
+  "nav.schedule": "Horaire",
+  "nav.homework": "Devoirs",
+  "nav.grades": "Moyennes",
+  "nav.subjects": "Matières",
+  "placeholder.title": "Bientôt ici",
+  "placeholder.text": "Cet écran sera construit dans un prochain lot.",
+  "update.available": "Une nouvelle version d'Agendo est disponible.",
+  "update.reload": "Mettre à jour",
+  "offline.ready": "Agendo fonctionne maintenant hors ligne.",
+  "app.version": "Version {version}"
+}

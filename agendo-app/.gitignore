@@ -1,0 +1,7 @@
+# Dépendances et fichiers générés (le build va dans ../app, versionné à part)
+node_modules/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.vite/
