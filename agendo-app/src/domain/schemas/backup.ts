@@ -25,9 +25,18 @@ import { SettingsSchema, type Settings } from "./settings";
 import { LessonSlotSetSchema, StudentProfileSchema, type StudentProfile } from "./student";
 import { SubjectSchema, TeacherSchema } from "./subject";
 
-/** Format actuel des fichiers de sauvegarde. */
+/**
+ * Format actuel des fichiers de sauvegarde.
+ * - 1 : lot 2 et étapes 3.0 à 3.3 ;
+ * - 2 (étape 3.3, compléments) : cours déplacé vers un autre jour
+ *   (`courseExceptions[].newDate`) et corrections datées des semaines A/B
+ *   (`settings.weekLetterCorrections`). Un fichier 1 est toujours lu
+ *   (migration 1 → 2, stricte) ; une version plus ancienne d'Agendo refuse
+ *   un fichier 2 avec un message explicite (« version plus récente »),
+ *   jamais en silence.
+ */
 export const BACKUP_FORMAT = "agendo-backup";
-export const BACKUP_FORMAT_VERSION = 1;
+export const BACKUP_FORMAT_VERSION = 2;
 
 /** Limites techniques contre les fichiers piégés (bien au-delà d'un usage réel). */
 export const MAX_RECORDS_PER_COLLECTION = 20_000;

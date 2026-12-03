@@ -2,9 +2,9 @@
 import { describe, expect, it } from "vitest";
 import { make } from "../../../tests/fixtures/domain";
 import { RepositoryError } from "../../db/errors";
-import type { Id, LocalTime } from "../../domain/schemas/common";
+import type { Id, LocalDate, LocalTime } from "../../domain/schemas/common";
 import type { LessonSlot } from "../../domain/schemas/student";
-import { checkCourse, checkMove, initialCourseValues, overlappingCourses, scheduleErrorMessage, subjectDefaults, teacherName, type CourseFormValues } from "./course-form";
+import { checkCourse, checkMove, EMPTY_MOVE, initialCourseValues, overlappingCourses, scheduleErrorMessage, subjectDefaults, teacherName, type CourseFormValues, type MoveValues } from "./course-form";
 
 const tm = (s: string) => s as LocalTime;
 const slots: LessonSlot[] = [
@@ -91,18 +91,38 @@ describe("cours au même moment (avertissement seulement)", () => {
 
 describe("cours déplacé un jour précis", () => {
   const course = { start: tm("10:10"), end: tm("11:45"), room: "D305" };
+  const context = { origin: "2026-12-01" as LocalDate, year: { start: "2026-08-24" as LocalDate, end: "2027-06-25" as LocalDate } };
+  const move = (values: Partial<MoveValues>) => checkMove({ ...EMPTY_MOVE, ...values }, course, context);
   it("nouvel horaire, nouvelle salle, ou les deux", () => {
-    expect(checkMove({ start: "13h30", end: "15h05", room: "" }, course)).toEqual({ ok: true, change: { newStart: "13:30", newEnd: "15:05" } });
-    expect(checkMove({ start: "", end: "", room: " B104 " }, course)).toEqual({ ok: true, change: { newRoom: "B104" } });
-    expect(checkMove({ start: "13h30", end: "15h05", room: "B104" }, course)).toEqual({ ok: true, change: { newStart: "13:30", newEnd: "15:05", newRoom: "B104" } });
+    expect(move({ start: "13h30", end: "15h05", room: "" })).toEqual({ ok: true, change: { newStart: "13:30", newEnd: "15:05" } });
+    expect(move({ start: "", end: "", room: " B104 " })).toEqual({ ok: true, change: { newRoom: "B104" } });
+    expect(move({ start: "13h30", end: "15h05", room: "B104" })).toEqual({ ok: true, change: { newStart: "13:30", newEnd: "15:05", newRoom: "B104" } });
   });
 
   it("refus : rien de changé, heure seule, ordre, salle trop longue", () => {
-    expect(checkMove({ start: "", end: "", room: "" }, course)).toEqual({ ok: false, error: "Indique un nouvel horaire ou une nouvelle salle." });
-    expect(checkMove({ start: "10h10", end: "11h45", room: "D305" }, course)).toEqual({ ok: false, error: "Indique un nouvel horaire ou une nouvelle salle." });
-    expect(checkMove({ start: "13h30", end: "", room: "" }, course)).toMatchObject({ ok: false, error: expect.stringContaining("24 heures") });
-    expect(checkMove({ start: "15h", end: "13h", room: "" }, course)).toEqual({ ok: false, error: "La fin doit être après le début." });
-    expect(checkMove({ start: "", end: "", room: "x".repeat(21) }, course)).toMatchObject({ ok: false, error: expect.stringContaining("20 caractères") });
+    expect(move({ start: "", end: "", room: "" })).toEqual({ ok: false, error: "Indique un nouvel horaire ou une nouvelle salle." });
+    expect(move({ start: "10h10", end: "11h45", room: "D305" })).toEqual({ ok: false, error: "Indique un nouvel horaire ou une nouvelle salle." });
+    expect(move({ start: "13h30", end: "", room: "" })).toMatchObject({ ok: false, error: expect.stringContaining("24 heures") });
+    expect(move({ start: "15h", end: "13h", room: "" })).toEqual({ ok: false, error: "La fin doit être après le début." });
+    expect(move({ start: "", end: "", room: "x".repeat(21) })).toMatchObject({ ok: false, error: expect.stringContaining("20 caractères") });
+  });
+
+  it("un autre jour : la date seule suffit ; horaire et salle facultatifs ; samedi permis", () => {
+    expect(move({ day: "other", date: "2026-12-03" })).toEqual({ ok: true, change: { newDate: "2026-12-03" } });
+    expect(move({ day: "other", date: "2026-12-05", start: "9h", end: "10h", room: "B1" })).toEqual({ ok: true, change: { newDate: "2026-12-05", newStart: "09:00", newEnd: "10:00", newRoom: "B1" } });
+    expect(move({ day: "other", date: "2027-06-25" })).toMatchObject({ ok: true });
+    expect(move({ day: "other", date: "2026-08-24" })).toMatchObject({ ok: true });
+  });
+  it("la date choisie n'est utilisée que pour « un autre jour »", () => {
+    expect(move({ day: "same", date: "2026-12-03", room: "B1" })).toEqual({ ok: true, change: { newRoom: "B1" } });
+  });
+  it("un autre jour, refus : date incomplète ou impossible, même jour, hors de l'année scolaire", () => {
+    expect(move({ day: "other", date: "" })).toEqual({ ok: false, error: "Date incomplète ou impossible : format JJ.MM.AAAA." });
+    expect(move({ day: "other", date: "31.02.2027" })).toEqual({ ok: false, error: "Date incomplète ou impossible : format JJ.MM.AAAA." });
+    expect(move({ day: "other", date: "2026-12-01" })).toEqual({ ok: false, error: "C'est déjà le jour de ce cours : choisis une autre date, ou « Le même jour »." });
+    expect(move({ day: "other", date: "2027-06-26" })).toEqual({ ok: false, error: "Cette date est en dehors de ton année scolaire (du 24.08.2026 au 25.06.2027)." });
+    expect(move({ day: "other", date: "2026-08-23" })).toMatchObject({ ok: false, error: expect.stringContaining("en dehors") });
+    expect(move({ day: "other", date: "2026-12-03", start: "9h" })).toMatchObject({ ok: false, error: expect.stringContaining("24 heures") });
   });
 });
 

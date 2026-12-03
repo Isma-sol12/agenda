@@ -14,7 +14,8 @@ import { formatShortTime } from "../../domain/display-time";
 import type { ScheduledCourse } from "../../services/queries/schedule";
 import { t } from "../../i18n";
 import { subjectName } from "../subjects/subjects";
-import { blockLabel, SPACE, gridBounds, gridMarks, nowPosition, placeCourses, roomOf, shortDate, timingOf, uncertainFlag, weekdayLabel, type Moment, type WeekView } from "./schedule";
+import { blockLabel, SPACE, gridBounds, gridMarks, itemKey, nowPosition, placeCourses, roomOf, shortDate, timingOf, uncertainFlag, weekdayLabel, type Moment, type WeekView } from "./schedule";
+import { statusClass } from "./status-class";
 import styles from "./Schedule.module.css";
 
 /** Hauteur d'une heure dans la grille (pixels). */
@@ -55,15 +56,15 @@ export function WeekGrid({ week, now, teachers, onOpen }: Props) {
         {week.days.map((d) => (
           <section key={d.date} className={styles.column} aria-label={`${weekdayLabel(d.weekday, "long")} ${shortDate(d.date)}`}>
             {d.schedule.kind === "holiday" && <p className={styles.columnNote}>{t("schedule.holidayShort")}</p>}
-            {d.schedule.kind === "school" && (
+            {d.schedule.kind !== "outsideYear" && (
               <ul className={styles.columnList}>
                 {placeCourses(d.schedule.courses, bounds).map((p) => {
                   const timing = timingOf(d.date, p.item, now);
                   const room = roomOf(p.item);
-                  const classes = [styles.block, timing === "past" ? styles.past : "", p.item.status === "cancelled" ? styles.cancelled : "", p.item.status === "moved" ? styles.moved : ""].filter(Boolean).join(" ");
+                  const classes = [styles.block, timing === "past" ? styles.past : "", statusClass(p.item)].filter(Boolean).join(" ");
                   return (
                     <li
-                      key={p.item.course.id}
+                      key={itemKey(p.item)}
                       className={styles.blockItem}
                       style={{ top: pct(p.top), height: pct(p.height), left: pct(p.lane / p.lanes), width: pct(1 / p.lanes), "--c": p.item.subject.color } as CSSProperties}
                     >

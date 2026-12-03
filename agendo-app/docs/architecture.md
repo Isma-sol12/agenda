@@ -415,6 +415,14 @@ db.version(1).stores({
 - Chaque changement de structure = une nouvelle `db.version(n)` avec une fonction `upgrade()`. **On ne modifie jamais une version déjà publiée.**
 - Chaque migration a un **test** : une base de la version n-1 (jeu de données dans `tests/fixtures/`) est migrée, puis validée par les schémas Zod de la version n.
 - Le format des **sauvegardes** a son propre numéro (`formatVersion`). L'import fait passer un ancien fichier par les migrations successives.
+- **Versions publiées (mise à jour, étape 3.3)** :
+  - base : **1** (lot 2), **2** (étape 3.3, compléments : mêmes tables, aucune transformation ; elle marque
+    l'arrivée de champs qu'une ancienne version ne connaît pas, qui ouvre alors le mode secours
+    « version plus récente » au lieu de mettre ces données en quarantaine). Une copie de sécurité prise
+    avant une version qui ne transforme rien reste restaurable (`snapshotRestorable`) ;
+  - sauvegardes : **1** (lot 2 à 3.3), **2** (cours déplacé vers un autre jour `newDate`, corrections A/B
+    datées `weekLetterCorrections`). Migration 1 → 2 stricte : un fichier « 1 » contenant un champ du
+    format 2 est refusé. Un fichier d'un format plus récent est refusé avec un message explicite.
 
 ### 5.2 Accès
 Seuls les fichiers `db/repositories/*` parlent à Dexie. Chaque écriture :

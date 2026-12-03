@@ -18,7 +18,7 @@ import { useNow, useToday } from "../../app/clock";
 import { RescueNotice } from "../../app/RescueNotice";
 import type { ReadyDatabase } from "../../db/open";
 import { addDays } from "../../domain/dates";
-import type { LocalDate } from "../../domain/schemas/common";
+import type { LocalDate, WeekLetter } from "../../domain/schemas/common";
 import type { Course } from "../../domain/schemas/course";
 import type { Subject } from "../../domain/schemas/subject";
 import { localTimeOf } from "../../domain/times";
@@ -30,13 +30,14 @@ import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { subjectName } from "../subjects/subjects";
-import { deleteCourse, restoreCourse } from "./actions";
+import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoDayChange } from "./actions";
 import { CourseDetail } from "./CourseDetail";
 import { CourseForm } from "./CourseForm";
 import { scheduleErrorMessage } from "./course-form";
 import { DayView } from "./DayView";
 import { MoveForm } from "./MoveForm";
-import { dayInWeek, weekdayOf, weekRangeLabel, weekView, type Moment } from "./schedule";
+import { dayInWeek, sessionDateOf, shortDate, weekdayOf, weekRangeLabel, weekView, type Moment } from "./schedule";
+import { isHolidayWeek, otherLetter, resumptionNotice, type Resumption, type WeekLetterSettings } from "./week-letter";
 import { useSchedule, type ScheduleData } from "./useSchedule";
 import { WeekGrid } from "./WeekGrid";
 import { WeekLetterSheet } from "./WeekLetterSheet";
@@ -137,6 +138,29 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const allCourses = live(schedule.data, "courses");
   const hasCourses = schedule.year !== undefined && allCourses.some((c) => c.yearId === schedule.year?.id);
 
+  /** Reprise après des vacances : l'élève confirme ou corrige la lettre (correction datée, annulable). */
+  async function confirmResumption(monday: LocalDate, letter: WeekLetter) {
+    let previous: WeekLetterSettings;
+    try {
+      previous = await setWeekLetter(db, monday, letter, "fromThisWeek");
+    } catch (error) {
+      toast.show(scheduleErrorMessage(error));
+      return;
+    }
+    toast.show(t("weekLetter.resumption.done", { date: shortDate(monday), letter }), {
+      action: {
+        label: t("common.undo"),
+        onAction: async () => {
+          try {
+            await restoreWeekLetters(db, previous);
+          } catch (error) {
+            toast.show(scheduleErrorMessage(error));
+          }
+        },
+      },
+    });
+  }
+
   async function remove(course: Course) {
     try {
       await deleteCourse(db, course);
@@ -168,7 +192,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
         <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>{t("schedule.view.week")}</button>
       </div>
 
-      <Notices schedule={schedule} weekUncertain={week.uncertain} onWeekLetter={() => setPanel({ kind: "weekLetter" })} />
+      <Notices schedule={schedule} weekUncertain={week.uncertain} resumption={resumptionNotice(schedule.data, today, shownDate)} onWeekLetter={() => setPanel({ kind: "weekLetter" })} onResumption={confirmResumption} />
 
       {schedule.year === undefined ? (
         <EmptyState title={t("schedule.noYear.title")} text={t("schedule.noYear.text")} action={<Link className={styles.textLink} to="/settings">{t("schedule.noYear.action")}</Link>} />
@@ -183,7 +207,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
             <div className={styles.weekInfo}>
               <p className={styles.weekRange}>
                 <span>{weekRangeLabel(week)}</span>
-                <WeekBadge letter={week.weekLetter} onClick={() => setPanel({ kind: "weekLetter" })} />
+                <WeekBadge letter={week.weekLetter} holiday={isHolidayWeek(schedule.data, week.monday)} onClick={() => setPanel({ kind: "weekLetter" })} />
               </p>
               <p className={styles.weekNumber}>{t("schedule.weekNumber", { n: week.weekNumber })}</p>
             </div>
@@ -221,7 +245,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           date={panel.date}
           onClose={close}
           onEdit={() => setPanel({ kind: "form", course: panel.item.course })}
-          onMove={() => setPanel({ kind: "move", item: panel.item, date: panel.date })}
+          onMove={() => setPanel({ kind: "move", item: panel.item, date: sessionDateOf(panel.item, panel.date) })}
           onDelete={() => setPanel({ kind: "delete", course: panel.item.course })}
         />
       )}
@@ -232,15 +256,32 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           {...(panel.course === undefined ? {} : { course: panel.course })}
           {...(panel.weekday === undefined ? {} : { weekday: panel.weekday })}
           onClose={close}
-          onSaved={(saved) => {
+          onSaved={(saved, change) => {
             close();
-            toast.show(t(panel.course === undefined ? "course.added" : "course.updated", { name: subjectName(subjectOf(schedule, saved)) }));
+            const name = subjectName(subjectOf(schedule, saved));
+            if (change === undefined) {
+              toast.show(t(panel.course === undefined ? "course.added" : "course.updated", { name }));
+              return;
+            }
+            toast.show(t("course.dayChange.done", { name, count: change.removed.length }), {
+              action: {
+                label: t("common.undo"),
+                onAction: async () => {
+                  try {
+                    await undoDayChange(db, change);
+                  } catch (error) {
+                    toast.show(scheduleErrorMessage(error));
+                  }
+                },
+              },
+            });
           }}
         />
       )}
       {panel?.kind === "move" && (
         <MoveForm
           db={db}
+          schedule={schedule}
           item={panel.item}
           date={panel.date}
           onClose={close}
@@ -262,7 +303,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           onCancel={close}
         />
       )}
-      {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} onClose={close} onSaved={() => { close(); toast.show(t("weekLetter.saved")); }} />}
+      {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
     </>
   );
 }
@@ -272,20 +313,43 @@ function subjectOf(schedule: ScheduleData, course: Course): Subject {
   return schedule.data.subjects.find((s) => s.id === course.subjectId) as Subject;
 }
 
-function WeekBadge({ letter, onClick }: { letter: "A" | "B" | null; onClick: () => void }) {
-  const label = letter === null ? t("schedule.week.unknown") : t("schedule.week.letter", { letter });
+function WeekBadge({ letter, holiday, onClick }: { letter: "A" | "B" | null; holiday: boolean; onClick: () => void }) {
+  const label = holiday ? t("schedule.week.holiday") : letter === null ? t("schedule.week.unknown") : t("schedule.week.letter", { letter });
   return (
-    <button type="button" className={letter === null ? `${styles.badge} ${styles.badgeUnknown}` : styles.badge} onClick={onClick} aria-label={t("schedule.week.change", { label })}>
+    <button type="button" className={letter === null && !holiday ? `${styles.badge} ${styles.badgeUnknown}` : styles.badge} onClick={onClick} aria-label={t("schedule.week.change", { label })}>
       {label}
     </button>
   );
 }
 
-function Notices({ schedule, weekUncertain, onWeekLetter }: { schedule: ScheduleData; weekUncertain: boolean; onWeekLetter: () => void }) {
+interface NoticesProps {
+  schedule: ScheduleData;
+  weekUncertain: boolean;
+  resumption: Resumption | undefined;
+  onWeekLetter: () => void;
+  onResumption: (monday: LocalDate, letter: WeekLetter) => Promise<void>;
+}
+
+function Notices({ schedule, weekUncertain, resumption, onWeekLetter, onResumption }: NoticesProps) {
   const unverified = schedule.slots.kind === "unverified";
-  if (!weekUncertain && !unverified) return null;
+  const [busy, setBusy] = useState(false);
+  if (!weekUncertain && !unverified && resumption === undefined) return null;
+  const answer = async (monday: LocalDate, letter: WeekLetter) => {
+    setBusy(true);
+    await onResumption(monday, letter);
+    setBusy(false);
+  };
   return (
     <ul className={styles.notices} aria-label={t("schedule.notices")}>
+      {resumption !== undefined && (
+        <li className={styles.notice}>
+          <p>{t("weekLetter.resumption.text", { label: resumption.holiday.label, date: shortDate(resumption.monday), letter: resumption.letter })}</p>
+          <div className={styles.inlineActions}>
+            <Button variant="secondary" disabled={busy} onClick={() => void answer(resumption.monday, resumption.letter)}>{t("weekLetter.resumption.yes", { letter: resumption.letter })}</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void answer(resumption.monday, otherLetter(resumption.letter))}>{t("weekLetter.resumption.no", { letter: otherLetter(resumption.letter) })}</Button>
+          </div>
+        </li>
+      )}
       {weekUncertain && (
         <li className={styles.notice}>
           <p>{t("schedule.uncertain.text")}</p>

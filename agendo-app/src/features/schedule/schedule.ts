@@ -16,8 +16,10 @@ import { addDays, diffDays, isoWeekday, mondayOf, weekLetterOf } from "../../dom
 import type { LocalDate, LocalTime, WeekLetter, WeekPattern } from "../../domain/schemas/common";
 import type { Teacher } from "../../domain/schemas/subject";
 import { formatShortTime, formatTimeRange } from "../../domain/display-time";
-import { toMinutes } from "../../domain/times";
-import { daySchedule, type DaySchedule, type ScheduledCourse } from "../../services/queries/schedule";
+import { formatDisplayDate } from "../../domain/display-date";
+import { timeRangesOverlap, toMinutes } from "../../domain/times";
+import { daySchedule, isAbsent, type DaySchedule, type ScheduledCourse } from "../../services/queries/schedule";
+import type { Course, CourseException } from "../../domain/schemas/course";
 import { t, type TranslationKey } from "../../i18n";
 
 /** Instant courant, tel que l'affiche le téléphone. */
@@ -67,8 +69,19 @@ export interface WeekView {
   uncertain: boolean;
 }
 
+/** Cours affichés un jour (pendant des vacances : seulement ceux qui y ont été déplacés). */
 export function coursesOf(day: DaySchedule): ScheduledCourse[] {
-  return day.kind === "school" ? day.courses : [];
+  return day.kind === "outsideYear" ? [] : day.courses;
+}
+
+/** Clé d'affichage : un cours peut apparaître deux fois le même jour (habituel et déplacé ici). */
+export function itemKey(item: ScheduledCourse): string {
+  return item.status === "movedHere" ? `${item.course.id}:${(item.exception as CourseException).id}` : item.course.id;
+}
+
+/** Date de la séance concernée : celle d'origine pour un cours déplacé ici, sinon le jour affiché. */
+export function sessionDateOf(item: ScheduledCourse, shown: LocalDate): LocalDate {
+  return item.status === "movedHere" ? (item.exception as CourseException).date : shown;
 }
 
 /** Semaine qui contient la date. */
@@ -82,7 +95,7 @@ export function weekView(data: Dataset, date: LocalDate): WeekView {
   return {
     monday,
     days,
-    weekLetter: weekLetterOf(monday, data.settings?.weekAReference),
+    weekLetter: weekLetterOf(monday, { reference: data.settings?.weekAReference, corrections: data.settings?.weekLetterCorrections }),
     weekNumber: isoWeekNumber(monday),
     uncertain: days.some((d) => coursesOf(d.schedule).some((c) => c.weekUncertain)),
   };
@@ -234,12 +247,15 @@ export function courseLine(item: ScheduledCourse, teachers: readonly Teacher[]):
 
 /* ---------- États affichés d'un cours ---------- */
 
-/** Étiquettes d'un cours ce jour-là : annulé, déplacé, en cours, semaine incertaine. */
+/** Étiquettes d'un cours ce jour-là : annulé, déplacé (ici, ou vers un autre jour), en cours, semaine incertaine. */
 export function courseBadges(item: ScheduledCourse, timing: Timing): string[] {
   const badges: string[] = [];
+  const exception = item.exception as CourseException;
   if (item.status === "cancelled") badges.push(t("schedule.status.cancelled"));
   if (item.status === "moved") badges.push(t("schedule.status.moved"));
-  if (timing === "current" && item.status !== "cancelled") badges.push(t("schedule.status.current"));
+  if (item.status === "movedAway") badges.push(t("schedule.status.movedAway", { date: dayLabelOf(exception.newDate as LocalDate) }));
+  if (item.status === "movedHere") badges.push(t("schedule.status.movedHere", { date: dayLabelOf(exception.date) }));
+  if (timing === "current" && !isAbsent(item)) badges.push(t("schedule.status.current"));
   if (item.weekUncertain) badges.push(t("schedule.status.uncertain", { letter: item.course.week }));
   return badges;
 }
@@ -266,6 +282,44 @@ export function blockLabel(name: string, date: LocalDate, item: ScheduledCourse,
   return [visible, formatTimeRange(item.start, item.end), teacherOf(item, teachers), ...courseBadges(item, timing), dayLabelOf(date)].filter((x) => x !== undefined).join(", ");
 }
 
-function dayLabelOf(date: LocalDate): string {
+/** « jeudi 3 sept. » */
+export function dayLabelOf(date: LocalDate): string {
   return `${weekdayLabel(weekdayOf(date), "long")} ${shortDate(date)}`;
+}
+
+/* ---------- Avertissements d'un déplacement (jamais bloquants) ---------- */
+
+export interface MoveWarnings {
+  /** Vacances qui couvrent la nouvelle date (l'élève doit confirmer). */
+  holidays: string[];
+  /** Autres cours au même moment ce jour-là (simple avertissement). */
+  conflicts: ScheduledCourse[];
+}
+
+/**
+ * Avertissements pour la séance du `origin` déplacée vers `target`
+ * (même jour ou autre jour), au nouvel horaire. La séance elle-même
+ * n'est jamais comptée comme un conflit.
+ */
+export function moveWarnings(data: Dataset, course: Course, origin: LocalDate, target: { date: LocalDate; start: LocalTime; end: LocalTime }): MoveWarnings {
+  const day = daySchedule(data, target.date);
+  const conflicts = coursesOf(day).filter(
+    (c) => !isAbsent(c) && !(c.course.id === course.id && sessionDateOf(c, target.date) === origin) && timeRangesOverlap(c, target),
+  );
+  return { holidays: day.kind === "holiday" ? day.holidays.map((h) => h.label) : [], conflicts };
+}
+
+/* ---------- Exceptions présentées avant un changement de jour ---------- */
+
+/** « Annulé le 01.12.2026 », « Déplacé le 08.12.2026 : au jeudi 10 déc. · 13h30–14h15 · B104 ». */
+export function exceptionSummary(exception: CourseException): string {
+  const date = formatDisplayDate(exception.date);
+  if (exception.kind === "cancelled") return t("course.dayChange.cancelled", { date });
+  const details = [
+    exception.newDate === undefined ? undefined : t("course.dayChange.movedTo", { date: dayLabelOf(exception.newDate) }),
+    // Début et fin vont toujours ensemble (schéma)
+    exception.newStart === undefined ? undefined : formatTimeRange(exception.newStart, exception.newEnd as LocalTime),
+    exception.newRoom,
+  ].filter((x) => x !== undefined);
+  return t("course.dayChange.moved", { date, details: details.join(" · ") });
 }

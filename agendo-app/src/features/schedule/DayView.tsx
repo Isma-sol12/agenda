@@ -10,10 +10,11 @@ import { Fragment, type CSSProperties } from "react";
 import type { LocalDate } from "../../domain/schemas/common";
 import type { Teacher } from "../../domain/schemas/subject";
 import { formatShortTime } from "../../domain/display-time";
-import type { ScheduledCourse } from "../../services/queries/schedule";
+import { isAbsent, type ScheduledCourse } from "../../services/queries/schedule";
 import { t } from "../../i18n";
 import { subjectName } from "../subjects/subjects";
-import { courseBadges, courseLabel, SPACE, courseLine, dayEntries, shortDate, timingOf, weekdayLabel, type DayEntry, type Moment, type WeekView } from "./schedule";
+import { courseBadges, courseLabel, SPACE, courseLine, dayEntries, itemKey, shortDate, timingOf, weekdayLabel, type DayEntry, type Moment, type WeekView } from "./schedule";
+import { statusClass } from "./status-class";
 import styles from "./Schedule.module.css";
 
 const BREAK_ICON = "☕";
@@ -65,7 +66,7 @@ export function DayView({ week, date, now, teachers, onSelectDay, onOpen }: Prop
         <p className={styles.dayNote}>{t("schedule.holiday", { label: day.schedule.holidays.map((h) => h.label).join(", ") })}</p>
       )}
       {day.schedule.kind === "school" && day.schedule.courses.length === 0 && <p className={styles.dayNote}>{t("schedule.noCourse")}</p>}
-      {day.schedule.kind === "school" && day.schedule.courses.length > 0 && (
+      {day.schedule.kind !== "outsideYear" && day.schedule.courses.length > 0 && (
         <ol className={styles.dayList}>
           {withNow(dayEntries(day.schedule.courses), date, now).map((entry) => {
             if (entry.kind === "now") {
@@ -86,9 +87,9 @@ export function DayView({ week, date, now, teachers, onSelectDay, onOpen }: Prop
             const item = entry.item;
             const timing = timingOf(date, item, now);
             const badges = courseBadges(item, timing);
-            const classes = [styles.dayCard, timing === "past" ? styles.past : "", item.status === "cancelled" ? styles.cancelled : "", timing === "current" ? styles.current : ""].filter(Boolean).join(" ");
+            const classes = [styles.dayCard, timing === "past" ? styles.past : "", statusClass(item), timing === "current" && !isAbsent(item) ? styles.current : ""].filter(Boolean).join(" ");
             return (
-              <li key={item.course.id} style={{ "--c": item.subject.color } as CSSProperties}>
+              <li key={itemKey(item)} style={{ "--c": item.subject.color } as CSSProperties}>
                 <button type="button" className={classes} onClick={() => onOpen(item)} aria-label={courseLabel(subjectName(item.subject), date, item, teachers, timing)}>
                   <span className={styles.dayIcon} aria-hidden="true">{item.subject.icon}</span>
                   <span className={styles.dayText}>
@@ -127,7 +128,7 @@ type Entry = DayEntry | { kind: "now" };
 function withNow(entries: DayEntry[], date: LocalDate, now: Moment): Entry[] {
   if (date !== now.date) return entries;
   const courses = entries.flatMap((e) => (e.kind === "course" ? [e.item] : []));
-  if (courses.some((c) => c.status !== "cancelled" && timingOf(date, c, now) === "current")) return entries;
+  if (courses.some((c) => !isAbsent(c) && timingOf(date, c, now) === "current")) return entries;
   const index = entries.findIndex((e) => (e.kind === "course" ? e.item.start : e.start) > now.time);
   const at = index < 0 ? entries.length : index;
   return [...entries.slice(0, at), { kind: "now" }, ...entries.slice(at)];

@@ -39,7 +39,7 @@ test("export → modification → restauration avec aperçu → annulation : auc
 
   const exported = await exportFile(page);
   expect(exported.name).toMatch(/^agendo-\d{4}-\d{2}-\d{2}\.json$/);
-  expect(exported.json).toMatchObject({ format: "agendo-backup", formatVersion: 1 });
+  expect(exported.json).toMatchObject({ format: "agendo-backup", formatVersion: 2 });
   expect(exported.json.content["grades"]?.map((g) => g.id)).toEqual([gradeId]);
   expect(exported.json.content["subjects"]).toHaveLength(12);
   expect(exported.json.content["periods"]).toHaveLength(2);
@@ -110,8 +110,12 @@ test("fichiers abîmé, incomplet ou d'une version plus récente : refusés, rie
   await input.setInputFiles({ name: "incomplet.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(incomplete)) });
   await expect(page.getByRole("alert")).toContainText("Le fichier contient des données invalides");
 
-  await input.setInputFiles({ name: "futur.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...exported.json, formatVersion: 2 })) });
+  await input.setInputFiles({ name: "futur.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...exported.json, formatVersion: 3 })) });
   await expect(page.getByRole("alert")).toContainText("version plus récente d'Agendo");
+  // Ancien fichier (format 1, avant les compléments de l'étape 3.3) : toujours accepté
+  await input.setInputFiles({ name: "ancien.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ ...exported.json, formatVersion: 1 })) });
+  await expect(page.getByRole("dialog").getByText("Format de sauvegarde : version 1")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Annuler" }).click();
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect({ grades: await readStore(page, "grades"), subjects: await readStore(page, "subjects") }).toEqual(before);

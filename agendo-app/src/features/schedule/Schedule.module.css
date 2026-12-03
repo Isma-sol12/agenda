@@ -21,6 +21,7 @@
 
 /* Avertissements (semaine inconnue, plages à confirmer) */
 .notices { list-style: none; display: grid; gap: 8px; margin-top: 12px; }
+.inlineActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notice {
   display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: 14px; font-size: 14px;
   border: 1px solid color-mix(in srgb, var(--color-warning) 60%, transparent);
@@ -66,6 +67,8 @@
 .block.past, .dayCard.past { background: var(--color-surface-solid); border-color: color-mix(in srgb, var(--c) 45%, transparent); color: var(--color-text-muted); }
 .block.cancelled, .dayCard.cancelled { text-decoration: line-through; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, var(--color-surface-solid)) 0 6px, var(--color-surface-solid) 6px 12px); border-style: dashed; }
 .moved { border-style: dashed; border-width: 2px; }
+/* Parti un autre jour (cette fois seulement) : reste visible à sa place, estompé */
+.block.away, .dayCard.away { background: var(--color-surface-solid); border-style: dashed; color: var(--color-text-muted); }
 .nowLine { position: absolute; left: 36px; right: 0; height: 0; border-top: 2px solid var(--color-highlight); pointer-events: none; }
 .nowLine span { position: absolute; left: -38px; top: -10px; padding: 1px 4px; border-radius: 6px; font-size: 10px; font-weight: 800; background: var(--color-highlight); color: var(--color-surface-solid); }
 
@@ -111,6 +114,8 @@
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
 .text { font-size: 15px; color: var(--color-text); }
 .note { font-size: 13px; color: var(--color-text-muted); }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; accent-color: var(--color-accent); }
 .error { margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--color-danger); }
 .generator { display: grid; gap: 4px; border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 12px; }
 .rows { list-style: none; display: grid; gap: 6px; }
@@ -129,3 +134,6 @@
 .holiday span { display: grid; gap: 2px; }
 .holiday small { font-size: 13px; color: var(--color-text-muted); }
 .stack > div > button { margin-top: 10px; }
+
+/* Exceptions présentées avant un changement de jour */
+.removedList { margin: -8px 2px 18px; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; color: var(--color-text); }

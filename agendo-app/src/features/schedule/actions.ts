@@ -11,40 +11,104 @@ import type { Holiday } from "../../domain/schemas/academic";
 import type { Course, CourseException } from "../../domain/schemas/course";
 import type { Id, LocalDate, WeekLetter } from "../../domain/schemas/common";
 import type { LessonSlot, LessonSlotSet } from "../../domain/schemas/student";
-import { addDays, mondayOf } from "../../domain/dates";
+import { isoWeekday } from "../../domain/dates";
+import { compareText } from "../../utils/compare";
+import { RepositoryError } from "../../db/errors";
+import { SYNC_KEYS } from "../../db/repositories/base";
 import { settingsInputOf } from "../setup/save";
 import type { CourseInput, MoveChange } from "./course-form";
+import { nextWeekLetters, withoutCorrection, type WeekLetterScope, type WeekLetterSettings } from "./week-letter";
 
 type ScheduleDb = Pick<ReadyDatabase, "repositories" | "transaction">;
 
 const sameName = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
 
-/** Enseignant de ce nom (non archivé), créé s'il n'existe pas. À appeler DANS une transaction. */
-export async function resolveTeacher(db: Pick<ReadyDatabase, "repositories">, name: string | undefined): Promise<Id | undefined> {
-  if (name === undefined) return undefined;
+/** Enseignant de ce nom (non archivé), créé s'il n'existe pas ; `created` : il vient d'être créé. À appeler DANS une transaction. */
+async function findOrCreateTeacher(db: Pick<ReadyDatabase, "repositories">, name: string | undefined): Promise<{ id: Id | undefined; created: boolean }> {
+  if (name === undefined) return { id: undefined, created: false };
   const teachers = await db.repositories.teachers.listUnarchived();
   const found = teachers.find((x) => sameName(x.displayName, name));
-  if (found !== undefined) return found.id;
-  return (await db.repositories.teachers.create({ displayName: name })).id;
+  if (found !== undefined) return { id: found.id, created: false };
+  return { id: (await db.repositories.teachers.create({ displayName: name })).id, created: true };
+}
+
+/** Enseignant de ce nom (non archivé), créé s'il n'existe pas. À appeler DANS une transaction. */
+export async function resolveTeacher(db: Pick<ReadyDatabase, "repositories">, name: string | undefined): Promise<Id | undefined> {
+  return (await findOrCreateTeacher(db, name)).id;
+}
+
+function courseFields(input: CourseInput, teacherId: Id | undefined) {
+  return {
+    subjectId: input.subjectId,
+    weekday: input.weekday,
+    start: input.start,
+    end: input.end,
+    slotNames: input.slotNames,
+    week: input.week,
+    room: input.room,
+    teacherId,
+  };
 }
 
 /** Ajoute un cours (yearId : année affichée) ou modifie un cours existant. */
 export function saveCourse(db: ScheduleDb, input: CourseInput, target: { yearId: Id } | { course: Course }): Promise<Course> {
   return db.transaction(async () => {
-    const teacherId = await resolveTeacher(db, input.teacherName);
-    const fields = {
-      subjectId: input.subjectId,
-      weekday: input.weekday,
-      start: input.start,
-      end: input.end,
-      slotNames: input.slotNames,
-      week: input.week,
-      room: input.room,
-      teacherId,
-    };
+    const fields = courseFields(input, await resolveTeacher(db, input.teacherName));
     if ("course" in target) return db.repositories.courses.update(target.course.id, fields, { expectedRev: target.course.rev });
     const draft = Object.fromEntries(Object.entries({ ...fields, yearId: target.yearId, source: "manual" }).filter(([, v]) => v !== undefined));
     return db.repositories.courses.create(draft as Parameters<typeof db.repositories.courses.create>[0]);
+  });
+}
+
+/* ---------- Changement du jour habituel d'un cours ---------- */
+
+/** Exceptions d'un cours qui ne tombent plus le jour habituel `weekday` (à présenter à l'élève avant tout changement). */
+export function exceptionsOffDay(exceptions: readonly CourseException[], course: Pick<Course, "id">, weekday: number): CourseException[] {
+  return exceptions
+    .filter((e) => e.courseId === course.id && e.deletedAt === undefined && isoWeekday(e.date) !== weekday)
+    .sort((a, b) => compareText(a.date, b.date));
+}
+
+/** Ce qu'il faut pour annuler un changement de jour : l'état exact d'avant. */
+export interface DayChange {
+  course: Course;
+  previous: Course;
+  removed: CourseException[];
+  createdTeacherId?: Id;
+}
+
+/**
+ * Change le jour habituel d'un cours APRÈS confirmation explicite de
+ * l'élève : en UNE transaction, les exceptions présentées (`confirmed`)
+ * sont mises à la corbeille, puis le cours est modifié. Si d'autres
+ * exceptions sont apparues entre-temps, rien n'est fait (conflit).
+ */
+export function saveCourseChangingDay(db: ScheduleDb, input: CourseInput, course: Course, confirmed: readonly CourseException[]): Promise<DayChange> {
+  return db.transaction(async () => {
+    const now = exceptionsOffDay(await db.repositories.courseExceptions.listByCourse(course.id), course, input.weekday);
+    const expected = new Set(confirmed.map((e) => `${e.id}:${e.rev}`));
+    if (now.length !== expected.size || now.some((e) => !expected.has(`${e.id}:${e.rev}`))) {
+      throw new RepositoryError("conflict", "Exceptions modifiées entre-temps");
+    }
+    for (const e of now) await db.repositories.courseExceptions.remove(e.id);
+    const teacher = await findOrCreateTeacher(db, input.teacherName);
+    const saved = await db.repositories.courses.update(course.id, courseFields(input, teacher.id), { expectedRev: course.rev });
+    return { course: saved, previous: course, removed: now, ...(teacher.created && teacher.id !== undefined ? { createdTeacherId: teacher.id } : {}) };
+  });
+}
+
+/**
+ * « Annuler » un changement de jour, en UNE transaction : le cours reprend
+ * exactement ses champs d'avant, puis ses exceptions reviennent ; un
+ * enseignant créé à cette occasion repart à la corbeille.
+ */
+export function undoDayChange(db: ScheduleDb, change: DayChange): Promise<void> {
+  return db.transaction(async () => {
+    const keys = new Set([...Object.keys(change.course), ...Object.keys(change.previous)].filter((k) => !(SYNC_KEYS as readonly string[]).includes(k)));
+    const patch = Object.fromEntries([...keys].map((k) => [k, (change.previous as unknown as Record<string, unknown>)[k]]));
+    await db.repositories.courses.update(change.course.id, patch as Parameters<typeof db.repositories.courses.update>[1], { expectedRev: change.course.rev });
+    for (const e of change.removed) await db.repositories.courseExceptions.restore(e.id);
+    if (change.createdTeacherId !== undefined) await db.repositories.teachers.remove(change.createdTeacherId);
   });
 }
 
@@ -59,11 +123,14 @@ export async function restoreCourse(db: ScheduleDb, id: Id): Promise<void> {
 }
 
 /**
- * Cours annulé ou déplacé un jour précis. Une exception déjà présente ce
- * jour-là est remplacée (un cours n'a qu'une exception par date).
+ * Cours annulé ou déplacé un jour précis (`date` : jour de la séance
+ * habituelle ; `newDate` : autre jour, pour cette séance seulement). Une
+ * exception déjà présente ce jour-là est remplacée (un cours n'a qu'une
+ * exception par date). Le cours habituel n'est jamais modifié.
  */
 export function setException(db: ScheduleDb, course: Course, date: LocalDate, change: { kind: "cancelled" } | ({ kind: "moved" } & MoveChange), existing?: CourseException): Promise<CourseException> {
-  const fields = { newStart: undefined, newEnd: undefined, newRoom: undefined, ...change };
+  // Remplace TOUT le changement précédent (un ancien nouveau jour ne reste jamais par erreur)
+  const fields = { newDate: undefined, newStart: undefined, newEnd: undefined, newRoom: undefined, ...change };
   if (existing !== undefined) return db.repositories.courseExceptions.update(existing.id, fields, { expectedRev: existing.rev });
   const draft = Object.fromEntries(Object.entries({ ...fields, courseId: course.id, date }).filter(([, v]) => v !== undefined));
   return db.repositories.courseExceptions.create(draft as Parameters<typeof db.repositories.courseExceptions.create>[0]);
@@ -74,17 +141,35 @@ export async function clearException(db: ScheduleDb, exception: CourseException)
   await db.repositories.courseExceptions.remove(exception.id);
 }
 
+/** Écrit les réglages A/B donnés (les autres réglages sont gardés). */
+async function writeWeekLetters(db: ScheduleDb, change: (current: WeekLetterSettings | undefined) => WeekLetterSettings): Promise<WeekLetterSettings> {
+  const settings = await db.repositories.settings.get();
+  const previous: WeekLetterSettings = { ...(settings?.weekAReference === undefined ? {} : { weekAReference: settings.weekAReference }), ...(settings?.weekLetterCorrections === undefined ? {} : { weekLetterCorrections: settings.weekLetterCorrections }) };
+  const next = { ...settingsInputOf(settings) };
+  delete next.weekAReference;
+  delete next.weekLetterCorrections;
+  await db.repositories.settings.save({ ...next, ...change(settings) });
+  return previous;
+}
+
 /**
- * Semaine A/B : la semaine qui contient `date` est une semaine `letter`.
- * `undefined` : « je ne sais pas » (les cours A et B sont alors signalés, jamais devinés).
+ * Semaine A/B : la semaine qui contient `date` est une semaine `letter`
+ * (`undefined` : « je ne sais pas », tout est effacé ; les cours A et B
+ * sont alors signalés, jamais devinés). Renvoie les réglages A/B
+ * d'avant, pour « Annuler ».
  */
-export async function setWeekLetter(db: ScheduleDb, date: LocalDate, letter: WeekLetter | undefined): Promise<void> {
-  const current = settingsInputOf(await db.repositories.settings.get());
-  const reference = letter === undefined ? undefined : letter === "A" ? mondayOf(date) : addDays(mondayOf(date), -7);
-  const next = { ...current };
-  if (reference === undefined) delete next.weekAReference;
-  else next.weekAReference = reference;
-  await db.repositories.settings.save(next);
+export function setWeekLetter(db: ScheduleDb, date: LocalDate, letter: WeekLetter | undefined, scope: WeekLetterScope = "fromThisWeek"): Promise<WeekLetterSettings> {
+  return writeWeekLetters(db, (current) => nextWeekLetters(current, date, letter, scope));
+}
+
+/** Retire la correction du lundi `from` ; renvoie les réglages A/B d'avant. */
+export function removeWeekCorrection(db: ScheduleDb, from: LocalDate): Promise<WeekLetterSettings> {
+  return writeWeekLetters(db, (current) => withoutCorrection(current, from));
+}
+
+/** « Annuler » : remet exactement les réglages A/B d'avant. */
+export async function restoreWeekLetters(db: ScheduleDb, previous: WeekLetterSettings): Promise<void> {
+  await writeWeekLetters(db, () => previous);
 }
 
 /** Enregistre les plages de l'élève pour son établissement (ou « custom »), confirmées par lui. */

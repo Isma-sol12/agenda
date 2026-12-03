@@ -21,7 +21,7 @@ import { isLive } from "../domain/schemas/sync";
 import { nextStamp, read, write, type DbContext } from "./context";
 import { readSettings, readValid } from "./dataset-io";
 import { RepositoryError } from "./errors";
-import { pruneSnapshots } from "./migrations";
+import { pruneSnapshots, snapshotRestorable } from "./migrations";
 import type { SnapshotEntry, SnapshotReason, StoredRecord } from "./schema";
 
 export interface ExportResult {
@@ -142,7 +142,7 @@ export interface SnapshotSummary {
   reason: SnapshotReason;
   fromVersion: number;
   toVersion: number;
-  /** Une copie prise avant une migration a l'ancienne structure : elle reste dans l'export brut. */
+  /** Copie d'une structure de base différente (migration qui transforme) : elle reste dans l'export brut. */
   restorable: boolean;
   counts: ContentCounts;
 }
@@ -157,7 +157,7 @@ export function listSnapshots(ctx: DbContext): Promise<SnapshotSummary[]> {
       reason: s.reason ?? "migration",
       fromVersion: s.fromVersion,
       toVersion: s.toVersion,
-      restorable: s.fromVersion === ctx.db.verno,
+      restorable: snapshotRestorable(s.fromVersion, ctx.db.verno, ctx.db.migrations),
       counts: countContent(rawContent(s) as never),
     }));
   });
@@ -182,7 +182,7 @@ export function restoreSnapshot(ctx: DbContext, id: string): Promise<ReplaceResu
   return write(ctx, async () => {
     const snapshot = await ctx.db.snapshots.get(id);
     if (snapshot === undefined) throw new RepositoryError("notFound", "Copie de sécurité introuvable", id);
-    if (snapshot.fromVersion !== ctx.db.verno) {
+    if (!snapshotRestorable(snapshot.fromVersion, ctx.db.verno, ctx.db.migrations)) {
       throw new RepositoryError("incompatible", "Copie d'une ancienne structure de la base : utiliser l'export brut.", { fromVersion: snapshot.fromVersion });
     }
     return replaceAllData(ctx, rawContent(snapshot) as unknown as BackupContent, "beforeRestore", { restoringSnapshot: true });

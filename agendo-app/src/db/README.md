@@ -12,7 +12,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `database.ts` | Classe Dexie, tables déclarées |
 | `schema.ts` | Tables, schéma Zod de chaque table synchronisée, formes des tables techniques |
 | `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `inUse`, `storageFull`…) |
-| `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
+| `migrations/` | Versions de la base (1, puis 2 à l'étape 3.3 : mêmes tables, aucune transformation) ; v1 figée par un test ; copie avant migration, restaurable si aucune version intermédiaire ne transforme les données (`snapshotRestorable`) ; `migrateRecords` |
 | `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
 | `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()`, `onCommit` après chaque écriture validée |
 | `subscriptions.ts` | `createChangeHub()` : prévient les écrans après chaque écriture validée, dans cet onglet et les autres (`BroadcastChannel`, message sans donnée) |

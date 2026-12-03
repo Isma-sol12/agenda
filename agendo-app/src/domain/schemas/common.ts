@@ -131,7 +131,8 @@ export const WeekPatternSchema = z.enum(["AB", "A", "B"]);
 export type WeekPattern = z.infer<typeof WeekPatternSchema>;
 
 /** Lettre d'une semaine donnée. */
-export type WeekLetter = "A" | "B";
+export const WeekLetterSchema = z.enum(["A", "B"]);
+export type WeekLetter = z.infer<typeof WeekLetterSchema>;
 
 /* ---------- Textes saisis ---------- */
 

@@ -12,8 +12,9 @@ sont toujours passées en paramètre (règle ESLint : ni `Date.now`, ni `new Dat
 
 | Fonction | Rôle |
 |---|---|
-| `daySchedule(data, date)` | Horaire d'un jour : hors année, vacances, ou cours du jour (semaines A/B, période de validité, cours déplacés et annulés). Les cours annulés restent affichés et marqués. Semaine A/B inconnue : cours A et B gardés et marqués incertains, jamais devinés. |
-| `nextCourse(data, subjectId, now, horizon = 120 j)` | Prochain cours non annulé d'une matière, commençant strictement après `now`. Vacances sautées. |
+| `daySchedule(data, date)` | Horaire d'un jour : hors année, vacances, ou cours du jour (semaines A/B avec corrections datées, période de validité, cours déplacés et annulés). Les cours annulés restent affichés et marqués. Cours déplacé vers un autre jour : « movedAway » au jour d'origine, « movedHere » au nouveau jour (même samedi, dimanche ou vacances), seulement si la séance d'origine a lieu. Semaine A/B inconnue : cours A et B gardés et marqués incertains, jamais devinés. |
+| `sessionOn(data, course, date)` | La séance habituelle d'un cours a-t-elle lieu ce jour-là (« yes », « unknown » si A/B inconnue, sinon undefined) |
+| `nextCourse(data, subjectId, now, horizon = 120 j)` | Prochain cours d'une matière (ni annulé, ni parti un autre jour ; déplacé ici compris), commençant strictement après `now`. Vacances sautées (sauf cours qui y est déplacé). |
 | `homeworkByDueDate(data, today, { includeDone })` | Devoirs groupés par échéance (en retard, aujourd'hui, demain, plus tard), triés par priorité puis création. Matière supprimée : le devoir reste visible, sans matière. |
 | `yearAverages(data, yearId, rules)` | Moyennes de période, annuelles et générale d'une année, par le moteur, avec les règles effectives. Notes invalides rendues dans `rejectedGrades` (jamais d'échec). Règles « à confirmer » rendues dans `unconfirmedRules` pour être affichées. |
 | `subjectAverages(...)` | Moyennes d'une seule matière. |
@@ -26,7 +27,7 @@ Aucune écriture ici (règle ESLint : ni Dexie, ni `src/db`) : l'écriture est d
 | Fonction | Rôle |
 |---|---|
 | `readBackupFile(file)` | Refuse un fichier de plus de 5 Mo **sans le lire** ; `Blob.text()` ou `FileReader` |
-| `parseBackupText(text)` | Taille → `JSON.parse` → format (Agendo, export brut, ancienne app, inconnu) → migrations de format → Zod → doublons. Ne lève jamais d'erreur : un code par refus |
+| `parseBackupText(text)` | Taille → `JSON.parse` → format (Agendo, export brut, ancienne app, inconnu) → migrations de format (1 → 2 stricte : `migrateFormat1To2`) → Zod → doublons. Ne lève jamais d'erreur : un code par refus |
 | `migrateFormat(raw)` | Fait passer un ancien format par chaque migration (`FORMAT_MIGRATIONS`) |
 | `previewBackup(parsed, current)` | Aperçu : éléments du fichier, éléments remplacés, incohérences |
 | `serializeBackup(backup)` | Texte du fichier ; un export plus gros que la limite d'import est produit quand même et signalé |

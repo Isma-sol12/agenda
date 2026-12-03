@@ -32,6 +32,7 @@ export type IntegrityCode =
   | "duplicateCourseException" // deux exceptions pour le même cours le même jour
   | "exceptionWrongWeekday" // exception à une date où le cours n'a pas lieu
   | "exceptionOutsideValidity" // exception hors de la période de validité du cours
+  | "exceptionNewDateOutsideYear" // cours déplacé vers une date hors de son année scolaire
   | "duplicateGoal"; // deux objectifs actifs pour la même cible et la même année
 
 export interface IntegrityIssue {
@@ -147,6 +148,10 @@ export function checkIntegrity(data: Dataset): IntegrityIssue[] {
     }
     if ((course.validFrom !== undefined && e.date < course.validFrom) || (course.validTo !== undefined && e.date > course.validTo)) {
       issues.push({ code: "exceptionOutsideValidity", collection: "courseExceptions", id: e.id, field: "date", relatedId: course.id });
+    }
+    const year = index.years.get(course.yearId);
+    if (e.newDate !== undefined && year !== undefined && (e.newDate < year.start || e.newDate > year.end)) {
+      issues.push({ code: "exceptionNewDateOutsideYear", collection: "courseExceptions", id: e.id, field: "newDate", relatedId: year.id });
     }
   }
 

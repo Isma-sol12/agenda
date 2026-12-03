@@ -17,6 +17,7 @@ import { RepositoryError } from "../../db/errors";
 import type { OpenResult } from "../../db/open";
 import { ToastProvider } from "../../ui/components/Toast";
 import { profileDraftOf } from "../setup/save";
+import { setWeekLetter } from "./actions";
 import { checkHoliday } from "./HolidayForm";
 import { ScheduleSettingsPage } from "./ScheduleSettingsPage";
 
@@ -82,6 +83,31 @@ describe("semaine A/B", () => {
     await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Une semaine B" }));
     expect(await screen.findByText("Cette semaine : semaine B.")).toBeInTheDocument();
     expect((await db.repositories.settings.get())?.weekAReference).toBe("2026-11-23");
+  });
+
+  it("corrections datées : listées, la lettre de cette semaine les suit ; « Retirer » puis « Annuler » ; refus", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, "2026-10-05" as never, "A");
+    await setWeekLetter(db, "2027-01-04" as never, "A");
+    await setWeekLetter(db, "2026-10-26" as never, "A"); // sans correction : semaine B
+    renderWith(Promise.resolve(db));
+    await screen.findByRole("heading", { name: "Corrections", level: 3 });
+    const weekCard = card("Semaine A ou B");
+    // 30 novembre : 5 semaines après la correction du 26 octobre (A) → B
+    expect(weekCard).toHaveTextContent("Cette semaine : semaine B.");
+    expect(within(weekCard).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Dès le 26.10.2026 : semaine ARetirer", "Dès le 04.01.2027 : semaine ARetirer"]);
+    await userEvent.click(within(weekCard).getByRole("button", { name: "Retirer la correction du 26.10.2026" }));
+    expect(await screen.findByText("Correction du 26.10.2026 retirée.")).toBeInTheDocument();
+    expect(await screen.findByText("Cette semaine : semaine A.")).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "A" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText("Cette semaine : semaine B.")).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2026-10-26", letter: "A" }, { from: "2027-01-04", letter: "A" }]);
+    // Refus : rien n'est retiré
+    vi.spyOn(db.repositories.settings, "save").mockRejectedValueOnce(new RepositoryError("storageFull", "plein"));
+    await userEvent.click(within(weekCard).getByRole("button", { name: "Retirer la correction du 04.01.2027" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("L'espace de stockage est plein");
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toHaveLength(2);
   });
 });
 

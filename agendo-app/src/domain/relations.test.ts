@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deleted, make, sampleDataset, uuid } from "../../tests/fixtures/domain";
 import { COLLECTION_NAMES, emptyDataset } from "./dataset";
 import { checkIntegrity } from "./relations";
-import { parseLocalDate } from "./dates";
+import { addDays, parseLocalDate } from "./dates";
 
 describe("jeu de données", () => {
   it("la liste des collections correspond exactement au jeu de données vide", () => {
@@ -140,6 +140,21 @@ describe("exceptions de cours", () => {
     expect(checkIntegrity(data)).toEqual(expected);
     data.courses = [{ ...course, validFrom: parseLocalDate("2026-11-30"), validTo: parseLocalDate("2026-11-30") }];
     expect(checkIntegrity(data)).toEqual([]);
+  });
+  it("cours déplacé vers un autre jour : la nouvelle date doit être dans l'année du cours (samedi et vacances permis)", () => {
+    const { data, exception, year } = sampleDataset();
+    const moved = (newDate: string) => [{ ...exception, kind: "moved" as const, newDate: parseLocalDate(newDate) }];
+    data.courseExceptions = moved("2026-12-05");
+    expect(checkIntegrity(data)).toEqual([]);
+    data.courseExceptions = moved(year.end);
+    expect(checkIntegrity(data)).toEqual([]);
+    for (const outside of [addDays(year.end, 1), addDays(year.start, -1)]) {
+      data.courseExceptions = moved(outside);
+      expect(checkIntegrity(data)).toEqual([{ code: "exceptionNewDateOutsideYear", collection: "courseExceptions", id: exception.id, field: "newDate", relatedId: year.id }]);
+    }
+    // Année du cours introuvable : déjà signalé comme référence cassée, pas de second signalement
+    data.years = data.years.filter((y) => y.id !== year.id);
+    expect(checkIntegrity(data).map((i) => i.code)).not.toContain("exceptionNewDateOutsideYear");
   });
 });
 

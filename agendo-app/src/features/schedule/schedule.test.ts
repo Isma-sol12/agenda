@@ -5,7 +5,8 @@ import { emptyDataset, type Dataset } from "../../domain/dataset";
 import type { LocalDate, LocalTime } from "../../domain/schemas/common";
 import { localDateOf } from "../../domain/dates";
 import { localTimeOf } from "../../domain/times";
-import type { ScheduledCourse } from "../../services/queries/schedule";
+import { daySchedule, type ScheduledCourse } from "../../services/queries/schedule";
+import { statusClass } from "./status-class";
 import {
   courseBadges,
   blockLabel,
@@ -14,6 +15,11 @@ import {
   coursesOf,
   dayEntries,
   dayInWeek,
+  dayLabelOf,
+  exceptionSummary,
+  itemKey,
+  moveWarnings,
+  sessionDateOf,
   gridBounds,
   gridMarks,
   isoWeekNumber,
@@ -269,5 +275,88 @@ describe("changement d'heure (été/hiver) et minuit, à l'heure de Genève", ()
     vi.stubEnv("TZ", "Europe/Zurich");
     expect(localDateOf(new Date("2026-12-01T22:59:00Z"))).toBe("2026-12-01");
     expect(localDateOf(new Date("2026-12-01T23:00:00Z"))).toBe("2026-12-02");
+  });
+});
+
+describe("cours déplacé vers un autre jour", () => {
+  // Mardi 1er décembre : maths 10:10–11:45 déplacé au jeudi 3 décembre 08:15–09:50 (même heure que rien), salle B1
+  const base = dataset();
+  const exception = make.courseException({ courseId: base.courses.maths.id, date: "2026-12-01", kind: "moved", newDate: "2026-12-03", newStart: "08:15", newEnd: "09:50", newRoom: "B1" });
+  const data = { ...base.data, courseExceptions: [exception] };
+  const now = { date: d("2026-12-01"), time: tm("10:30") };
+  const away = must(coursesOf(daySchedule(data, d("2026-12-01"))).find((c) => c.course.id === base.courses.maths.id));
+  const here = must(coursesOf(daySchedule(data, d("2026-12-03")))[0]);
+
+  it("jour d'origine : « Déplacé au jeudi 3 déc. », jamais « En cours »", () => {
+    expect(away.status).toBe("movedAway");
+    expect(courseBadges(away, "current")).toEqual(["Déplacé au jeudi 3 déc."]);
+    expect(courseLabel("Mathématiques", d("2026-12-01"), away, base.data.teachers, timingOf(d("2026-12-01"), away, now))).toBe(
+      "Mathématiques, 10h10–11h45 · D305 · M. Rossi, Déplacé au jeudi 3 déc., mardi 1 déc.",
+    );
+  });
+  it("nouveau jour : « Déplacé ici (du mardi 1 déc.) », nouvel horaire et nouvelle salle", () => {
+    expect(courseBadges(here, "current")).toEqual(["Déplacé ici (du mardi 1 déc.)", "En cours"]);
+    expect(blockLabel("Mathématiques", d("2026-12-03"), here, base.data.teachers, "upcoming")).toBe("Mathématiques B1, 8h15–9h50, M. Rossi, Déplacé ici (du mardi 1 déc.), jeudi 3 déc.");
+    expect(dayLabelOf(d("2026-12-05"))).toBe("samedi 5 déc.");
+  });
+  it("clé d'affichage et date de la séance", () => {
+    expect(itemKey(away)).toBe(base.courses.maths.id);
+    expect(itemKey(here)).toBe(`${base.courses.maths.id}:${exception.id}`);
+    expect(sessionDateOf(away, d("2026-12-01"))).toBe("2026-12-01");
+    expect(sessionDateOf(here, d("2026-12-03"))).toBe("2026-12-01");
+  });
+  it("classes d'affichage selon l'état", () => {
+    const classes = (["scheduled", "moved", "cancelled", "movedAway", "movedHere"] as const).map((status) => statusClass({ status }));
+    expect(classes[0]).toBe("");
+    expect(classes[1]).toBe(classes[4]);
+    expect(new Set(classes.slice(1, 4)).size).toBe(3);
+  });
+  it("samedi : la semaine affiche le samedi quand un cours y est déplacé", () => {
+    const saturday = make.courseException({ courseId: base.courses.maths.id, date: "2026-12-01", kind: "moved", newDate: "2026-12-05" });
+    expect(weekView({ ...base.data, courseExceptions: [saturday] }, d("2026-12-01")).days.map((x) => x.weekday)).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+  it("pendant des vacances : seul le cours déplacé est montré", () => {
+    const holiday = make.holiday({ start: "2026-12-21", end: "2027-01-01" });
+    const into = make.courseException({ courseId: base.courses.maths.id, date: "2026-12-15", kind: "moved", newDate: "2026-12-22" });
+    const week = weekView({ ...base.data, holidays: [holiday], courseExceptions: [into] }, d("2026-12-22"));
+    expect(week.days.map((x) => [x.schedule.kind, coursesOf(x.schedule).length])).toEqual([["holiday", 0], ["holiday", 1], ["holiday", 0], ["holiday", 0], ["holiday", 0]]);
+  });
+});
+
+describe("avertissements d'un déplacement (jamais bloquants)", () => {
+  const base = dataset();
+  const holiday = make.holiday({ label: "Vacances de Noël", start: "2026-12-21", end: "2027-01-01" });
+  const data = { ...base.data, holidays: [holiday] };
+  const maths = base.courses.maths;
+  it("autre cours au même moment : signalé ; la séance elle-même et les cours absents ne comptent pas", () => {
+    // Mardi 8 décembre, maths déplacé à 08:30 : chevauche la géographie (08:15–09:50)
+    expect(moveWarnings(data, maths, d("2026-12-08"), { date: d("2026-12-08"), start: tm("08:30"), end: tm("09:00") }).conflicts.map((c) => c.course.id)).toEqual([base.courses.geo.id]);
+    // Même horaire, même jour : pas de conflit avec soi-même
+    expect(moveWarnings(data, maths, d("2026-12-08"), { date: d("2026-12-08"), start: tm("10:10"), end: tm("11:45") })).toEqual({ holidays: [], conflicts: [] });
+    // Géographie annulée ce jour-là : plus de conflit
+    const cancelled = make.courseException({ courseId: base.courses.geo.id, date: "2026-12-08", kind: "cancelled" });
+    const withCancel = { ...data, courseExceptions: [cancelled] };
+    expect(moveWarnings(withCancel, maths, d("2026-12-08"), { date: d("2026-12-08"), start: tm("08:30"), end: tm("09:00") }).conflicts).toEqual([]);
+  });
+  it("vers un autre jour : conflits de ce jour-là ; un cours déjà déplacé ici compte", () => {
+    const moved = make.courseException({ courseId: base.courses.geo.id, date: "2026-12-08", kind: "moved", newDate: "2026-12-09", newStart: "10:00", newEnd: "11:00" });
+    const withMove = { ...data, courseExceptions: [moved] };
+    expect(moveWarnings(withMove, maths, d("2026-12-08"), { date: d("2026-12-09"), start: tm("10:10"), end: tm("11:45") }).conflicts.map((c) => c.status)).toEqual(["movedHere"]);
+    // Le cours lui-même, déjà déplacé à cette date (modification du déplacement) : pas un conflit
+    const self = make.courseException({ courseId: maths.id, date: "2026-12-08", kind: "moved", newDate: "2026-12-10" });
+    expect(moveWarnings({ ...data, courseExceptions: [self] }, maths, d("2026-12-08"), { date: d("2026-12-10"), start: tm("10:10"), end: tm("11:45") }).conflicts).toEqual([]);
+  });
+  it("vacances : leur nom est donné (l'élève confirme) ; hors de l'année : rien", () => {
+    expect(moveWarnings(data, maths, d("2026-12-15"), { date: d("2026-12-22"), start: tm("10:10"), end: tm("11:45") })).toEqual({ holidays: ["Vacances de Noël"], conflicts: [] });
+    expect(moveWarnings(data, maths, d("2026-12-15"), { date: d("2027-08-01"), start: tm("10:10"), end: tm("11:45") })).toEqual({ holidays: [], conflicts: [] });
+  });
+});
+
+describe("exceptions présentées avant un changement de jour", () => {
+  it("annulé ; déplacé (autre jour, horaire, salle : seulement ce qui change)", () => {
+    expect(exceptionSummary(make.courseException({ date: "2026-11-30" }))).toBe("Annulé le 30.11.2026");
+    expect(exceptionSummary(make.courseException({ date: "2026-11-30", kind: "moved", newRoom: "B1" }))).toBe("Déplacé le 30.11.2026 : B1");
+    expect(exceptionSummary(make.courseException({ date: "2026-11-30", kind: "moved", newStart: "10:00", newEnd: "10:45" }))).toBe("Déplacé le 30.11.2026 : 10h00–10h45");
+    expect(exceptionSummary(make.courseException({ date: "2026-11-30", kind: "moved", newDate: "2026-12-05" }))).toBe("Déplacé le 30.11.2026 : au samedi 5 déc.");
   });
 });

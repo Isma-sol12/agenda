@@ -73,7 +73,7 @@ describe("classement des erreurs d'ouverture", () => {
       migrations: [
         ...MIGRATIONS,
         {
-          version: 2,
+          version: 3,
           description: "x",
           stores: {},
           upgrade: () => Promise.reject(new Error("y")).catch(() => {
@@ -83,7 +83,7 @@ describe("classement des erreurs d'ouverture", () => {
       ],
     });
     expect(rescue.reason).toBe("migrationFailed");
-    expect(rescue.message).toContain("v2 : 42");
+    expect(rescue.message).toContain("v3 : 42");
   });
 });
 

@@ -27,7 +27,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.0 | Fondations de l'interface | validée |
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
-| 3.3 | Horaire, modification et archivage des matières | terminée, en attente de validation |
+| 3.3 | Horaire, modification et archivage des matières | terminée ; compléments (déplacement vers un autre jour, corrections A/B, changement de jour) en attente de validation |
 | 3.4 | Devoirs | — |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
@@ -196,8 +196,7 @@ habituelle, enseignant·e). Un nom du catalogue inchangé reste traduit. « Arch
 confirmation ; rien n'est supprimé (ses cours restent dans l'horaire) ; section « Archivées » avec
 « Réactiver » et « Annuler » dans le message.
 
-**Différences assumées avec la maquette** : un cours déplacé l'est à la même date (pas vers un autre
-jour) ; pas de partage par QR code, d'import ICS ni de grille de saisie rapide par glisser-déposer ;
+**Différences assumées avec la maquette** : pas de partage par QR code, d'import ICS ni de grille de saisie rapide par glisser-déposer ;
 pas d'actions « absent / retard / partager » ; devoirs et évaluations dans la fiche d'un cours viendront
 avec 3.4 et 3.5. Le nom lu d'un cours commence par son texte visible (« Mathématiques D305, 10h10–11h45,
 …, mardi 1 déc. ») pour la commande vocale (WCAG 2.5.3).
@@ -210,3 +209,38 @@ visible ; texte visible des blocs collé (« FrançaisB? »).
 
 **Nombre de tests** : 1 341 tests Vitest (1 184 après 3.2, + 157) ; 41 tests e2e (35 + 6), dont 18
 contrôles axe (thèmes clair et sombre).
+
+### 3.3 — Compléments demandés à la relecture (en attente de validation)
+
+| Demande | Réalisation |
+|---|---|
+| Déplacer un cours vers un autre jour, cette date seulement | « Déplacé ce jour-là… » → « Le même jour » / « Un autre jour » : n'importe quelle date de l'année scolaire, samedi et dimanche compris ; nouvel horaire et salle facultatifs. Exception `newDate` sur la séance d'origine : le cours habituel et les autres semaines ne changent jamais |
+| Affichage aux deux jours | Jour d'origine : le cours reste à sa place, estompé, « Déplacé au samedi 5 déc. » ; nouveau jour : « Déplacé ici (du mardi 1 déc.) », la colonne Sa/Di apparaît. Un déplacement n'apparaît que si la séance d'origine a vraiment lieu (bon jour, validité, semaine A/B, pas de vacances) : jamais un cours inventé. « Prochain cours » suit le nouveau jour |
+| Vacances, conflit | Nouvelle date pendant des vacances : avertissement nommant les vacances et case « Je confirme » obligatoire ; autre cours au même moment : avertissement, sans blocage ; date hors de l'année : refusée |
+| Rétablir | Depuis le jour d'origine comme depuis le nouveau jour : « Rétablir le cours le 01.12.2026 » |
+| Corrections A/B datées | Feuille « Semaine A ou B ? » : « À partir de cette semaine » **choisi par défaut** (correction datée du lundi : les semaines d'avant ne changent jamais) ou « Pour toute l'année » (nouvelle référence, corrections retirées) ; « Je ne sais pas » efface tout. Chaque choix a « Annuler » (réglages A/B d'avant rendus exactement). Réglages de l'horaire : liste « Dès le 04.01.2027 : semaine A » avec « Retirer » et « Annuler » |
+| Rappel de reprise | Après des vacances couvrant au moins une semaine entière (lundi–vendredi), s'il y a des cours A ou B et une lettre connue : « Après « Vacances de Noël », la semaine du 4 janv. sera une semaine B (selon l'alternance). Est-ce bien le cas ? » [Oui, semaine B] [Non, semaine A]. Affiché dès la dernière semaine d'école avant les vacances (vacances accolées comprises) jusqu'à la fin de la semaine de reprise, et chaque fois que l'élève regarde la semaine de reprise ; disparaît une fois répondu (réponse enregistrée comme correction datée, annulable). Semaine entièrement en vacances : badge « Vacances » |
+| Changer le jour habituel d'un cours qui a des exceptions | Défaut corrigé (avant : refus « informations non valides »). Aucune suppression automatique : les annulations et déplacements concernés sont **présentés un par un** (« Annulé le 30.11.2026 », « Déplacé le 07.12.2026 : au mercredi 9 déc. · 13h30–14h15 · B104 ») ; rien ne change sans « Changer le jour ». Une transaction : exceptions à la corbeille puis cours modifié ; si les exceptions ont changé entre-temps, rien n'est fait. « Annuler » (une transaction) : le cours reprend exactement ses champs d'avant et ses exceptions reviennent |
+
+**Sauvegardes : format 2, géré explicitement.** Les deux nouveaux champs (`courseExceptions[].newDate`,
+`settings.weekLetterCorrections`) font passer le format de sauvegarde de 1 à 2 :
+- un fichier 1 (toutes les sauvegardes faites jusqu'ici) est toujours lu : migration 1 → 2 stricte (un
+  fichier « 1 » qui contiendrait déjà un champ du format 2 est refusé, jamais accepté en silence) ;
+- une version plus ancienne d'Agendo refuse un fichier 2 avec le message existant « version plus récente
+  d'Agendo » ; aucune incompatibilité silencieuse ;
+- la base passe en version 2 (mêmes tables, aucune transformation) : une ancienne version d'Agendo ouvre
+  alors le mode secours « version plus récente » au lieu de mettre les nouveaux champs en quarantaine ;
+  la copie de sécurité prise avant le passage en version 2 reste restaurable (`snapshotRestorable`).
+Testé : vrai passage d'une base 1 → 2 (données identiques, copie restaurable), fichiers 1 et 2, refus du 3.
+
+**« Annuler » d'un changement de jour : ce qui est rendu exactement.** Tout le contenu métier (cours,
+exceptions, tous les autres enregistrements) redevient identique ; seuls les champs de suivi avancent
+(`rev`, `updatedAt`, `updatedBy`) et le journal des suppressions garde la trace des deux opérations,
+comme pour toute restauration. Seul cas particulier : un enseignant **nouvellement créé** en même temps
+(nom saisi dans le même formulaire) repart à la corbeille, d'où il reste restaurable.
+
+**Corrigé grâce aux contrôles axe** : contraste du texte secondaire d'une carte de choix sélectionnée
+(clair et sombre).
+
+**Nombre de tests** : 1 424 tests Vitest (1 341 avant ces compléments, + 83) ; 46 tests e2e (41 + 5),
+dont 20 contrôles axe (thèmes clair et sombre).

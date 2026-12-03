@@ -3,8 +3,9 @@
 
    Pour le cours touché, à la date touchée : salle, enseignant, horaire,
    plages (H3–H4), semaine A/B, autres cours de la matière. Actions de
-   CE jour-là (annulé, déplacé, rétablir), puis modifier ou supprimer le
-   cours. Les devoirs et évaluations liés viendront avec les étapes 3.4
+   CE jour-là (annulé, déplacé le même jour ou vers un autre jour,
+   rétablir — depuis le jour d'origine comme depuis le nouveau jour),
+   puis modifier ou supprimer le cours. Les devoirs et évaluations liés viendront avec les étapes 3.4
    et 3.5.
    ========================================================= */
 import { useState, type CSSProperties } from "react";
@@ -21,7 +22,7 @@ import { Sheet } from "../../ui/components/Sheet";
 import { subjectName } from "../subjects/subjects";
 import { clearException, setException } from "./actions";
 import { scheduleErrorMessage } from "./course-form";
-import { patternLabel, roomOf, teacherOf, weekdayLabel } from "./schedule";
+import { dayLabelOf, patternLabel, roomOf, sessionDateOf, teacherOf, weekdayLabel } from "./schedule";
 import { slotSpanLabel, slotsMatching } from "./slots";
 import type { ScheduleData } from "./useSchedule";
 import styles from "./Schedule.module.css";
@@ -50,7 +51,26 @@ export function CourseDetail({ db, schedule, item, date, onClose, onEdit, onMove
     .sort((a, b) => a.weekday - b.weekday || compareText(a.start, b.start));
   const room = roomOf(item);
   const teacher = teacherOf(item, schedule.allTeachers);
-  const day = formatDisplayDate(date);
+  // Séance concernée : celle d'origine pour un cours déplacé ici depuis un autre jour
+  const session = sessionDateOf(item, date);
+  const day = formatDisplayDate(session);
+  const exception = item.exception;
+  const movedLine = [formatTimeRange(exception?.newStart ?? course.start, exception?.newEnd ?? course.end), exception?.newRoom ?? course.room].filter((x) => x !== undefined).join(" · ");
+
+  function dayState(): string {
+    switch (item.status) {
+      case "cancelled":
+        return t("exception.isCancelled");
+      case "moved":
+        return t("exception.isMoved", { line: movedLine });
+      case "movedAway":
+        return t("exception.isMovedAway", { date: dayLabelOf(exception?.newDate as LocalDate), line: movedLine });
+      case "movedHere":
+        return t("exception.isMovedHere", { date: dayLabelOf(session), line: movedLine });
+      default:
+        return t("exception.normal");
+    }
+  }
 
   async function run(action: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -92,28 +112,23 @@ export function CourseDetail({ db, schedule, item, date, onClose, onEdit, onMove
 
         {item.weekUncertain && <p className={styles.notice}>{t("course.uncertain", { letter: course.week })}</p>}
 
-        <h3 className={styles.sectionTitle}>{t("course.onDay", { date: day })}</h3>
+        <h3 className={styles.sectionTitle}>{t("course.onDay", { date: formatDisplayDate(date) })}</h3>
         <p className={styles.dayState} role="status">
-          {done ??
-            (item.status === "cancelled"
-              ? t("exception.isCancelled")
-              : item.status === "moved"
-                ? t("exception.isMoved", { line: [formatTimeRange(item.start, item.end), item.room].filter((x) => x !== undefined).join(" · ") })
-                : t("exception.normal"))}
+          {done ?? dayState()}
         </p>
         {error !== undefined && <p role="alert" className={styles.error}>{error}</p>}
         {done === undefined && (
           <div className={styles.actions}>
-            {item.exception === undefined ? (
+            {exception === undefined ? (
               <>
-                <Button variant="secondary" disabled={busy} onClick={() => void run(() => setException(db, course, date, { kind: "cancelled" }), t("exception.cancelledDone", { date: day }))}>
+                <Button variant="secondary" disabled={busy} onClick={() => void run(() => setException(db, course, session, { kind: "cancelled" }), t("exception.cancelledDone", { date: day }))}>
                   {t("exception.cancel")}
                 </Button>
                 <Button variant="secondary" disabled={busy} onClick={onMove}>{t("exception.move")}</Button>
               </>
             ) : (
-              <Button variant="secondary" disabled={busy} onClick={() => void run(() => clearException(db, item.exception as NonNullable<typeof item.exception>), t("exception.clearedDone", { date: day }))}>
-                {t("exception.clear")}
+              <Button variant="secondary" disabled={busy} onClick={() => void run(() => clearException(db, exception), t("exception.clearedDone", { date: day }))}>
+                {exception.newDate === undefined ? t("exception.clear") : t("exception.clearMoved", { date: day })}
               </Button>
             )}
           </div>

@@ -8,24 +8,29 @@
    moment qu'un autre est signalé, sans bloquer (cours A/B, options).
    Saisie gardée en cas d'erreur ; feuille non fermable pendant
    l'écriture ; rien n'est écrit si l'enregistrement échoue.
+   Changer le jour habituel d'un cours qui a des annulations ou
+   déplacements : ils sont d'abord PRÉSENTÉS un par un, et rien ne change
+   sans confirmation explicite (jamais de suppression automatique) ; le
+   changement est ensuite annulable (« Annuler » du message).
    ========================================================= */
 import { useId, useState, type FormEvent } from "react";
 import type { ReadyDatabase } from "../../db/open";
-import type { Course } from "../../domain/schemas/course";
+import type { Course, CourseException } from "../../domain/schemas/course";
 import type { WeekPattern } from "../../domain/schemas/common";
 import { formatTimeRange } from "../../domain/display-time";
 import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
 import { ChoiceGroup } from "../../ui/components/ChoiceGroup";
+import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
 import { SelectField } from "../../ui/components/SelectField";
 import { Sheet } from "../../ui/components/Sheet";
 import { TextField } from "../../ui/components/TextField";
 import { TimeField } from "../../ui/components/TimeField";
 import { subjectName } from "../subjects/subjects";
-import { saveCourse } from "./actions";
-import { checkCourse, initialCourseValues, MAX_ROOM, MAX_TEACHER, overlappingCourses, scheduleErrorMessage, subjectDefaults, type CourseErrors, type CourseFormValues, type TimeMode } from "./course-form";
-import { patternLabel, weekdayLabel, WEEKDAYS } from "./schedule";
+import { exceptionsOffDay, saveCourse, saveCourseChangingDay, type DayChange } from "./actions";
+import { checkCourse, initialCourseValues, MAX_ROOM, MAX_TEACHER, overlappingCourses, scheduleErrorMessage, subjectDefaults, type CourseErrors, type CourseFormValues, type CourseInput, type TimeMode } from "./course-form";
+import { exceptionSummary, patternLabel, weekdayLabel, WEEKDAYS } from "./schedule";
 import type { ScheduleData } from "./useSchedule";
 import styles from "./Schedule.module.css";
 
@@ -35,7 +40,8 @@ interface Props {
   course?: Course;
   weekday?: number;
   onClose: () => void;
-  onSaved: (course: Course) => void;
+  /** `change` : le jour habituel a changé et des exceptions ont été retirées (annulable). */
+  onSaved: (course: Course, change?: DayChange) => void;
 }
 
 const PATTERNS: WeekPattern[] = ["AB", "A", "B"];
@@ -49,6 +55,8 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
   const [errors, setErrors] = useState<CourseErrors>({});
   const [failure, setFailure] = useState<string>();
   const [saving, setSaving] = useState(false);
+  // Changement de jour : exceptions à présenter avant toute modification
+  const [pending, setPending] = useState<{ input: CourseInput; exceptions: CourseException[] }>();
   const set = (patch: Partial<CourseFormValues>) => setValues((v) => ({ ...v, ...patch }));
   const title = course === undefined ? t("course.new") : t("course.editTitle");
 
@@ -71,6 +79,13 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
       return;
     }
     setErrors({});
+    if (course !== undefined && check.input.weekday !== course.weekday) {
+      const exceptions = exceptionsOffDay(live(schedule.data, "courseExceptions"), course, check.input.weekday);
+      if (exceptions.length > 0) {
+        setPending({ input: check.input, exceptions });
+        return;
+      }
+    }
     setSaving(true);
     try {
       const saved = await saveCourse(db, check.input, course === undefined ? { yearId: yearId as NonNullable<typeof yearId> } : { course });
@@ -79,6 +94,37 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
       setFailure(scheduleErrorMessage(error));
       setSaving(false);
     }
+  }
+
+  async function confirmDayChange(edited: Course, input: CourseInput, exceptions: CourseException[]) {
+    try {
+      const change = await saveCourseChangingDay(db, input, edited, exceptions);
+      onSaved(change.course, change);
+    } catch (error) {
+      setPending(undefined);
+      setFailure(scheduleErrorMessage(error));
+    }
+  }
+
+  if (pending !== undefined && course !== undefined) {
+    return (
+      <ConfirmDialog
+        open
+        danger
+        title={t("course.dayChange.title", { name: subjectName(current as NonNullable<typeof current>) })}
+        message={t("course.dayChange.text", { from: weekdayLabel(course.weekday, "long"), to: weekdayLabel(pending.input.weekday, "long") })}
+        confirmLabel={t("course.dayChange.confirm")}
+        busyLabel={t("course.dayChange.busy")}
+        onConfirm={() => confirmDayChange(course, pending.input, pending.exceptions)}
+        onCancel={() => setPending(undefined)}
+      >
+        <ul className={styles.removedList} aria-label={t("course.dayChange.list")}>
+          {pending.exceptions.map((e) => (
+            <li key={e.id}>{exceptionSummary(e)}</li>
+          ))}
+        </ul>
+      </ConfirmDialog>
+    );
   }
 
   return (

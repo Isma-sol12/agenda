@@ -209,5 +209,83 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("heading", { name: "Archivées (1)" })).toBeVisible();
       await expectNoViolations(page, "matières archivées");
     });
+
+    test("Horaire, compléments : déplacement vers un autre jour (vacances, conflit), semaine A/B datée, reprise, changement de jour", async ({ page }) => {
+      test.setTimeout(120_000);
+      // Lundi 14 décembre 2026 : le rappel de reprise après Noël est affiché
+      await page.clock.install({ time: new Date("2026-12-14T09:00:00+01:00") });
+      await completeCollegeSetup(page);
+      await page.getByRole("link", { name: "Horaire" }).click();
+      await addCourse(page, { subject: "📐 Mathématiques", day: "lundi", from: "H1", to: "H2", room: "D305", week: "Semaine A" });
+      await addCourse(page, { subject: "📖 Français", day: "mardi", from: "H1", to: "H2" });
+      await page.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Une semaine A" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.getByRole("link", { name: /Réglages de l.horaire/ }).click();
+      await page.getByRole("button", { name: "Ajouter des vacances" }).click();
+      const holiday = page.getByRole("form", { name: "Ajouter des vacances" });
+      await holiday.getByRole("textbox", { name: "Nom" }).fill("Vacances de Noël");
+      await holiday.getByRole("textbox", { name: "Premier jour" }).fill("21.12.2026");
+      await holiday.getByRole("textbox", { name: "Dernier jour" }).fill("01.01.2027");
+      await holiday.getByRole("button", { name: "Enregistrer" }).click();
+      await page.getByRole("link", { name: "Horaire", exact: true }).first().click();
+      await expect(page.getByRole("list", { name: "À vérifier" })).toContainText("Vacances de Noël");
+      await expectNoViolations(page, "rappel de reprise");
+
+      // Feuille A/B avec la portée (« À partir de cette semaine » par défaut)
+      await page.getByRole("button", { name: "Semaine A : choisir la semaine A ou B" }).click();
+      await expect(page.getByRole("dialog").getByRole("radio", { name: /^À partir de cette semaine/ })).toBeChecked();
+      await expectNoViolations(page, "feuille semaine A/B avec portée");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await page.getByRole("list", { name: "À vérifier" }).getByRole("button", { name: "Non, semaine A" }).click();
+      await expect(page.getByRole("list", { name: "À vérifier" })).toHaveCount(0);
+
+      // Déplacement vers un jour de vacances, au même moment qu'un autre cours
+      await page.getByRole("button", { name: /^Français\b.*, mardi 15 déc\.$/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Déplacé ce jour-là…" }).click();
+      const move = page.getByRole("form", { name: /déplacé le/ });
+      await move.getByRole("radio", { name: "Un autre jour" }).check();
+      await move.getByRole("textbox", { name: "Nouvelle date" }).fill("14.12.2026");
+      await expect(move.getByText(/au même moment que Mathématiques/)).toBeVisible();
+      await expectNoViolations(page, "déplacement : conflit");
+      await move.getByRole("textbox", { name: "Nouvelle date" }).fill("22.12.2026");
+      await expect(move.getByRole("checkbox", { name: /Je confirme/ })).toBeVisible();
+      await move.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(move.getByRole("alert")).toBeVisible();
+      await expectNoViolations(page, "déplacement : vacances à confirmer");
+      await move.getByRole("checkbox", { name: /Je confirme/ }).check();
+      await move.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(move).toHaveCount(0);
+      await expectNoViolations(page, "vue semaine : cours parti un autre jour");
+      await page.getByRole("button", { name: "Semaine suivante" }).click();
+      await expect(page.getByRole("button", { name: /Déplacé ici/ })).toBeVisible();
+      await expectNoViolations(page, "vue semaine : vacances avec un cours déplacé ici");
+      await page.getByRole("button", { name: "Jour", exact: true }).click();
+      await page.getByRole("button", { name: /^Ma 22 / }).click();
+      await expect(page.getByRole("button", { name: /Déplacé ici/ })).toBeVisible();
+      await expectNoViolations(page, "vue jour : vacances avec un cours déplacé ici");
+      await page.getByRole("button", { name: /Déplacé ici/ }).click();
+      await expect(page.getByRole("dialog", { name: "Français" })).toBeVisible();
+      await expectNoViolations(page, "fiche : cours déplacé ici");
+      await page.getByRole("dialog").getByRole("button", { name: "Fermer", exact: true }).click();
+      await page.getByRole("button", { name: "Semaine", exact: true }).click();
+
+      // Changement du jour habituel : exceptions présentées
+      await page.getByRole("button", { name: "Semaine précédente" }).click();
+      await page.getByRole("button", { name: /^Français\b.*, mardi 15 déc\.$/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Modifier le cours" }).click();
+      const edit = page.getByRole("form", { name: "Modifier le cours" });
+      await edit.getByRole("radio", { name: "jeudi", exact: true }).check();
+      await edit.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      await expectNoViolations(page, "confirmation du changement de jour");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Annuler" }).click();
+      await edit.getByRole("button", { name: "Annuler" }).click();
+
+      await page.getByRole("link", { name: /Réglages de l.horaire/ }).click();
+      await expect(page.getByText("Dès le 04.01.2027 : semaine A")).toBeVisible();
+      await expectNoViolations(page, "réglages : corrections A/B");
+    });
   });
 }

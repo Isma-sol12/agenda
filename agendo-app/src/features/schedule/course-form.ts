@@ -4,15 +4,19 @@
    - Cours : matière, jour, horaire (plages H1… ou heures libres),
      semaine A, B ou les deux, salle et enseignant (repris de la matière
      s'ils y sont renseignés).
-   - Cours déplacé un jour précis : nouvel horaire et/ou nouvelle salle.
+   - Cours déplacé un jour précis : le même jour (nouvel horaire et/ou
+     nouvelle salle) ou vers un autre jour de l'année scolaire.
    Contrôles de confort seulement : la validation qui fait foi est celle
    des dépôts (Zod + intégrité), avant chaque écriture.
    ========================================================= */
 import type { Course, CourseException } from "../../domain/schemas/course";
-import type { Id, LocalTime, WeekPattern } from "../../domain/schemas/common";
+import type { AcademicYear } from "../../domain/schemas/academic";
+import type { Id, LocalDate, LocalTime, WeekPattern } from "../../domain/schemas/common";
 import type { LessonSlot } from "../../domain/schemas/student";
 import type { Subject, Teacher } from "../../domain/schemas/subject";
 import { parseDisplayTime } from "../../domain/display-time";
+import { formatDisplayDate } from "../../domain/display-date";
+import { tryLocalDate } from "../../domain/dates";
 import { timeRangesOverlap } from "../../domain/times";
 import { RepositoryError } from "../../db/errors";
 import { t } from "../../i18n";
@@ -140,22 +144,48 @@ export function overlappingCourses(courses: readonly Course[], input: CourseInpu
 
 /* ---------- Cours déplacé un jour précis ---------- */
 
+/** Le même jour (autre horaire ou salle) ou un autre jour (n'importe lequel, samedi et dimanche compris). */
+export type MoveDay = "same" | "other";
+
 export interface MoveValues {
+  day: MoveDay;
+  /** Nouvelle date (« AAAA-MM-JJ » ou texte en cours de saisie), pour « un autre jour ». */
+  date: string;
   start: string;
   end: string;
   room: string;
 }
 
-export type MoveChange = Pick<CourseException, "newStart" | "newEnd" | "newRoom">;
+export const EMPTY_MOVE: MoveValues = { day: "same", date: "", start: "", end: "", room: "" };
+
+export type MoveChange = Pick<CourseException, "newDate" | "newStart" | "newEnd" | "newRoom">;
 export type MoveCheck = { ok: true; change: MoveChange } | { ok: false; error: string };
 
-/** Nouvel horaire (début ET fin) et/ou nouvelle salle ; au moins un changement. */
-export function checkMove(values: MoveValues, course: Pick<Course, "start" | "end" | "room">): MoveCheck {
+/** Contexte de la séance déplacée : sa date et l'année scolaire du cours. */
+export interface MoveContext {
+  origin: LocalDate;
+  year: Pick<AcademicYear, "start" | "end">;
+}
+
+/**
+ * Le même jour : nouvel horaire (début ET fin) et/ou nouvelle salle, au moins un changement.
+ * Un autre jour : une date valide, différente, dans l'année scolaire du cours ; horaire et salle facultatifs.
+ */
+export function checkMove(values: MoveValues, course: Pick<Course, "start" | "end" | "room">, context: MoveContext): MoveCheck {
   const room = clean(values.room);
   const startText = values.start.trim();
   const endText = values.end.trim();
-  if ([...room].length > MAX_ROOM) return { ok: false, error: t("course.error.room", { max: MAX_ROOM }) };
   const change: MoveChange = {};
+  if (values.day === "other") {
+    const date = tryLocalDate(values.date);
+    if (date === undefined) return { ok: false, error: t("course.error.moveDate") };
+    if (date === context.origin) return { ok: false, error: t("course.error.sameDate") };
+    if (date < context.year.start || date > context.year.end) {
+      return { ok: false, error: t("course.error.outsideYear", { start: formatDisplayDate(context.year.start), end: formatDisplayDate(context.year.end) }) };
+    }
+    change.newDate = date;
+  }
+  if ([...room].length > MAX_ROOM) return { ok: false, error: t("course.error.room", { max: MAX_ROOM }) };
   if (startText !== "" || endText !== "") {
     const start = parseDisplayTime(startText);
     const end = parseDisplayTime(endText);

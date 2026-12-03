@@ -19,6 +19,7 @@ import type { OpenResult } from "../../db/open";
 import { emptyDataset } from "../../domain/dataset";
 import { ToastProvider } from "../../ui/components/Toast";
 import { profileDraftOf } from "../setup/save";
+import { setWeekLetter } from "./actions";
 import { SchedulePage } from "./SchedulePage";
 
 /** Lundi 30 novembre 2026, 8h20 (heure de l'appareil). */
@@ -130,7 +131,8 @@ describe("vue semaine", () => {
     expect(screen.queryByRole("button", { name: "Revenir à aujourd'hui" })).toBeNull();
     for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "Semaine suivante" }));
     expect(screen.getByText("21 déc. – 25 déc.")).toBeInTheDocument();
-    expect(screen.getAllByText("Vacances")).toHaveLength(5);
+    expect(screen.getAllByText("Vacances")).toHaveLength(6); // cinq colonnes, et le badge de la semaine
+    expect(screen.getByRole("button", { name: "Vacances : choisir la semaine A ou B" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Semaine précédente" }));
     expect(screen.getByText("14 déc. – 18 déc.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Revenir à aujourd'hui" }));
@@ -319,6 +321,91 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     expect(moved).toMatchObject({ kind: "moved", date: "2026-12-01", newStart: "13:30", newEnd: "14:15", newRoom: "B104" });
   });
 
+  it("déplacé vers un autre jour (un samedi) : visible aux deux jours ; rétabli depuis le nouveau jour ; autres semaines intactes", async () => {
+    const { db, ids } = await device();
+    renderWith(Promise.resolve(db));
+    await userEvent.click(await course(FRENCH_TUESDAY));
+    await userEvent.click(await screen.findByRole("button", { name: "Déplacé ce jour-là…" }));
+    const form = await screen.findByRole("form", { name: "Français : déplacé le 01.12.2026" });
+    expect(within(form).getByRole("radio", { name: "Le même jour" })).toBeChecked();
+    expect(within(form).queryByRole("textbox", { name: "Nouvelle date" })).toBeNull();
+    await userEvent.click(within(form).getByRole("radio", { name: "Un autre jour" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent("Date incomplète ou impossible");
+    await userEvent.type(within(form).getByRole("textbox", { name: "Nouvelle date" }), "01.12.2026");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent("C'est déjà le jour de ce cours");
+    await userEvent.clear(within(form).getByRole("textbox", { name: "Nouvelle date" }));
+    await userEvent.type(within(form).getByRole("textbox", { name: "Nouvelle date" }), "05.12.2026");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Cours de Français déplacé.")).toBeInTheDocument();
+    const [moved] = await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id);
+    expect(moved).toMatchObject({ kind: "moved", date: "2026-12-01", newDate: "2026-12-05" });
+    expect(moved).not.toHaveProperty("newStart");
+    // Le cours habituel n'a pas changé
+    expect(await db.repositories.courses.get(ids.frenchCourse.id)).toEqual(ids.frenchCourse);
+    // Mardi : toujours là, « Déplacé au samedi 5 déc. » ; samedi : la colonne apparaît, « Déplacé ici »
+    expect(await course(/^Français\b.*, Déplacé au samedi 5 déc\., .*mardi 1 déc\.$/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "samedi 5 déc." })).toBeInTheDocument();
+    await userEvent.click(await course(/^Français\b.*, Déplacé ici \(du mardi 1 déc\.\), .*samedi 5 déc\.$/));
+    const sheet = await screen.findByRole("dialog", { name: "Français" });
+    expect(within(sheet).getByRole("status")).toHaveTextContent("Cours déplacé ici, seulement cette fois (séance du mardi 1 déc.) : 10h15–11h00.");
+    expect(within(sheet).queryByRole("button", { name: "Déplacé ce jour-là…" })).toBeNull();
+    await userEvent.click(within(sheet).getByRole("button", { name: "Rétablir le cours le 01.12.2026" }));
+    expect(await within(sheet).findByText("Cours rétabli le 01.12.2026.")).toBeInTheDocument();
+    expect(await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id)).toEqual([]);
+    await userEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => expect(screen.queryByRole("region", { name: "samedi 5 déc." })).toBeNull());
+    // Semaine suivante : rien n'a changé
+    await userEvent.click(screen.getByRole("button", { name: "Semaine suivante" }));
+    expect((await course(/^Français\b.*, mardi 8 déc\.$/)).getAttribute("aria-label")).not.toContain("Déplacé");
+  });
+
+  it("rétabli depuis le jour d'origine ; fiche du jour d'origine : « déplacé au … »", async () => {
+    const { db, ids } = await device();
+    await db.repositories.courseExceptions.create({ courseId: ids.frenchCourse.id, date: "2026-12-01" as never, kind: "moved", newDate: "2026-12-03" as never, newRoom: "A1" });
+    renderWith(Promise.resolve(db));
+    expect(await course(/^Français A1\b.*, Déplacé ici \(du mardi 1 déc\.\), .*jeudi 3 déc\.$/)).toBeInTheDocument();
+    await userEvent.click(await course(/^Français\b.*, Déplacé au jeudi 3 déc\., .*mardi 1 déc\.$/));
+    const sheet = await screen.findByRole("dialog", { name: "Français" });
+    expect(within(sheet).getByRole("status")).toHaveTextContent("Ce jour-là, le cours est déplacé au jeudi 3 déc. : 10h15–11h00 · A1.");
+    await userEvent.click(within(sheet).getByRole("button", { name: "Rétablir le cours le 01.12.2026" }));
+    expect(await within(sheet).findByText("Cours rétabli le 01.12.2026.")).toBeInTheDocument();
+    expect(await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id)).toEqual([]);
+  });
+
+  it("vers un jour de vacances : avertissement, confirmation obligatoire ; autre cours au même moment : signalé sans bloquer", async () => {
+    const { db, ids } = await device();
+    renderWith(Promise.resolve(db));
+    await userEvent.click(await course(FRENCH_TUESDAY));
+    await userEvent.click(await screen.findByRole("button", { name: "Déplacé ce jour-là…" }));
+    const form = await screen.findByRole("form");
+    await userEvent.click(within(form).getByRole("radio", { name: "Un autre jour" }));
+    const dateField = within(form).getByRole("textbox", { name: "Nouvelle date" });
+    // Lundi 7 décembre à 8h00 : même moment que les mathématiques
+    await userEvent.type(dateField, "07.12.2026");
+    await userEvent.type(within(form).getByRole("textbox", { name: "Nouveau début" }), "8h00");
+    await userEvent.type(within(form).getByRole("textbox", { name: "Nouvelle fin" }), "8h45");
+    expect(form).toHaveTextContent("Attention : au même moment que Mathématiques (8h00–8h45). Tu peux enregistrer quand même.");
+    // Hors de l'année scolaire : refusé
+    await userEvent.clear(dateField);
+    await userEvent.type(dateField, "01.07.2027");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent("Cette date est en dehors de ton année scolaire (du 24.08.2026 au 25.06.2027).");
+    // Pendant les vacances de Noël
+    await userEvent.clear(dateField);
+    await userEvent.type(dateField, "22.12.2026");
+    expect(form).toHaveTextContent("Le 22.12.2026, ce sont les vacances (Vacances de Noël).");
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(within(form).getByRole("alert")).toHaveTextContent("Coche la case pour confirmer le cours pendant les vacances.");
+    expect(await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id)).toEqual([]);
+    await userEvent.click(within(form).getByRole("checkbox", { name: "Je confirme : ce cours a lieu pendant les vacances" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Cours de Français déplacé.")).toBeInTheDocument();
+    const [moved] = await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id);
+    expect(moved).toMatchObject({ date: "2026-12-01", newDate: "2026-12-22", newStart: "08:00", newEnd: "08:45" });
+  });
+
   it("feuille de déplacement : « Annuler » la ferme sans rien écrire", async () => {
     const { db, ids } = await device();
     renderWith(Promise.resolve(db));
@@ -403,6 +490,72 @@ describe("ajouter, modifier, supprimer un cours", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
+  it("changer le jour d'un cours qui a des exceptions : présentées d'abord, rien sans confirmation, puis « Annuler » rend tout", async () => {
+    const { db, ids } = await device();
+    await db.repositories.courseExceptions.create({ courseId: ids.mathsCourse.id, date: "2026-12-07" as never, kind: "moved", newDate: "2026-12-09" as never, newStart: "13:30" as never, newEnd: "14:15" as never, newRoom: "B104" });
+    renderWith(Promise.resolve(db));
+    await userEvent.click(await course(MATHS_MONDAY));
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier le cours" }));
+    let form = await screen.findByRole("form", { name: "Modifier le cours" });
+    await userEvent.click(within(form).getByRole("radio", { name: "jeudi" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    // Présentées une par une, avant toute modification
+    let dialog = await screen.findByRole("alertdialog", { name: "Changer le jour du cours de Mathématiques ?" });
+    expect(dialog).toHaveAccessibleDescription(/l'ancien jour \(lundi\).*nouveau jour \(jeudi\).*tu pourras annuler/);
+    expect(within(dialog).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Annulé le 30.11.2026", "Déplacé le 07.12.2026 : au mercredi 9 déc. · 13h30–14h15 · B104"]);
+    expect(within(dialog).getByRole("button", { name: "Annuler" })).toHaveFocus();
+    // « Annuler » : retour au formulaire, rien n'est écrit
+    await userEvent.click(within(dialog).getByRole("button", { name: "Annuler" }));
+    form = await screen.findByRole("form", { name: "Modifier le cours" });
+    expect(within(form).getByRole("radio", { name: "jeudi" })).toBeChecked();
+    expect((await db.repositories.courses.get(ids.mathsCourse.id))?.weekday).toBe(1);
+    expect(await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).toHaveLength(2);
+    // Confirmation explicite
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Changer le jour" }));
+    expect(await screen.findByText("Cours de Mathématiques modifié. Retirés de l'ancien jour : 2.")).toBeInTheDocument();
+    expect((await db.repositories.courses.get(ids.mathsCourse.id))?.weekday).toBe(4);
+    expect(await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).toEqual([]);
+    // « Annuler » : le cours revient au lundi, avec ses deux exceptions
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(async () => expect((await db.repositories.courses.get(ids.mathsCourse.id))?.weekday).toBe(1));
+    expect((await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).map((e) => e.date).sort()).toEqual(["2026-11-30", "2026-12-07"]);
+    expect((await course(MATHS_MONDAY)).getAttribute("aria-label")).toContain("Annulé");
+  });
+
+  it("changement de jour : sans exception, enregistré directement ; refusé ou « Annuler » impossible : message clair", async () => {
+    const { db, ids } = await device();
+    renderWith(Promise.resolve(db));
+    // Français (mardi) n'a aucune exception : pas de confirmation
+    await userEvent.click(await course(FRENCH_TUESDAY));
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier le cours" }));
+    let form = await screen.findByRole("form", { name: "Modifier le cours" });
+    await userEvent.click(within(form).getByRole("radio", { name: "mercredi" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    expect(await screen.findByText("Cours de Français modifié.")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Maths : écriture refusée → message dans le formulaire, rien n'a changé
+    await userEvent.click(await course(MATHS_MONDAY));
+    await userEvent.click(await screen.findByRole("button", { name: "Modifier le cours" }));
+    form = await screen.findByRole("form", { name: "Modifier le cours" });
+    await userEvent.click(within(form).getByRole("radio", { name: "mardi" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    const spy = vi.spyOn(db.ctx.db.table("courses"), "put").mockRejectedValueOnce(quota());
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Changer le jour" }));
+    expect(await within(await screen.findByRole("form", { name: "Modifier le cours" })).findByRole("alert")).toHaveTextContent("L'espace de stockage est plein");
+    spy.mockRestore();
+    expect(await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).toHaveLength(1);
+    // Puis réussi ; « Annuler » refusé : message
+    await userEvent.click(within(screen.getByRole("form", { name: "Modifier le cours" })).getByRole("button", { name: "Enregistrer" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Changer le jour" }));
+    expect(await screen.findByText("Cours de Mathématiques modifié. Retirés de l'ancien jour : 1.")).toBeInTheDocument();
+    vi.spyOn(db.ctx.db.table("courses"), "put").mockRejectedValueOnce(quota());
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText(/L'espace de stockage est plein/)).toBeInTheDocument();
+    expect((await db.repositories.courses.get(ids.mathsCourse.id))?.weekday).toBe(2);
+  });
+
   it("suppression confirmée, puis « Annuler » : le cours et son annulation reviennent", async () => {
     const { db, ids } = await device();
     renderWith(Promise.resolve(db));
@@ -471,6 +624,94 @@ describe("semaine A/B", () => {
     expect(again).toHaveTextContent("Cette semaine : semaine B.");
     await userEvent.click(within(again).getByRole("button", { name: "Je ne sais pas" }));
     expect(await screen.findByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" })).toBeInTheDocument();
+  });
+
+  it("reprise après Noël : rappel sur la semaine de reprise ; « Non, semaine A » corrige à partir du 4 janvier seulement ; « Annuler » ; « Oui »", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, "2026-11-30" as never, "A");
+    renderWith(Promise.resolve(db));
+    await course(MATHS_MONDAY);
+    expect(screen.queryByText(/Après « Vacances de Noël »/)).toBeNull(); // trop tôt (rappel dès le 14 décembre)
+    for (let i = 0; i < 5; i++) await userEvent.click(screen.getByRole("button", { name: "Semaine suivante" }));
+    expect(screen.getByText("4 janv. – 8 janv.")).toBeInTheDocument();
+    const notices = screen.getByRole("list", { name: "À vérifier" });
+    expect(notices).toHaveTextContent("Après « Vacances de Noël », la semaine du 4 janv. sera une semaine B (selon l'alternance). Est-ce bien le cas ?");
+    expect(screen.getByRole("button", { name: "Semaine B : choisir la semaine A ou B" })).toBeInTheDocument();
+    await userEvent.click(within(notices).getByRole("button", { name: "Non, semaine A" }));
+    expect(await screen.findByText("Semaine du 4 janv. : semaine A.")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Semaine A : choisir la semaine A ou B" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "À vérifier" })).toBeNull();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "A" }]);
+    // Les semaines d'avant n'ont pas changé : 14 décembre toujours A, semaine des vacances « Vacances »
+    await userEvent.click(screen.getByRole("button", { name: "Semaine précédente" }));
+    expect(screen.getByRole("button", { name: "Vacances : choisir la semaine A ou B" })).toBeInTheDocument();
+    for (let i = 0; i < 2; i++) await userEvent.click(screen.getByRole("button", { name: "Semaine précédente" }));
+    expect(screen.getByRole("button", { name: "Semaine A : choisir la semaine A ou B" })).toBeInTheDocument();
+    // « Annuler » : la correction disparaît, exactement
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(async () => expect((await db.repositories.settings.get())?.weekLetterCorrections).toBeUndefined());
+    expect((await db.repositories.settings.get())?.weekAReference).toBe("2026-11-30");
+    for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "Semaine suivante" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Oui, semaine B" }));
+    expect(await screen.findByText("Semaine du 4 janv. : semaine B.")).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "B" }]);
+    await waitFor(() => expect(screen.queryByRole("list", { name: "À vérifier" })).toBeNull());
+  });
+
+  it("reprise : enregistrement ou « Annuler » refusés : message clair", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, "2026-11-30" as never, "A");
+    renderWith(Promise.resolve(db), () => new Date(2026, 11, 16, 9, 0)); // mercredi 16 décembre : rappel déjà affiché
+    const save = vi.spyOn(db.repositories.settings, "save").mockRejectedValueOnce(new RepositoryError("storageFull", "plein"));
+    await userEvent.click(await screen.findByRole("button", { name: "Oui, semaine B" }));
+    expect(await screen.findByText(/L'espace de stockage est plein/)).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toBeUndefined();
+    save.mockRestore();
+    await userEvent.click(screen.getByRole("button", { name: "Oui, semaine B" }));
+    expect(await screen.findByText("Semaine du 4 janv. : semaine B.")).toBeInTheDocument();
+    vi.spyOn(db.repositories.settings, "save").mockRejectedValueOnce(new RepositoryError("storageFull", "plein"));
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText(/L'espace de stockage est plein/)).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "B" }]);
+  });
+
+  it("feuille : « À partir de cette semaine » choisi par défaut ; « Pour toute l'année » ; « Je ne sais pas » ; chaque fois « Annuler »", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, "2026-11-30" as never, "A");
+    await setWeekLetter(db, "2027-01-04" as never, "A");
+    renderWith(Promise.resolve(db));
+    await userEvent.click(await screen.findByRole("button", { name: "Semaine A : choisir la semaine A ou B" }));
+    let sheet = await screen.findByRole("dialog", { name: "Semaine A ou B ?" });
+    expect(within(sheet).getByRole("radio", { name: /^À partir de cette semaine/ })).toBeChecked();
+    expect(within(sheet).getByRole("radio", { name: /^Pour toute l'année/ })).not.toBeChecked();
+    // Par défaut : correction à partir du 30 novembre, les semaines d'avant ne changent pas
+    await userEvent.click(within(sheet).getByRole("button", { name: "Une semaine B" }));
+    expect(await screen.findByText("Semaine A/B enregistrée.")).toBeInTheDocument();
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2026-11-30", letter: "B" }, { from: "2027-01-04", letter: "A" }]);
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(async () => expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "A" }]));
+    // Pour toute l'année : la référence change, les corrections sont retirées
+    await userEvent.click(await screen.findByRole("button", { name: "Semaine A : choisir la semaine A ou B" }));
+    sheet = await screen.findByRole("dialog", { name: "Semaine A ou B ?" });
+    await userEvent.click(within(sheet).getByRole("radio", { name: /^Pour toute l'année/ }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "Une semaine B" }));
+    expect(await screen.findByRole("button", { name: "Semaine B : choisir la semaine A ou B" })).toBeInTheDocument();
+    let settings = await db.repositories.settings.get();
+    expect([settings?.weekAReference, settings?.weekLetterCorrections]).toEqual(["2026-11-23", undefined]);
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    await waitFor(async () => expect((await db.repositories.settings.get())?.weekAReference).toBe("2026-11-30"));
+    settings = await db.repositories.settings.get();
+    expect(settings?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "A" }]);
+    // « Je ne sais pas » : tout est effacé ; « Annuler » rend tout
+    await userEvent.click(await screen.findByRole("button", { name: "Semaine A : choisir la semaine A ou B" }));
+    sheet = await screen.findByRole("dialog", { name: "Semaine A ou B ?" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "Je ne sais pas" }));
+    expect(await screen.findByText("Semaine A/B effacée : les cours A et B sont signalés.")).toBeInTheDocument();
+    settings = await db.repositories.settings.get();
+    expect([settings?.weekAReference, settings?.weekLetterCorrections]).toEqual([undefined, undefined]);
+    vi.spyOn(db.repositories.settings, "save").mockRejectedValueOnce(new RepositoryError("storageFull", "plein"));
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText(/L'espace de stockage est plein/)).toBeInTheDocument();
   });
 
   it("enregistrement refusé : message, la feuille reste ouverte", async () => {

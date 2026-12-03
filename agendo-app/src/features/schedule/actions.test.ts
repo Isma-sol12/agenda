@@ -11,7 +11,9 @@ import { RepositoryError } from "../../db/errors";
 import type { ReadyDatabase } from "../../db/open";
 import type { LocalDate, LocalTime } from "../../domain/schemas/common";
 import { daySchedule } from "../../services/queries/schedule";
-import { addHoliday, clearException, deleteCourse, removeHoliday, resetSlots, resolveTeacher, restoreCourse, restoreHoliday, saveCourse, saveSlots, setException, setWeekLetter } from "./actions";
+import { weekLetterOf } from "../../domain/dates";
+import { checkIntegrity } from "../../domain/relations";
+import { addHoliday, clearException, deleteCourse, exceptionsOffDay, removeHoliday, resetSlots, resolveTeacher, removeWeekCorrection, restoreCourse, restoreHoliday, restoreWeekLetters, saveCourse, saveCourseChangingDay, saveSlots, setException, setWeekLetter, undoDayChange } from "./actions";
 import type { CourseInput } from "./course-form";
 import { scheduleDataOf } from "./useSchedule";
 
@@ -106,7 +108,7 @@ describe("cours annulé ou déplacé une date précise", () => {
   it("annulé le 7 décembre seulement ; puis déplacé (exception remplacée) ; puis rétabli", async () => {
     const { db, ids } = await device();
     const settingsA = await setWeekLetter(db, d("2026-12-07"), "A");
-    expect(settingsA).toBeUndefined();
+    expect(settingsA).toEqual({}); // réglages A/B d'avant : rien
     const cancelled = await setException(db, ids.mathsCourse, d("2026-12-07"), { kind: "cancelled" });
     let data = await db.readDataset();
     const status = (date: string) => {
@@ -144,22 +146,76 @@ describe("cours annulé ou déplacé une date précise", () => {
 });
 
 describe("semaine A/B", () => {
-  it("« cette semaine est A » ou « B » : référence = un lundi de semaine A ; « je ne sais pas » l'efface ; le reste des réglages est gardé", async () => {
+  it("première fois : référence = un lundi de semaine A ; « je ne sais pas » efface tout ; le reste des réglages est gardé", async () => {
     const { db, ids } = await device();
-    await setWeekLetter(db, d("2026-12-03"), "A");
-    expect((await db.repositories.settings.get())?.weekAReference).toBe("2026-11-30");
-    await setWeekLetter(db, d("2026-12-03"), "B");
+    expect(await setWeekLetter(db, d("2026-12-03"), "B")).toEqual({});
     const settings = await db.repositories.settings.get();
     expect(settings?.weekAReference).toBe("2026-11-23");
+    expect(settings?.weekLetterCorrections).toBeUndefined();
     expect(settings?.currentYearId).toBe(ids.year.id);
-    const data = await db.readDataset();
     // Lundi 30 novembre est une semaine B : le cours de maths (semaine A) n'a pas lieu
-    const day = daySchedule(data, d("2026-11-30"));
+    const day = daySchedule(await db.readDataset(), d("2026-11-30"));
     expect(day.kind === "school" && day.courses).toEqual([]);
-    await setWeekLetter(db, d("2026-12-03"), undefined);
-    expect((await db.repositories.settings.get())?.weekAReference).toBeUndefined();
+    expect(await setWeekLetter(db, d("2026-12-03"), undefined)).toEqual({ weekAReference: "2026-11-23" });
+    const cleared = await db.repositories.settings.get();
+    expect(cleared?.weekAReference).toBeUndefined();
+    expect(cleared?.currentYearId).toBe(ids.year.id);
     const unknown = daySchedule(await db.readDataset(), d("2026-11-30"));
     expect(unknown.kind === "school" && unknown.courses.map((c) => c.weekUncertain)).toEqual([true]);
+  });
+
+  it("« à partir de cette semaine » (par défaut) : correction datée, les semaines d'avant ne changent pas ; « Annuler » rend l'état exact", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, d("2026-12-03"), "A"); // référence : 30 novembre = A
+    const before = await db.repositories.settings.get();
+    const letters = async (dates: string[]) => {
+      const data = await db.readDataset();
+      return dates.map((x) => weekLetterOf(d(x), { reference: data.settings?.weekAReference, corrections: data.settings?.weekLetterCorrections }));
+    };
+    expect(await letters(["2026-12-14", "2027-01-04", "2027-01-11"])).toEqual(["A", "B", "A"]);
+    // Reprise après Noël : le 4 janvier est en fait une semaine A
+    const previous = await setWeekLetter(db, d("2027-01-06"), "A");
+    expect(previous).toEqual({ weekAReference: "2026-11-30" });
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "A" }]);
+    expect(await letters(["2026-11-30", "2026-12-14", "2027-01-04", "2027-01-11"])).toEqual(["A", "A", "A", "B"]);
+    // Même semaine corrigée une seconde fois : la correction est remplacée, pas doublée
+    await setWeekLetter(db, d("2027-01-04"), "B");
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "B" }]);
+    await setWeekLetter(db, d("2026-10-26"), "B");
+    expect((await db.repositories.settings.get())?.weekLetterCorrections?.map((c) => c.from)).toEqual(["2026-10-26", "2027-01-04"]);
+    // Annuler : exactement l'état d'avant
+    await restoreWeekLetters(db, previous);
+    const after = await db.repositories.settings.get();
+    expect({ ...after, updatedAt: undefined }).toEqual({ ...before, updatedAt: undefined });
+  });
+
+  it("« pour toute l'année » : nouvelle référence, corrections retirées ; retirer une correction", async () => {
+    const { db } = await device();
+    await setWeekLetter(db, d("2026-12-03"), "A");
+    await setWeekLetter(db, d("2027-01-04"), "A");
+    await setWeekLetter(db, d("2027-02-22"), "B");
+    expect(await removeWeekCorrection(db, d("2027-01-04"))).toEqual({
+      weekAReference: "2026-11-30",
+      weekLetterCorrections: [{ from: "2027-01-04", letter: "A" }, { from: "2027-02-22", letter: "B" }],
+    });
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toEqual([{ from: "2027-02-22", letter: "B" }]);
+    await removeWeekCorrection(db, d("2027-02-22"));
+    expect((await db.repositories.settings.get())?.weekLetterCorrections).toBeUndefined();
+    await setWeekLetter(db, d("2027-01-04"), "A");
+    await setWeekLetter(db, d("2027-03-03"), "B", "wholeYear");
+    const settings = await db.repositories.settings.get();
+    expect(settings?.weekAReference).toBe("2027-02-22");
+    expect(settings?.weekLetterCorrections).toBeUndefined();
+  });
+
+  it("stockage plein : rien n'est écrit", async () => {
+    const { db } = await device();
+    const before = await snapshot(db);
+    const spy = vi.spyOn(db.ctx.db.settings, "put").mockRejectedValueOnce(quota());
+    const error = await setWeekLetter(db, d("2026-12-03"), "A").catch((e: unknown) => e);
+    spy.mockRestore();
+    expect((error as RepositoryError).code).toBe("storageFull");
+    expect(await snapshot(db)).toBe(before);
   });
 });
 
@@ -215,5 +271,87 @@ describe("année affichée", () => {
     expect(scheduleDataOf(data).year?.id).toBe(ids.year.id);
     delete data.settings;
     expect(scheduleDataOf(data).year?.id).toBe(next.id);
+  });
+});
+
+describe("changement du jour habituel d'un cours qui a des exceptions", () => {
+  /** Contenu métier : sans les champs de suivi qui avancent à chaque écriture (rev, updatedAt, updatedBy) ni le journal. */
+  async function business(db: ReadyDatabase) {
+    const data = await db.readDataset();
+    const strip = (r: object) => Object.fromEntries(Object.entries(r).filter(([k]) => !["rev", "updatedAt", "updatedBy"].includes(k)));
+    return JSON.stringify(Object.fromEntries(Object.entries(data).filter(([k]) => k !== "deletionLog").map(([k, v]) => [k, Array.isArray(v) ? v.map(strip) : v && strip(v as object)])));
+  }
+  async function withExceptions() {
+    const { db, ids } = await device();
+    // Lundi (maths) : annulé le 30 novembre (jeu d'essai) ; déplacé le 7 décembre au mercredi 9, salle B104
+    const moved = await setException(db, ids.mathsCourse, d("2026-12-07"), { kind: "moved", newDate: d("2026-12-09"), newRoom: "B104" });
+    const input: CourseInput = { subjectId: ids.maths.id, weekday: 4, start: tm("08:00"), end: tm("08:45"), week: "A", room: "B204", teacherName: "Mme Keller" };
+    return { db, ids, moved, input };
+  }
+
+  it("exceptions concernées : celles qui ne tombent plus le jour habituel, du cours, actives, par date", async () => {
+    const { db, ids, moved } = await withExceptions();
+    const all = (await db.readDataset()).courseExceptions;
+    expect(exceptionsOffDay(all, ids.mathsCourse, 4).map((e) => e.id)).toEqual([ids.cancelled.id, moved.id]);
+    expect(exceptionsOffDay(all, ids.mathsCourse, 1)).toEqual([]);
+    expect(exceptionsOffDay(all, ids.frenchCourse, 4)).toEqual([]);
+    expect(exceptionsOffDay([{ ...moved, deletedAt: moved.updatedAt }, moved], ids.mathsCourse, 4)).toEqual([moved]);
+  });
+
+  it("confirmé : en une transaction, exceptions à la corbeille et cours modifié ; « Annuler » rend exactement les données d'avant", async () => {
+    const { db, ids, moved, input } = await withExceptions();
+    const before = await business(db);
+    const confirmed = exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4);
+    const change = await saveCourseChangingDay(db, input, ids.mathsCourse, confirmed);
+    expect(change.course.weekday).toBe(4);
+    expect(change.removed.map((e) => e.id)).toEqual([ids.cancelled.id, moved.id]);
+    expect(change).not.toHaveProperty("createdTeacherId");
+    expect(await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).toEqual([]);
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+    await undoDayChange(db, change);
+    expect(await business(db)).toBe(before);
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+    const course = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    expect(course.rev).toBeGreaterThan(ids.mathsCourse.rev); // seuls les champs de suivi avancent
+  });
+
+  it("nouvel enseignant saisi en même temps : remis à la corbeille par « Annuler »", async () => {
+    const { db, ids, input } = await withExceptions();
+    const before = await business(db);
+    const confirmed = exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4);
+    const change = await saveCourseChangingDay(db, { ...input, teacherName: "M. Nouveau", room: undefined as never }, ids.mathsCourse, confirmed);
+    expect(change.createdTeacherId).toBeDefined();
+    expect(change.course.room).toBeUndefined();
+    await undoDayChange(db, change);
+    expect(must(await db.repositories.courses.get(ids.mathsCourse.id)).room).toBe("B204");
+    expect((await db.repositories.teachers.list()).map((x) => x.displayName)).toEqual(["Mme Keller"]);
+    // Le seul écart : l'enseignant créé puis retiré reste dans la corbeille
+    expect((await db.readDataset()).teachers.filter((x) => x.deletedAt !== undefined).map((x) => x.displayName)).toEqual(["M. Nouveau"]);
+    expect(before).not.toBe(await business(db));
+  });
+
+  it("exceptions modifiées entre l'affichage et la confirmation : rien n'est fait (conflit)", async () => {
+    const { db, ids, input } = await withExceptions();
+    const shown = exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4);
+    await setException(db, ids.mathsCourse, d("2026-12-14"), { kind: "cancelled" });
+    const before = await snapshot(db);
+    const error = await saveCourseChangingDay(db, input, ids.mathsCourse, shown).catch((e: unknown) => e);
+    expect((error as RepositoryError).code).toBe("conflict");
+    expect(await snapshot(db)).toBe(before);
+    const edited = must(shown[0]);
+    await db.repositories.courseExceptions.update(edited.id, { note: "modifiée" });
+    const error2 = await saveCourseChangingDay(db, input, ids.mathsCourse, [...shown, ...exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4).slice(2)]).catch((e: unknown) => e);
+    expect((error2 as RepositoryError).code).toBe("conflict");
+  });
+
+  it("stockage plein pendant l'écriture : tout ou rien (les exceptions restent)", async () => {
+    const { db, ids, input } = await withExceptions();
+    const before = await snapshot(db);
+    const confirmed = exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4);
+    const spy = vi.spyOn(db.ctx.db.table("courses"), "put").mockRejectedValueOnce(quota());
+    const error = await saveCourseChangingDay(db, input, ids.mathsCourse, confirmed).catch((e: unknown) => e);
+    spy.mockRestore();
+    expect((error as RepositoryError).code).toBe("storageFull");
+    expect(await snapshot(db)).toBe(before);
   });
 });

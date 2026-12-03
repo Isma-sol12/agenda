@@ -18,6 +18,7 @@ import { weekLetterOf } from "../../domain/dates";
 import { formatDisplayDate } from "../../domain/display-date";
 import { formatTimeRange } from "../../domain/display-time";
 import type { Holiday } from "../../domain/schemas/academic";
+import type { LocalDate } from "../../domain/schemas/common";
 import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
@@ -25,13 +26,14 @@ import { Card } from "../../ui/components/Card";
 import { ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { compareText } from "../../utils/compare";
-import { removeHoliday, resetSlots, restoreHoliday, saveSlots } from "./actions";
+import { removeHoliday, removeWeekCorrection, resetSlots, restoreHoliday, restoreWeekLetters, saveSlots } from "./actions";
 import { scheduleErrorMessage } from "./course-form";
 import { HolidayForm } from "./HolidayForm";
 import { slotBreaks, slotSourceText } from "./slots";
 import { SlotsEditor } from "./SlotsEditor";
 import { useSchedule, type ScheduleData } from "./useSchedule";
 import { WeekLetterSheet } from "./WeekLetterSheet";
+import { alternationOf, sortedCorrections, type WeekLetterSettings } from "./week-letter";
 import styles from "./Schedule.module.css";
 
 const BACK_ICON = "←";
@@ -66,7 +68,8 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
   if (state.status === "error") return <ErrorState message={t("schedule.error.load")} onRetry={retry} />;
   const schedule: ScheduleData = state.data;
   const { slots } = schedule;
-  const letter = weekLetterOf(today, schedule.data.settings?.weekAReference);
+  const letter = weekLetterOf(today, alternationOf(schedule.data.settings));
+  const corrections = sortedCorrections(schedule.data.settings?.weekLetterCorrections);
   const holidays = live(schedule.data, "holidays").sort((a, b) => compareText(a.start, b.start));
   const close = () => setPanel(undefined);
   const breaks = new Map(slotBreaks(slots.slots).map((b) => [b.after, b.minutes]));
@@ -90,6 +93,16 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
     setBusy(false);
   }
 
+  const removeCorrection = async (from: LocalDate) => {
+    let previous: WeekLetterSettings | undefined;
+    await run(
+      async () => {
+        previous = await removeWeekCorrection(db, from);
+      },
+      t("weekLetter.correctionRemoved", { date: formatDisplayDate(from) }),
+      () => restoreWeekLetters(db, previous as WeekLetterSettings),
+    );
+  };
   const remove = (holiday: Holiday) => run(() => removeHoliday(db, holiday.id), t("holiday.removed", { label: holiday.label }), () => restoreHoliday(db, holiday.id));
 
   return (
@@ -100,6 +113,21 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
         <h2 className={styles.cardTitle}>{t("schedule.settings.week")}</h2>
         <p className={styles.text}>{letter === null ? t("weekLetter.currentUnknown") : t("weekLetter.current", { letter })}</p>
         <p className={styles.note}>{t("weekLetter.rule")}</p>
+        {corrections.length > 0 && (
+          <>
+            <h3 className={styles.sectionTitle}>{t("weekLetter.corrections")}</h3>
+            <ul className={styles.holidayList}>
+              {corrections.map((c) => (
+                <li key={c.from} className={styles.holiday}>
+                  <span>
+                    <b>{t("weekLetter.correction", { date: formatDisplayDate(c.from), letter: c.letter })}</b>
+                  </span>
+                  <Button variant="ghost" disabled={busy} onClick={() => void removeCorrection(c.from)} aria-label={t("weekLetter.removeCorrection", { date: formatDisplayDate(c.from) })}>{t("weekLetter.removeShort")}</Button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <Button variant="secondary" disabled={busy} onClick={() => setPanel("weekLetter")}>{t("schedule.settings.weekChange")}</Button>
       </Card>
 
@@ -152,7 +180,7 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
         <Button variant="secondary" disabled={busy} onClick={() => setPanel("holiday")}>{t("holiday.add")}</Button>
       </Card>
 
-      {panel === "weekLetter" && <WeekLetterSheet db={db} date={today} current={letter} onClose={close} onSaved={() => { close(); toast.show(t("weekLetter.saved")); }} />}
+      {panel === "weekLetter" && <WeekLetterSheet db={db} date={today} current={letter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
       {panel === "slots" && <SlotsEditor db={db} schedule={schedule} onClose={close} onSaved={() => { close(); toast.show(t("slots.saved")); }} />}
       {panel === "holiday" && <HolidayForm db={db} onClose={close} onSaved={(h) => { close(); toast.show(t("holiday.added", { label: h.label })); }} />}
     </div>

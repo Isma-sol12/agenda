@@ -28,7 +28,7 @@ describe("schéma des sauvegardes", () => {
   it("champ inconnu, format ou version inattendus : refusés", () => {
     const { file, content } = sampleBackup();
     expect(BackupFileSchema.safeParse({ ...file, extra: 1 }).success).toBe(false);
-    expect(BackupFileSchema.safeParse({ ...file, formatVersion: 2 }).success).toBe(false);
+    expect(BackupFileSchema.safeParse({ ...file, formatVersion: 3 }).success).toBe(false);
     expect(BackupFileSchema.safeParse({ ...file, format: "autre" }).success).toBe(false);
     expect(BackupContentSchema.safeParse({ ...content, photos: [] }).success).toBe(false);
     expect(BackupContentSchema.safeParse({ ...content, subjects: [{ ...raw.subject(), script: "<script>" }] }).success).toBe(false);

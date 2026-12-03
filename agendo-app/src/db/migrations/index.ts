@@ -49,6 +49,15 @@ export const V1_STORES = {
 
 export const MIGRATIONS: readonly Migration[] = [
   { version: 1, description: "Création : entités du lot 2, journal des suppressions, quarantaine, copies de sécurité", stores: V1_STORES },
+  /*
+   * Version 2 (étape 3.3) : mêmes tables, aucune donnée transformée.
+   * Nouveaux champs facultatifs : `courseExceptions.newDate` (cours déplacé
+   * vers un autre jour) et `settings.weekLetterCorrections` (semaines A/B).
+   * Le numéro change pour qu'une version plus ancienne d'Agendo, qui ne
+   * connaît pas ces champs, refuse explicitement la base (mode secours
+   * « version plus récente ») au lieu de les mettre en quarantaine.
+   */
+  { version: 2, description: "Cours déplacé vers un autre jour, corrections datées des semaines A/B (champs facultatifs)", stores: V1_STORES },
 ];
 
 /** Nombre de copies de sécurité gardées. */
@@ -101,6 +110,28 @@ export function applyMigrations(db: Dexie, migrations: readonly Migration[], now
       });
     }
   }
+}
+
+/**
+ * Une copie de sécurité prise dans une version plus ancienne de la base
+ * reste restaurable si AUCUNE version intermédiaire ne transforme les
+ * données (pas d'upgrade) ni ne change une table ou un index : ses
+ * données ont alors exactement la structure actuelle (elles sont de
+ * toute façon revalidées avant d'être remises).
+ */
+export function snapshotRestorable(fromVersion: number, currentVersion: number, migrations: readonly Migration[]): boolean {
+  if (fromVersion === currentVersion) return true;
+  if (fromVersion > currentVersion || fromVersion < 1) return false;
+  const effective: Record<string, string | null> = {};
+  for (const m of migrations) {
+    if (m.version > currentVersion) break;
+    if (m.version > fromVersion) {
+      if (m.upgrade !== undefined) return false;
+      if (Object.entries(m.stores).some(([table, def]) => effective[table] !== def)) return false;
+    }
+    Object.assign(effective, m.stores);
+  }
+  return true;
 }
 
 /** Erreur d'une migration : la base reste dans sa version précédente. */

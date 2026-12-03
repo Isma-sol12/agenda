@@ -113,7 +113,7 @@ describe("Exporter", () => {
     await waitFor(() => expect(download).toHaveBeenCalledTimes(1));
     const [name, text] = download.mock.calls[0] as [string, string];
     expect(name).toBe("agendo-2026-12-03.json");
-    expect(JSON.parse(text)).toMatchObject({ format: "agendo-backup", formatVersion: 1 });
+    expect(JSON.parse(text)).toMatchObject({ format: "agendo-backup", formatVersion: 2 });
     expect(toast()).toHaveTextContent("Sauvegarde exportée : agendo-2026-12-03.json");
     expect(screen.getByRole("heading", { name: "À savoir sur ce fichier" })).toBeInTheDocument();
     expect(screen.getByText(/n'est pas chiffré/)).toBeInTheDocument();
@@ -213,7 +213,7 @@ describe("Restaurer : aperçu, confirmation, annulation", () => {
     expect(within(sheet).getByText("Fichier : agendo-2026-11-20.json")).toBeInTheDocument();
     expect(within(sheet).getByText(/^Exporté le 20\.11\.2026 à \d\d:30$/)).toBeInTheDocument();
     expect(within(sheet).getByText(/^Données de : Léa · .*Chavanne/)).toBeInTheDocument();
-    expect(within(sheet).getByText("Format de sauvegarde : version 1")).toBeInTheDocument();
+    expect(within(sheet).getByText("Format de sauvegarde : version 2")).toBeInTheDocument();
     const table = within(sheet).getByRole("table", { name: "Ce qui va changer" });
     expect(within(table).getByRole("row", { name: "Matières 3 4" })).toBeInTheDocument();
     expect(within(table).getByRole("row", { name: "Notes 3 3" })).toBeInTheDocument();

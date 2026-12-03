@@ -8,7 +8,7 @@
    - onConfirm affiche lui-même ses erreurs (message, toast) ; un échec
      non géré rend simplement les boutons de nouveau utilisables.
    ========================================================= */
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { Button } from "./Button";
 import { Sheet } from "./Sheet";
@@ -24,9 +24,11 @@ export interface ConfirmDialogProps {
   danger?: boolean;
   onConfirm: () => Promise<void> | void;
   onCancel: () => void;
+  /** Détail présenté avant de confirmer (ex. liste de ce qui sera retiré). */
+  children?: ReactNode;
 }
 
-export function ConfirmDialog({ open, title, message, confirmLabel, busyLabel, danger = false, onConfirm, onCancel }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, message, confirmLabel, busyLabel, danger = false, onConfirm, onCancel, children }: ConfirmDialogProps) {
   const id = useId();
   const cancel = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
@@ -44,6 +46,7 @@ export function ConfirmDialog({ open, title, message, confirmLabel, busyLabel, d
   return (
     <Sheet open={open} title={title} onClose={onCancel} role="alertdialog" dismissible={!busy} describedBy={`${id}-message`} initialFocus={cancel}>
       <p id={`${id}-message`} className={styles.message}>{message}</p>
+      {children}
       <div className={styles.actions}>
         <Button ref={cancel} variant="secondary" block onClick={onCancel} disabled={busy}>{t("common.cancel")}</Button>
         <Button variant={danger ? "danger" : "primary"} block busy={busy} busyLabel={busyLabel} onClick={() => void confirm()}>{confirmLabel}</Button>
