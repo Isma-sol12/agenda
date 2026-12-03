@@ -143,6 +143,9 @@ describe("Subject", () => {
     expect(accepts(SubjectSchema, raw.subject({ catalogKey: undefined, customName: "Robotique" }))).toBe(true);
     expect(accepts(SubjectSchema, raw.subject({ teacherId: uuid(), room: "B204", archivedAt: later }))).toBe(true);
     expect(accepts(SubjectSchema, raw.subject({ countsInGeneralAverage: false }))).toBe(true);
+    expect(accepts(SubjectSchema, raw.subject({ generalAverageWeight: 250 }))).toBe(true);
+    expect(accepts(SubjectSchema, raw.subject({ generalAverageWeight: 0 }))).toBe(false);
+    expect(accepts(SubjectSchema, raw.subject({ generalAverageWeight: 1.5 }))).toBe(false);
   });
   it.each([
     ["ni clé ni nom", { catalogKey: undefined }],

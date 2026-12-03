@@ -12,7 +12,7 @@ import { rules } from "../../tests/fixtures/grading-rules";
 import type { Centi } from "../domain/schemas/common";
 
 const catalog = loadCatalog();
-const geneve = catalog.grading.get("geneve");
+const geneve = catalog.grading.get("geneve-college");
 const c = (n: number) => n as Centi;
 
 describe("règles officielles en lecture seule", () => {
@@ -34,13 +34,13 @@ describe("règles officielles en lecture seule", () => {
     expect(deepFreeze(5)).toBe(5);
   });
   it("un fichier de règles sans statut pour chaque règle est refusé", () => {
-    const file = structuredClone(PROFILE_FILES.grading["./data/grading/geneve.json"]) as { status: Record<string, unknown> };
+    const file = structuredClone(PROFILE_FILES.grading["./data/grading/geneve-college.json"]) as { status: Record<string, unknown> };
     Reflect.deleteProperty(file.status, "rounding.period.mode");
     expect(OfficialGradingFileSchema.safeParse(file).success).toBe(false);
     expect(() => toOfficialGradingRules(file)).toThrow();
   });
   it("le modèle de périodes doit avoir un poids par période", () => {
-    const file = structuredClone(PROFILE_FILES.grading["./data/grading/geneve.json"]) as Record<string, unknown>;
+    const file = structuredClone(PROFILE_FILES.grading["./data/grading/geneve-college.json"]) as Record<string, unknown>;
     file["periodTemplate"] = { count: 3, weights: [100, 100] };
     expect(OfficialGradingFileSchema.safeParse(file).success).toBe(false);
   });
@@ -100,7 +100,7 @@ describe("évolution des profils sans modifier le moteur", () => {
   const newType = { id: "exemplia-lycee", niveau: "type", canton: "exemplia", nom: "Lycée", exemple: true, matieres: [{ cle: "maths", icone: "📐", couleur: "#22D3EE", annees: [1] }], options: [] };
   const status = (k: string) => [k, { status: "toConfirm", note: "Canton d'exemple pour le test d'évolution." }];
   const newRules = {
-    cantonKey: "exemplia",
+    schoolTypeKey: "exemplia-lycee",
     source: "Fichier de test",
     rules: {
       scale: { min: 100, max: 1000, step: 25, passing: 550 },
@@ -122,7 +122,7 @@ describe("évolution des profils sans modifier le moteur", () => {
     const files = structuredClone(PROFILE_FILES);
     files.cantons["./data/cantons/exemplia.json"] = newCanton;
     files.schoolTypes["./data/school-types/exemplia-lycee.json"] = newType;
-    files.grading["./data/grading/exemplia.json"] = newRules;
+    files.grading["./data/grading/exemplia-lycee.json"] = newRules;
     const { catalog: extended, issues } = buildCatalog(files);
     expect(issues).toEqual([]);
     const res = resolveProfile(extended, { cantonKey: "exemplia", schoolTypeKey: "exemplia-lycee" });

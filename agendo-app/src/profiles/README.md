@@ -9,7 +9,7 @@ Profils scolaires : cantons, types d'école, établissements, et règles officie
 | `data/cantons/` (2) | Genève, Suisse (exemple) | Copie **identique** de `agendo/profils/` |
 | `data/school-types/` (5) | Collège, ECG, Commerce, Suisse générique, Autre | Copie identique |
 | `data/schools/` (16) | Établissements genevois | Copie identique de `agendo/profils/etablissements/` |
-| `data/grading/` | Règles officielles du moteur, par canton, **avec un statut par règle** | Propre à l'application |
+| `data/grading/` | Règles officielles du moteur, **une par type d'école**, avec un statut par règle | Propre à l'application |
 
 Il y a **23** fichiers de profils d'origine. Un test vérifie que chaque copie est identique,
 octet pour octet, au fichier validé dans `agendo/profils/` (qui ne doit jamais être modifié).
@@ -24,11 +24,16 @@ octet pour octet, au fichier validé dans `agendo/profils/` (qui ne doit jamais 
   - `toConfirm` : valeur provisoire, à afficher comme « à confirmer » ;
   - `notImposed` : le profil n'impose rien, l'élève configure. Réservé au nombre de
     périodes, aux coefficients des évaluations et aux disciplines exclues de la moyenne.
-- Genève (RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27) : échelle 1 à 6 au
-  demi-point, 4,0 suffisant, arrondis au dixième, note annuelle et moyenne générale depuis
-  les notes déjà établies au dixième. À confirmer : sens de l'arrondi à mi-chemin, périodes
-  et matières sans note, poids des disciplines. Non imposés : deux semestres, coefficients,
-  exclusion de l'éducation physique ou des options.
+- Les règles ne sont **jamais partagées automatiquement** entre types d'école : Collège, ECG et
+  École de commerce ont des règlements distincts.
+- Collège de Genève (RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27) : échelle
+  1 à 6 au demi-point, 4,0 suffisant, arrondis au dixième, note annuelle et moyenne générale
+  depuis les notes déjà établies au dixième, disciplines à poids égal (art. 22). À confirmer :
+  sens de l'arrondi à mi-chemin, périodes et matières sans note. Non imposés : deux semestres,
+  coefficients des évaluations, exclusion de l'éducation physique ou des options.
+- ECG (RECG, art. 14, 17 et 20) et École de commerce (RCFPCom, art. 21 : coefficients fixés par
+  les dispositions internes) : **toutes les règles « à confirmer »**, valeurs provisoires du
+  fichier canton ; le commerce pondère les disciplines (`Subject.generalAverageWeight`, 1 par défaut).
 - Les « semestres » d'un fichier canton ne sont qu'une suggestion de pré-remplissage.
 - `Settings.gradingPreferences` : affichage seulement, aucun champ de calcul.
 - `Settings.customGradingRules` : utilisées **uniquement** sans profil officiel (« Autre »).

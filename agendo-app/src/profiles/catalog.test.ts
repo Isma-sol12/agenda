@@ -54,15 +54,15 @@ describe("le catalogue de l'application", () => {
   });
   it("le canton « suisse » est un exemple : aucune de ses règles n'est vérifiée", () => {
     expect(catalog.cantons.get("suisse")?.isExample).toBe(true);
-    expect(catalog.grading.get("suisse")?.toConfirm).toEqual(RULE_KEYS);
+    expect(catalog.grading.get("suisse-generique")?.toConfirm).toEqual(RULE_KEYS);
   });
 });
 
-describe("Genève : règles vérifiées (RGymCG, REST), à confirmer et non imposées", () => {
-  const geneve = loadCatalog().grading.get("geneve");
+describe("Collège de Genève : règles vérifiées (RGymCG, REST), à confirmer et non imposées", () => {
+  const college = loadCatalog().grading.get("geneve-college");
   const SOURCE = "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27";
   it("règles vérifiées, chacune avec le texte officiel cité", () => {
-    const verified = RULE_KEYS.filter((k) => geneve?.status[k].status === "verified");
+    const verified = RULE_KEYS.filter((k) => college?.status[k].status === "verified");
     expect(verified).toEqual([
       "scale.min",
       "scale.max",
@@ -73,36 +73,66 @@ describe("Genève : règles vérifiées (RGymCG, REST), à confirmer et non impo
       "rounding.general.step",
       "aggregation.annualFrom",
       "aggregation.generalFrom",
+      "aggregation.subjectWeighting",
     ]);
-    for (const key of verified) expect(geneve?.status[key].legalSource).toBe(SOURCE);
+    for (const key of verified.filter((k) => k !== "aggregation.subjectWeighting")) expect(college?.status[key].legalSource).toBe(SOURCE);
   });
-  it("à confirmer : sens de l'arrondi à mi-chemin, poids des disciplines, périodes et matières sans note", () => {
-    expect(geneve?.toConfirm).toEqual([
+  it("disciplines à poids égal dans la moyenne générale (RGymCG, art. 22)", () => {
+    expect(college?.rules.aggregation.subjectWeighting).toBe("equal");
+    expect(college?.status["aggregation.subjectWeighting"]).toMatchObject({ status: "verified", legalSource: "RGymCG C 1 10.71, art. 22" });
+  });
+  it("à confirmer : sens de l'arrondi à mi-chemin, périodes et matières sans note", () => {
+    expect(college?.toConfirm).toEqual([
       "rounding.period.mode",
       "rounding.annual.mode",
       "rounding.general.mode",
-      "aggregation.subjectWeighting",
       "aggregation.emptyPeriod",
       "aggregation.emptySubject",
     ]);
-    for (const key of geneve?.toConfirm ?? []) {
-      expect(geneve?.status[key].note.length).toBeGreaterThan(10);
-      expect(geneve?.status[key].legalSource).toBeUndefined();
+    for (const key of college?.toConfirm ?? []) {
+      expect(college?.status[key].note.length).toBeGreaterThan(10);
+      expect(college?.status[key].legalSource).toBeUndefined();
     }
   });
   it("non imposé : nombre de périodes, coefficients des évaluations, disciplines exclues", () => {
-    expect(geneve?.notImposed).toEqual(["periodComputation", "generalAverage.excludedCatalogKeys", "periodTemplate"]);
-    expect(geneve?.periodTemplate).toBeUndefined(); // deux semestres ne sont pas imposés
-    expect(geneve?.generalAverage.excludedCatalogKeys).toEqual([]); // ni éducation physique ni options exclues
+    expect(college?.notImposed).toEqual(["periodComputation", "generalAverage.excludedCatalogKeys", "periodTemplate"]);
+    expect(college?.periodTemplate).toBeUndefined(); // deux semestres ne sont pas imposés
+    expect(college?.generalAverage.excludedCatalogKeys).toEqual([]); // ni éducation physique ni options exclues
   });
   it("valeurs : 1 à 6 au demi-point, 4,0 suffisant, dixièmes, annuelle et générale depuis les notes établies au dixième", () => {
-    expect(geneve?.rules.scale).toEqual({ min: 100, max: 600, step: 50, passing: 400 });
-    expect([geneve?.rules.rounding.period.step, geneve?.rules.rounding.annual.step, geneve?.rules.rounding.general.step]).toEqual([10, 10, 10]);
-    expect(geneve?.rules.aggregation.annualFrom).toBe("rounded");
-    expect(geneve?.rules.aggregation.generalFrom).toBe("rounded");
+    expect(college?.rules.scale).toEqual({ min: 100, max: 600, step: 50, passing: 400 });
+    expect([college?.rules.rounding.period.step, college?.rules.rounding.annual.step, college?.rules.rounding.general.step]).toEqual([10, 10, 10]);
+    expect(college?.rules.aggregation.annualFrom).toBe("rounded");
+    expect(college?.rules.aggregation.generalFrom).toBe("rounded");
   });
   it("le fichier canton ne donne qu'une suggestion de 2 semestres", () => {
     expect(loadCatalog().cantons.get("geneve")?.suggestedPeriods).toEqual({ count: 2, weights: [1, 1] });
+  });
+});
+
+describe("ECG et École de commerce : règles SÉPARÉES du Collège, rien de vérifié", () => {
+  const catalog = loadCatalog();
+  const ecg = catalog.grading.get("geneve-ecg");
+  const commerce = catalog.grading.get("geneve-commerce");
+  it("chaque type d'école a ses propres règles (aucune généralisation automatique)", () => {
+    expect([...catalog.grading.keys()].sort()).toEqual(["geneve-college", "geneve-commerce", "geneve-ecg", "suisse-generique"]);
+    expect(ecg).not.toBe(catalog.grading.get("geneve-college"));
+    expect(commerce).not.toBe(catalog.grading.get("geneve-college"));
+  });
+  it.each([
+    ["geneve-ecg", "RECG, art. 14, 17 et 20"],
+    ["geneve-commerce", "RCFPCom, art. 21"],
+  ])("%s : toutes les règles « à confirmer », avec le règlement à contrôler", (key, reference) => {
+    const rules = catalog.grading.get(key);
+    expect(rules?.toConfirm).toEqual(RULE_KEYS);
+    expect(rules?.source).toContain(reference);
+    expect(RULE_KEYS.filter((k) => rules?.status[k].legalSource !== undefined)).toEqual([]);
+    expect(rules?.periodTemplate).toBeUndefined();
+  });
+  it("École de commerce : coefficients par matière (RCFPCom, art. 21), valeurs non vérifiées", () => {
+    expect(commerce?.rules.aggregation.subjectWeighting).toBe("weighted");
+    expect(commerce?.status["aggregation.subjectWeighting"].note).toMatch(/dispositions internes/);
+    expect(ecg?.rules.aggregation.subjectWeighting).toBe("equal");
   });
 });
 
@@ -129,12 +159,12 @@ describe("le profil du Collège André-Chavanne", () => {
       { start: "15:05", end: "15:20" },
     ]);
   });
-  it.each(["geneve-college", "geneve-commerce"])("se résout avec %s et reçoit les règles officielles de Genève", (type) => {
+  it.each(["geneve-college", "geneve-commerce"])("se résout avec %s et reçoit les règles de CE type d'école", (type) => {
     const res = resolveProfile(catalog, { cantonKey: "geneve", schoolTypeKey: type, schoolKey: "andre-chavanne" });
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.school?.key).toBe("andre-chavanne");
-      expect(res.officialRules).toBe(catalog.grading.get("geneve"));
+      expect(res.officialRules).toBe(catalog.grading.get(type));
     }
   });
   it("refuse l'ECG, que l'établissement ne propose pas", () => {

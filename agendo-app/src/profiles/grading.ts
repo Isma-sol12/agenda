@@ -1,7 +1,8 @@
 /* =========================================================
    Règles officielles de calcul des notes, et règles effectives
 
-   - OfficialGradingRules : lues depuis profiles/data/grading/*.json,
+   - OfficialGradingRules : lues depuis profiles/data/grading/<type>.json,
+     UNE par type d'école (Collège, ECG, Commerce ont des règlements distincts),
      validées, puis GELÉES (lecture seule). Jamais stockées dans la base,
      jamais modifiables depuis les réglages. Chaque règle porte un statut :
        · verified   : confirmée par un texte officiel (legalSource obligatoire) ;
@@ -55,7 +56,8 @@ export type RuleStatus = z.infer<typeof RuleStatusSchema>;
 const statusShape = Object.fromEntries(RULE_KEYS.map((k) => [k, RuleStatusSchema])) as Record<RuleKey, typeof RuleStatusSchema>;
 
 export const OfficialGradingFileSchema = z.strictObject({
-  cantonKey: KeySchema,
+  /** Type d'école concerné (« geneve-college »…) : les règles ne sont jamais partagées automatiquement entre types. */
+  schoolTypeKey: KeySchema,
   source: textSchema(300),
   rules: GradingRulesSchema,
   /** Disciplines du catalogue exclues de la moyenne générale. */

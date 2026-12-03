@@ -257,11 +257,11 @@ export class SyncedRepository<K extends CollectionName> {
 export class ArchivableRepository<K extends "subjects" | "teachers"> extends SyncedRepository<K> {
   /** Archive : l'élément disparaît des choix, mais ses références restent valides. */
   archive(id: Id, options: WriteOptions = {}): Promise<CollectionTypes[K]> {
-    return this.update(id, { archivedAt: this.ctx.now().toISOString() as Timestamp } as Patch<CollectionTypes[K]>, options);
+    return this.update(id, { archivedAt: this.ctx.now().toISOString() as Timestamp } as unknown as Patch<CollectionTypes[K]>, options);
   }
 
   unarchive(id: Id, options: WriteOptions = {}): Promise<CollectionTypes[K]> {
-    return this.update(id, { archivedAt: undefined } as Patch<CollectionTypes[K]>, options);
+    return this.update(id, { archivedAt: undefined } as unknown as Patch<CollectionTypes[K]>, options);
   }
 
   /** Éléments actifs et non archivés (ceux qu'on propose dans les formulaires). */

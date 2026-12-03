@@ -31,9 +31,9 @@ describe("contrôles des fichiers", () => {
     at(get(f.schoolTypes, `${T}geneve-college.json`)["matieres"] as Json[], 0)["icone"] = "<img src=x onerror=alert(1)>";
     at(get(f.schoolTypes, `${T}geneve-ecg.json`)["options"] as Json[], 0)["couleur"] = "red;background:url(x)";
     (get(f.schools, `${S}calvin.json`)["pauses"] as Json[]).push({ debut: "25:00", fin: "26:00" });
-    get(f.grading, `${G}suisse.json`)["status"] = {};
+    get(f.grading, `${G}suisse-generique.json`)["status"] = {};
     const issues = buildCatalog(f).issues.filter((i) => i.code === "invalidFile").map((i) => i.file);
-    expect(issues.sort()).toEqual([`${C}geneve.json`, `${G}suisse.json`, `${S}calvin.json`, `${T}geneve-college.json`, `${T}geneve-ecg.json`].sort());
+    expect(issues.sort()).toEqual([`${C}geneve.json`, `${G}suisse-generique.json`, `${S}calvin.json`, `${T}geneve-college.json`, `${T}geneve-ecg.json`].sort());
     // Le canton invalide n'est pas chargé : ses règles deviennent orphelines
     expect(codes(f)).toContain("orphanGrading");
   });
@@ -43,9 +43,9 @@ describe("contrôles des fichiers", () => {
     expectIssue(f, "fileNameMismatch", "calvin");
     expectIssue(f, "duplicateKey", "calvin");
     const g = files();
-    g.grading[`${G}autre-nom.json`] = g.grading[`${G}suisse.json`];
-    Reflect.deleteProperty(g.grading, `${G}suisse.json`);
-    expectIssue(g, "fileNameMismatch", "suisse");
+    g.grading[`${G}autre-nom.json`] = g.grading[`${G}suisse-generique.json`];
+    Reflect.deleteProperty(g.grading, `${G}suisse-generique.json`);
+    expectIssue(g, "fileNameMismatch", "suisse-generique");
   });
   it("loadCatalog refuse un catalogue incohérent au lieu de l'utiliser", () => {
     const f = files();
@@ -55,9 +55,29 @@ describe("contrôles des fichiers", () => {
 });
 
 describe("contrôles des règles officielles", () => {
-  it("canton sans règles", () => {
+  it("règles d'un type inconnu ou sans canton (« Autre ») : orphelines", () => {
     const f = files();
-    Reflect.deleteProperty(f.grading, `${G}geneve.json`);
+    f.grading[`${G}autre.json`] = { ...clone(get(f.grading, `${G}suisse-generique.json`)), schoolTypeKey: "autre" };
+    f.grading[`${G}geneve-gymnase.json`] = { ...clone(get(f.grading, `${G}suisse-generique.json`)), schoolTypeKey: "geneve-gymnase" };
+    expect(buildCatalog(f).issues).toEqual([
+      { code: "orphanGrading", file: `${G}autre.json`, detail: "autre" },
+      { code: "orphanGrading", file: `${G}geneve-gymnase.json`, detail: "geneve-gymnase" },
+    ]);
+  });
+  it("une discipline exclue doit exister dans CE type d'école, pas seulement dans le canton", () => {
+    const f = files();
+    const college = get(f.grading, `${G}geneve-college.json`);
+    ((college["status"] as Json)["generalAverage.excludedCatalogKeys"] as Json)["status"] = "toConfirm";
+    // « comptabilite » existe à l'École de commerce, mais pas dans l'exemple du Collège
+    college["generalAverage"] = { excludedCatalogKeys: ["comptabilite"] };
+    expect(buildCatalog(f).issues).toEqual([{ code: "unknownCatalogKey", file: `${G}geneve-college.json`, detail: "comptabilite" }]);
+    const commerce = get(f.grading, `${G}geneve-commerce.json`);
+    commerce["generalAverage"] = { excludedCatalogKeys: ["comptabilite"] };
+    expect(codes(f)).toEqual(["unknownCatalogKey"]); // accepté pour le commerce
+  });
+  it("type d'école sans règles", () => {
+    const f = files();
+    Reflect.deleteProperty(f.grading, `${G}geneve-college.json`);
     expectIssue(f, "missingGrading");
   });
   it("une règle qui contredit le fichier canton validé est refusée", () => {
@@ -71,58 +91,58 @@ describe("contrôles des règles officielles", () => {
       [(r: Json) => ((r["aggregation"] as Json)["generalFrom"] = "exact"), "aggregation.generalFrom"],
     ] as const) {
       const f = files();
-      mutate(get(f.grading, `${G}geneve.json`)["rules"] as Json);
+      mutate(get(f.grading, `${G}geneve-college.json`)["rules"] as Json);
       expectIssue(f, "gradingMismatch", detail);
     }
   });
   it("arrondi annuel comparé seulement si le fichier canton le donne", () => {
     const f = files();
-    (((get(f.grading, `${G}geneve.json`)["rules"] as Json)["rounding"] as Json)["annual"] as Json)["step"] = 50;
+    (((get(f.grading, `${G}geneve-college.json`)["rules"] as Json)["rounding"] as Json)["annual"] as Json)["step"] = 50;
     expectIssue(f, "gradingMismatch", "rounding.annual.step");
     const g = files();
-    (((get(g.grading, `${G}suisse.json`)["rules"] as Json)["rounding"] as Json)["annual"] as Json)["step"] = 50;
+    (((get(g.grading, `${G}suisse-generique.json`)["rules"] as Json)["rounding"] as Json)["annual"] as Json)["step"] = 50;
     expect(codes(g)).toEqual([]); // absent de suisse.json : pas de comparaison possible
   });
   it("modèle de périodes imposé : nombre et poids comparés au fichier canton", () => {
     const f = files();
-    get(f.grading, `${G}suisse.json`)["periodTemplate"] = { count: 3, weights: [100, 100, 100] };
+    get(f.grading, `${G}suisse-generique.json`)["periodTemplate"] = { count: 3, weights: [100, 100, 100] };
     expectIssue(f, "gradingMismatch", "periodTemplate");
     // Genève donne des poids (1, 1) : un modèle aux poids différents est refusé
     const g = files();
-    const geneve = get(g.grading, `${G}geneve.json`);
+    const geneve = get(g.grading, `${G}geneve-college.json`);
     geneve["periodTemplate"] = { count: 2, weights: [100, 200] };
     ((geneve["status"] as Json)["periodTemplate"] as Json)["status"] = "toConfirm";
-    expect(buildCatalog(g).issues).toEqual([{ code: "gradingMismatch", file: `${G}geneve.json`, detail: "periodTemplate.weights" }]);
+    expect(buildCatalog(g).issues).toEqual([{ code: "gradingMismatch", file: `${G}geneve-college.json`, detail: "periodTemplate.weights" }]);
     geneve["periodTemplate"] = { count: 2, weights: [100, 100] };
     expect(codes(g)).toEqual([]);
   });
   it("une règle « vérifiée » doit citer son texte officiel", () => {
     const f = files();
-    const status = get(f.grading, `${G}geneve.json`)["status"] as Json;
+    const status = get(f.grading, `${G}geneve-college.json`)["status"] as Json;
     (status["rounding.period.mode"] as Json)["status"] = "verified";
     Reflect.deleteProperty(status["scale.min"] as Json, "legalSource");
     expect(buildCatalog(f).issues.filter((i) => i.code === "verifiedWithoutSource").map((i) => i.detail)).toEqual(["scale.min", "rounding.period.mode"]);
   });
   it("« non imposé » réservé aux règles configurables, et sans valeur imposée", () => {
     const f = files();
-    ((get(f.grading, `${G}geneve.json`)["status"] as Json)["rounding.period.mode"] as Json)["status"] = "notImposed";
+    ((get(f.grading, `${G}geneve-college.json`)["status"] as Json)["rounding.period.mode"] as Json)["status"] = "notImposed";
     expectIssue(f, "notImposedConflict", "rounding.period.mode");
     const g = files();
-    get(g.grading, `${G}geneve.json`)["periodTemplate"] = { count: 2, weights: [100, 100] };
-    expect(buildCatalog(g).issues).toEqual([{ code: "notImposedConflict", file: `${G}geneve.json`, detail: "periodTemplate" }]);
+    get(g.grading, `${G}geneve-college.json`)["periodTemplate"] = { count: 2, weights: [100, 100] };
+    expect(buildCatalog(g).issues).toEqual([{ code: "notImposedConflict", file: `${G}geneve-college.json`, detail: "periodTemplate" }]);
     const h = files();
-    get(h.grading, `${G}geneve.json`)["generalAverage"] = { excludedCatalogKeys: ["sport"] };
-    expect(buildCatalog(h).issues).toEqual([{ code: "notImposedConflict", file: `${G}geneve.json`, detail: "generalAverage.excludedCatalogKeys" }]);
+    get(h.grading, `${G}geneve-college.json`)["generalAverage"] = { excludedCatalogKeys: ["sport"] };
+    expect(buildCatalog(h).issues).toEqual([{ code: "notImposedConflict", file: `${G}geneve-college.json`, detail: "generalAverage.excludedCatalogKeys" }]);
   });
   it("aucune règle « vérifiée » pour un canton d'exemple", () => {
     const f = files();
-    ((get(f.grading, `${G}suisse.json`)["status"] as Json)["scale.min"] as Json)["status"] = "verified";
+    ((get(f.grading, `${G}suisse-generique.json`)["status"] as Json)["scale.min"] as Json)["status"] = "verified";
     expectIssue(f, "exampleVerified", "scale.min");
   });
   it("une discipline exclue doit exister dans un type d'école du canton", () => {
     const f = files();
-    get(f.grading, `${G}suisse.json`)["generalAverage"] = { excludedCatalogKeys: ["francais", "astrologie"] };
-    expect(buildCatalog(f).issues).toEqual([{ code: "unknownCatalogKey", file: "suisse", detail: "astrologie" }]);
+    get(f.grading, `${G}suisse-generique.json`)["generalAverage"] = { excludedCatalogKeys: ["francais", "astrologie"] };
+    expect(buildCatalog(f).issues).toEqual([{ code: "unknownCatalogKey", file: `${G}suisse-generique.json`, detail: "astrologie" }]);
   });
 });
 

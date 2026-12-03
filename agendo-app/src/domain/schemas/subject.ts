@@ -6,7 +6,7 @@
    mais les notes et devoirs passés gardent leur lien.
    ========================================================= */
 import { z } from "zod";
-import { ColorSchema, IconSchema, IdSchema, KeySchema, TimestampSchema, textSchema } from "./common";
+import { CentiSchema, ColorSchema, IconSchema, IdSchema, KeySchema, TimestampSchema, textSchema } from "./common";
 import { checkSyncChronology, syncShape } from "./sync";
 
 /* ---------- Enseignant ---------- */
@@ -40,6 +40,12 @@ export const SubjectSchema = z
      * cette valeur ne sert que si les règles ne tranchent pas.
      */
     countsInGeneralAverage: z.boolean(),
+    /**
+     * Coefficient de la matière dans la moyenne générale, en centièmes (100 = 1).
+     * Utilisé seulement si les règles pondèrent les disciplines (par exemple École
+     * de commerce, RCFPCom art. 21) ; absent : coefficient 1.
+     */
+    generalAverageWeight: CentiSchema.refine((w) => w > 0, "coefficient strictement positif").optional(),
     archivedAt: TimestampSchema.optional(),
   })
   .superRefine((v, ctx) => {

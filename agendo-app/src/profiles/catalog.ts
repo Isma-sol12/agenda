@@ -42,15 +42,15 @@ export type CatalogIssueCode =
   | "invalidFile" // le fichier ne respecte pas son schéma
   | "fileNameMismatch" // le nom du fichier n'est pas son identifiant
   | "duplicateKey" // deux fichiers ont le même identifiant
-  | "missingGrading" // canton sans fichier de règles
-  | "orphanGrading" // règles d'un canton inconnu
+  | "missingGrading" // type d'école d'un canton sans fichier de règles
+  | "orphanGrading" // règles d'un type d'école inconnu ou sans canton
   | "gradingMismatch" // règle différente de la valeur validée du fichier canton
   | "verifiedWithoutSource" // règle « vérifiée » sans texte officiel cité
   | "notImposedConflict" // règle de calcul « non imposée », ou valeur imposée malgré « non imposée »
   | "exampleVerified" // canton d'exemple avec une règle « vérifiée »
   | "unknownCanton" // canton référencé inexistant
   | "unknownSchoolType" // type d'école référencé inexistant
-  | "unknownCatalogKey" // discipline exclue inconnue du catalogue du canton
+  | "unknownCatalogKey" // discipline exclue inconnue de ce type d'école
   | "duplicateSubject" // même matière deux fois dans un type d'école
   | "yearOutOfRange" // degré au-delà du nombre d'années du type
   | "invalidSlot" // période dont la fin ne suit pas le début
@@ -167,26 +167,6 @@ export function buildCatalog(files: ProfileFiles): { catalog: ProfileCatalog; is
   const schoolTypes = loadGroup(files.schoolTypes, RawSchoolTypeSchema, toSchoolTypeProfile, issues);
   const schools = loadGroup(files.schools, RawSchoolSchema, toSchoolProfile, issues);
 
-  /* --- Règles officielles : une par canton, cohérentes avec le fichier canton --- */
-  const grading = new Map<string, OfficialGradingRules>();
-  for (const [path, content] of Object.entries(files.grading).sort(([a], [b]) => a.localeCompare(b))) {
-    const parsed = OfficialGradingFileSchema.safeParse(content);
-    if (!parsed.success) {
-      issues.push({ code: "invalidFile", file: path, detail: parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join(" ; ") });
-      continue;
-    }
-    const rules = toOfficialGradingRules(content);
-    if (baseName(path) !== rules.cantonKey) issues.push({ code: "fileNameMismatch", file: path, detail: rules.cantonKey });
-    const canton = cantons.get(rules.cantonKey);
-    if (canton === undefined) {
-      issues.push({ code: "orphanGrading", file: path, detail: rules.cantonKey });
-      continue;
-    }
-    checkGradingAgainstCanton(path, rules, canton, issues);
-    grading.set(rules.cantonKey, rules);
-  }
-  for (const key of cantons.keys()) if (!grading.has(key)) issues.push({ code: "missingGrading", file: key });
-
   /* --- Types d'école : canton connu, matières uniques, degrés possibles --- */
   for (const t of schoolTypes.values()) {
     if (t.cantonKey !== undefined && !cantons.has(t.cantonKey)) issues.push({ code: "unknownCanton", file: t.key, detail: t.cantonKey });
@@ -198,10 +178,31 @@ export function buildCatalog(files: ProfileFiles): { catalog: ProfileCatalog; is
     }
   }
 
-  /* --- Disciplines exclues : doivent exister dans un type d'école du canton --- */
-  for (const g of grading.values()) {
-    const known = new Set([...schoolTypes.values()].filter((t) => t.cantonKey === g.cantonKey).flatMap((t) => [...t.subjects, ...t.options].map((s) => s.key)));
-    for (const k of g.generalAverage.excludedCatalogKeys) if (!known.has(k)) issues.push({ code: "unknownCatalogKey", file: g.cantonKey, detail: k });
+  /* --- Règles officielles : une par type d'école, cohérentes avec le fichier canton --- */
+  const grading = new Map<string, OfficialGradingRules>();
+  for (const [path, content] of Object.entries(files.grading).sort(([a], [b]) => a.localeCompare(b))) {
+    const parsed = OfficialGradingFileSchema.safeParse(content);
+    if (!parsed.success) {
+      issues.push({ code: "invalidFile", file: path, detail: parsed.error.issues.map((i) => `${i.path.join(".")} ${i.message}`).join(" ; ") });
+      continue;
+    }
+    const rules = toOfficialGradingRules(content);
+    if (baseName(path) !== rules.schoolTypeKey) issues.push({ code: "fileNameMismatch", file: path, detail: rules.schoolTypeKey });
+    const type = schoolTypes.get(rules.schoolTypeKey);
+    const canton = type?.cantonKey === undefined ? undefined : cantons.get(type.cantonKey);
+    // Type inconnu, ou sans canton (« Autre » : règles personnelles seulement)
+    if (type === undefined || canton === undefined) {
+      issues.push({ code: "orphanGrading", file: path, detail: rules.schoolTypeKey });
+      continue;
+    }
+    checkGradingAgainstCanton(path, rules, canton, issues);
+    // Disciplines exclues : doivent exister dans CE type d'école
+    const known = new Set([...type.subjects, ...type.options].map((x) => x.key));
+    for (const k of rules.generalAverage.excludedCatalogKeys) if (!known.has(k)) issues.push({ code: "unknownCatalogKey", file: path, detail: k });
+    grading.set(rules.schoolTypeKey, rules);
+  }
+  for (const t of schoolTypes.values()) {
+    if (t.cantonKey !== undefined && cantons.has(t.cantonKey) && !grading.has(t.key)) issues.push({ code: "missingGrading", file: t.key });
   }
 
   /* --- Établissements : canton et types connus, horaires cohérents --- */
@@ -257,7 +258,7 @@ export type ResolvedProfile =
       canton?: CantonProfile;
       schoolType: SchoolTypeProfile;
       school?: SchoolProfile;
-      /** Règles officielles du canton ; absentes sans canton (règles personnelles). */
+      /** Règles officielles du TYPE d'école ; absentes sans canton (règles personnelles). */
       officialRules?: OfficialGradingRules;
     }
   | { ok: false; reason: "unknownCanton" | "unknownSchoolType" | "unknownSchool" | "schoolTypeNotInCanton" | "schoolNotInCanton" | "typeNotOfferedBySchool" };
@@ -281,7 +282,7 @@ export function resolveProfile(catalog: ProfileCatalog, selection: ProfileSelect
       return { ok: false, reason: "typeNotOfferedBySchool" };
     }
   }
-  const officialRules = canton === undefined ? undefined : catalog.grading.get(canton.key);
+  const officialRules = canton === undefined ? undefined : catalog.grading.get(schoolType.key);
   return {
     ok: true,
     schoolType,
