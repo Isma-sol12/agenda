@@ -27,7 +27,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.0 | Fondations de l'interface | validée |
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
-| 3.3 | Horaire, modification et archivage des matières | terminée ; compléments (déplacement vers un autre jour, corrections A/B, changement de jour) en attente de validation |
+| 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
 | 3.4 | Devoirs | — |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
@@ -210,7 +210,7 @@ visible ; texte visible des blocs collé (« FrançaisB? »).
 **Nombre de tests** : 1 341 tests Vitest (1 184 après 3.2, + 157) ; 41 tests e2e (35 + 6), dont 18
 contrôles axe (thèmes clair et sombre).
 
-### 3.3 — Compléments demandés à la relecture (en attente de validation)
+### 3.3 — Compléments demandés à la relecture (validés)
 
 | Demande | Réalisation |
 |---|---|
@@ -228,9 +228,17 @@ contrôles axe (thèmes clair et sombre).
   fichier « 1 » qui contiendrait déjà un champ du format 2 est refusé, jamais accepté en silence) ;
 - une version plus ancienne d'Agendo refuse un fichier 2 avec le message existant « version plus récente
   d'Agendo » ; aucune incompatibilité silencieuse ;
-- la base passe en version 2 (mêmes tables, aucune transformation) : une ancienne version d'Agendo ouvre
-  alors le mode secours « version plus récente » au lieu de mettre les nouveaux champs en quarantaine ;
-  la copie de sécurité prise avant le passage en version 2 reste restaurable (`snapshotRestorable`).
+- la base IndexedDB passe en version 2 (numéro réel 20 : Dexie multiplie par 10), sans transformation
+  des données (mêmes tables et index, pas de fonction `upgrade`) ; une copie de sécurité complète est
+  prise juste avant, et si le passage échoue la base reste en version 1, intacte ;
+- une version plus ancienne d'Agendo refuse d'utiliser cette base, sans rien y écrire : la version est
+  comparée juste après l'ouverture, avant toute écriture (`src/db/open.ts`, contrôle présent depuis le
+  lot 2.5), puis le mode secours « version plus récente » s'ouvre (export brut possible, rien n'est
+  effacé). Pas de retour en arrière : une base en version 2 n'est plus utilisable par une application en
+  version 1 (export brut seulement) ; Agendo n'a encore jamais été publié dans `main` ;
+- la copie de sécurité prise avant le passage en version 2, comme les copies faites en version 1, reste
+  restaurable (`snapshotRestorable` : aucune version intermédiaire ne transforme les données ni la
+  structure ; les données sont revalidées avant d'être remises).
 Testé : vrai passage d'une base 1 → 2 (données identiques, copie restaurable), fichiers 1 et 2, refus du 3.
 
 **« Annuler » d'un changement de jour : ce qui est rendu exactement.** Tout le contenu métier (cours,
