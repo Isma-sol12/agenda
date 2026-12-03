@@ -26,6 +26,7 @@
 /* Aperçu avant restauration */
 .preview { display: grid; gap: 10px; }
 .facts { list-style: none; display: grid; gap: 4px; font-size: 14px; color: var(--color-text-muted); }
+.facts:focus { outline: none; }
 .tableWrap { overflow-x: auto; }
 .table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .table caption { text-align: left; font-weight: 700; padding-bottom: 6px; }

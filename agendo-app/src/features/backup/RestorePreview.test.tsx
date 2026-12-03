@@ -25,5 +25,7 @@ describe("aperçu : cas rares", () => {
     expect(screen.getByText("Format de sauvegarde : version 1, converti en version 2")).toBeInTheDocument();
     expect(screen.getByText(/Il ne reste peut-être pas assez de place/)).toBeInTheDocument();
     expect(screen.getByText("Données de : Mon école")).toBeInTheDocument();
+    // Ouverture en haut : le focus est sur le début de l'aperçu, pas sur un bouton du bas
+    expect(document.activeElement).toBe(screen.getByText("Fichier : ancien.json").closest("ul"));
   });
 });

@@ -8,7 +8,7 @@
    un accord explicite. Pendant la restauration, la feuille ne se ferme
    pas ; en cas d'échec, le message dit que rien n'a été modifié.
    ========================================================= */
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { loadCatalog } from "../../profiles/catalog";
 import { warningMessage } from "../../services/backup";
 import { t } from "../../i18n";
@@ -30,6 +30,8 @@ interface Props {
 export function RestorePreview({ prepared, onCancel, onConfirm, onDownloadCurrent }: Props) {
   const id = useId();
   const catalog = useMemo(() => loadCatalog(), []);
+  // Focus au début de l'aperçu : la feuille s'ouvre en haut (origine du fichier), pas sur un bouton du bas
+  const top = useRef<HTMLUListElement>(null);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -55,9 +57,9 @@ export function RestorePreview({ prepared, onCancel, onConfirm, onDownloadCurren
       : t("backup.preview.formatMigrated", { from: preview.sourceFormatVersion, version: preview.formatVersion });
 
   return (
-    <Sheet open title={t("backup.preview.title")} onClose={onCancel} dismissible={!busy}>
+    <Sheet open title={t("backup.preview.title")} onClose={onCancel} dismissible={!busy} initialFocus={top}>
       <div className={styles.preview}>
-        <ul className={styles.facts}>
+        <ul ref={top} tabIndex={-1} className={styles.facts}>
           <li>{t("backup.preview.file", { name: prepared.fileName })}</li>
           <li>{t("backup.preview.exportedAt", { when: formatWhen(preview.exportedAt) })}</li>
           {owner !== undefined && <li>{t("backup.preview.owner", { who: owner })}</li>}
