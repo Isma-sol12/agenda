@@ -45,6 +45,19 @@ export default tseslint.config(
     },
   },
   {
+    // Modèle de données : sans React, sans stockage ni interface (seul Zod est autorisé)
+    files: ["src/domain/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*", "*/services/*", "*/engine/*"],
+            message: "Le modèle de données ne dépend d'aucune autre couche." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB"],
+    },
+  },
+  {
     // Tests : les textes en dur sont autorisés
     files: ["src/**/*.test.{ts,tsx}", "tests/**/*.{ts,tsx}"],
     rules: { "react/jsx-no-literals": "off" },

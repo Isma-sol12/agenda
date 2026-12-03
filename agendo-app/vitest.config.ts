@@ -14,9 +14,11 @@ export default mergeConfig(
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/**/*.test.{ts,tsx}", "src/main.tsx", "src/vite-env.d.ts"],
         reporter: ["text", "html"],
-        // Seuil bloquant pour le moteur de calcul (lot 2) : 100 % lignes, branches, fonctions
+        // Seuils bloquants : 100 % lignes, branches, fonctions pour le moteur de calcul
+        // et le modèle de données (lot 2)
         thresholds: {
           "src/engine/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/domain/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },
