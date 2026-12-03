@@ -10,7 +10,7 @@
    - si une migration échoue, IndexedDB annule TOUT : la base reste
      dans sa version précédente, intacte, et l'app passe en mode secours.
    ========================================================= */
-import type { Dexie, Transaction } from "dexie";
+import type { Dexie, Table, Transaction } from "dexie";
 import type { z } from "zod";
 import { newId } from "../../domain/ids";
 import { messageOf } from "../errors";
@@ -68,7 +68,12 @@ async function takeSnapshot(tx: Transaction, fromVersion: number, toVersion: num
     if (table.name !== "snapshots") tables[table.name] = await tx.table(table.name).toArray();
   }
   const snapshots = tx.table<SnapshotEntry, string>("snapshots");
-  await snapshots.add({ id: newId(), createdAt: now().toISOString(), fromVersion, toVersion, tables });
+  await snapshots.add({ id: newId(), createdAt: now().toISOString(), reason: "migration", fromVersion, toVersion, tables });
+  await pruneSnapshots(snapshots);
+}
+
+/** Garde seulement les MAX_SNAPSHOTS copies les plus récentes. */
+export async function pruneSnapshots(snapshots: Table<SnapshotEntry, string>): Promise<void> {
   const all = await snapshots.orderBy("createdAt").primaryKeys();
   await snapshots.bulkDelete(all.slice(0, Math.max(0, all.length - MAX_SNAPSHOTS)));
 }

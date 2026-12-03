@@ -18,6 +18,37 @@ sont toujours passées en paramètre (règle ESLint : ni `Date.now`, ni `new Dat
 | `subjectAverages(...)` | Moyennes d'une seule matière. |
 | `isCounted(subject, official)` | Une matière compte-t-elle dans la moyenne générale ? |
 
+## `backup/` — lecture des fichiers de sauvegarde (étape 2.7)
+
+Aucune écriture ici (règle ESLint : ni Dexie, ni `src/db`) : l'écriture est dans `src/db/backup.ts`.
+
+| Fonction | Rôle |
+|---|---|
+| `readBackupFile(file)` | Refuse un fichier de plus de 5 Mo **sans le lire** ; `Blob.text()` ou `FileReader` |
+| `parseBackupText(text)` | Taille → `JSON.parse` → format (Agendo, export brut, ancienne app, inconnu) → migrations de format → Zod → doublons. Ne lève jamais d'erreur : un code par refus |
+| `migrateFormat(raw)` | Fait passer un ancien format par chaque migration (`FORMAT_MIGRATIONS`) |
+| `previewBackup(parsed, current)` | Aperçu : éléments du fichier, éléments remplacés, incohérences |
+| `serializeBackup(backup)` | Texte du fichier ; un export plus gros que la limite d'import est produit quand même et signalé |
+| `backupFileName(date)` | `agendo-AAAA-MM-JJ.json` |
+
+Codes de refus : `tooLarge`, `empty`, `unreadable`, `invalidJson`, `unknownFormat`, `legacyApp`
+(sauvegarde de l'ancienne app : import prévu plus tard), `rawExport`, `newerFormat`,
+`invalidFormatVersion`, `migrationMissing`, `invalidContent`, `duplicateIds`.
+
+Déroulé prévu pour l'interface : `readBackupFile` → `previewBackup` (+ `roomForImport`) →
+confirmation (et accord explicite si incohérences) → `ReadyDatabase.importBackup` → possibilité
+d'annuler avec `restoreSnapshot`.
+
+## `storage-health.ts` — santé du stockage
+
+- `checkStorageHealth()` : place utilisée, quota, niveau (`ok`, `warning` dès 80 %, `critical` dès 95 %),
+  stockage persistant ; « inconnu » si le navigateur ne fournit pas l'information.
+- `requestPersistentStorage()` : `granted`, `alreadyPersisted`, `denied`, `unsupported`.
+- `roomForImport()` : place pour la copie de sécurité ET les nouvelles données.
+- `isBackupReminderDue()` : rappel d'export après 30 jours (jamais sans données).
+
+Aucune de ces fonctions ne lève d'erreur.
+
 ## Règles appliquées
 
 - **Collège de Genève** : disciplines à poids égal dans la moyenne générale (RGymCG, art. 22, vérifié).

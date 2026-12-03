@@ -17,6 +17,7 @@ Stockage local (Dexie 4 sur IndexedDB). **Seuls les fichiers de ce dossier impor
 | `maintenance.ts` | Effacement définitif après 30 jours minimum, journalisé |
 | `quarantine.ts` | Données illisibles mises de côté au démarrage (jamais effacées) |
 | `rescue.ts` | Lecture brute d'IndexedDB et effacement, sans Dexie ni schémas |
+| `backup.ts` | Export complet, remplacement tout-ou-rien après copie de sécurité, copies listées et restaurables |
 
 ## Chaque écriture
 
@@ -40,6 +41,26 @@ Plusieurs opérations peuvent être groupées avec `transaction()`.
 - **Effacement définitif** : seulement après `MIN_RETENTION_DAYS` (30 jours), journalisé pour
   que `changesSince()` le signale.
 
+## Sauvegarde et restauration (étape 2.7)
+
+- **Export** (`exportBackup`) : une transaction en lecture seule. Tout est inclus : éléments
+  supprimés (corbeille), journal des suppressions, profil, réglages. Les incohérences et le nombre
+  d'éléments en quarantaine sont rendus avec le fichier (ils ne sont jamais cachés ; la quarantaine
+  reste récupérable par l'export brut).
+- **Import** (`importBackup`) et **restauration d'une copie** (`restoreSnapshot`) : une seule
+  transaction : revalidation Zod du contenu → contrôle (doublons toujours refusés ; incohérences
+  refusées sauf `allowIntegrityIssues`) → **copie des données actuelles** dans `snapshots` →
+  remplacement → horloge avancée au-delà des données importées. Une erreur à n'importe quelle étape
+  (fichier refusé, stockage plein, panne) annule tout : les données d'avant restent intactes.
+- **Réglages** : ceux du fichier remplacent ceux de l'appareil, mais l'identifiant d'appareil est
+  toujours celui de CET appareil. Fichier sans réglages : ceux de l'appareil sont gardés (l'année
+  affichée est retirée si elle n'existe pas dans les données importées).
+- **Copies de sécurité** : les 3 plus récentes (migration, import, restauration confondus).
+  Une copie prise avant une migration a l'ancienne structure : listée, non restaurable
+  (`incompatible`), mais présente dans l'export brut du mode secours.
+- Les règles officielles des profils ne sont **jamais** dans une sauvegarde : elles sont relues
+  depuis les profils (les règles ECG et Commerce restent « à confirmer »).
+
 ## Protection contre la perte de données
 
 | Risque | Protection |
@@ -52,7 +73,9 @@ Plusieurs opérations peuvent être groupées avec `transaction()`.
 | Migration ratée | Copie complète avant migration (3 gardées) ; IndexedDB annule tout : base intacte |
 | Base d'une version plus récente | Détectée (Dexie 4 l'ouvrirait sans erreur) → mode secours, rien n'est écrit |
 | Base illisible | Mode secours : export brut d'abord ; la réinitialisation exige cet export |
-| Stockage plein | Erreur `storageFull`, rien n'est écrit |
+| Stockage plein | Erreur `storageFull`, rien n'est écrit (import compris : anciennes données intactes) |
+| Import d'un mauvais fichier | Validation complète, aperçu, copie de sécurité avant remplacement, annulation possible |
+| Fichier piégé | Taille limitée (5 Mo), objets stricts, limites de nombre, `__proto__` refusé, jamais d'`eval` |
 
 ## Ajouter une version
 

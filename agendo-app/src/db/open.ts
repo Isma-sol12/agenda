@@ -13,6 +13,8 @@ import type { Dataset } from "../domain/dataset";
 import { checkIntegrity, type IntegrityIssue } from "../domain/relations";
 import { IdSchema, type Id, type Timestamp } from "../domain/schemas/common";
 import { newId } from "../domain/ids";
+import type { BackupContent } from "../domain/schemas/backup";
+import { exportBackup, listSnapshots, replaceAllData, restoreSnapshot, type ExportResult, type ReplaceOptions, type ReplaceResult, type SnapshotSummary } from "./backup";
 import { changesSince, type ChangeSet, type PurgedRecord } from "./changes";
 import { read, systemNow, write, type DbContext } from "./context";
 import { AgendoDatabase, type DatabaseOptions } from "./database";
@@ -41,6 +43,14 @@ export interface ReadyDatabase {
   /** Toutes les données, validées, lues dans UNE transaction (pour les requêtes métier). */
   readDataset(): Promise<Dataset>;
   changesSince(since?: Timestamp): Promise<ChangeSet>;
+  /** Sauvegarde complète (lecture seule). */
+  exportBackup(): Promise<ExportResult>;
+  /** Remplace toutes les données par celles d'une sauvegarde validée, après une copie de sécurité. Tout ou rien. */
+  importBackup(content: BackupContent, options?: ReplaceOptions): Promise<ReplaceResult>;
+  /** Copies de sécurité (avant migration, import ou restauration). */
+  listSnapshots(): Promise<SnapshotSummary[]>;
+  /** Remet les données d'une copie de sécurité (les données actuelles sont copiées avant). */
+  restoreSnapshot(id: string): Promise<ReplaceResult>;
   purgeDeleted(olderThan: Timestamp): Promise<PurgedRecord[]>;
   /** Exécute plusieurs opérations dans UNE transaction : tout ou rien. */
   transaction<T>(fn: () => Promise<T>): Promise<T>;
@@ -150,6 +160,10 @@ export async function openAgendoDatabase(options: OpenOptions = {}): Promise<Ope
       integrityIssues,
       readDataset: () => read(ctx, () => loadDataset(db)),
       changesSince: (since) => changesSince(ctx, since),
+      exportBackup: () => exportBackup(ctx),
+      importBackup: (content, opts) => replaceAllData(ctx, content, "beforeImport", opts),
+      listSnapshots: () => listSnapshots(ctx),
+      restoreSnapshot: (id) => restoreSnapshot(ctx, id),
       purgeDeleted: (olderThan) => purgeDeleted(ctx, olderThan),
       transaction: (fn) => write(ctx, fn),
       close: () => db.close(),

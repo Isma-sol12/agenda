@@ -11,13 +11,8 @@
    ========================================================= */
 import type { z } from "zod";
 import { COLLECTION_NAMES, type CollectionName } from "../domain/dataset";
-import { AcademicPeriodSchema, AcademicYearSchema, HolidaySchema } from "../domain/schemas/academic";
-import { AssessmentSchema } from "../domain/schemas/assessment";
-import { CourseExceptionSchema, CourseSchema } from "../domain/schemas/course";
-import { GoalSchema, GradeSchema } from "../domain/schemas/grade";
-import { HomeworkSchema } from "../domain/schemas/homework";
-import { LessonSlotSetSchema, StudentProfileSchema } from "../domain/schemas/student";
-import { SubjectSchema, TeacherSchema } from "../domain/schemas/subject";
+import { COLLECTION_SCHEMAS, type DeletionLogEntryRecord } from "../domain/schemas/backup";
+import { StudentProfileSchema } from "../domain/schemas/student";
 
 export const DEFAULT_DB_NAME = "agendo";
 
@@ -26,21 +21,7 @@ export type SyncedTableName = CollectionName | "profile";
 export const SYNCED_TABLE_NAMES: readonly SyncedTableName[] = [...COLLECTION_NAMES, "profile"];
 
 /** Schéma de validation de chaque table synchronisable. */
-export const TABLE_SCHEMAS: Record<SyncedTableName, z.ZodType> = {
-  years: AcademicYearSchema,
-  periods: AcademicPeriodSchema,
-  holidays: HolidaySchema,
-  teachers: TeacherSchema,
-  subjects: SubjectSchema,
-  courses: CourseSchema,
-  courseExceptions: CourseExceptionSchema,
-  homework: HomeworkSchema,
-  assessments: AssessmentSchema,
-  grades: GradeSchema,
-  goals: GoalSchema,
-  lessonSlotSets: LessonSlotSetSchema,
-  profile: StudentProfileSchema,
-};
+export const TABLE_SCHEMAS: Record<SyncedTableName, z.ZodType> = { ...COLLECTION_SCHEMAS, profile: StudentProfileSchema };
 
 /** Enregistrement tel que stocké : validé seulement à la lecture. */
 export type StoredRecord = Record<string, unknown> & { id: string };
@@ -57,20 +38,8 @@ export interface SettingsRow {
   value: unknown;
 }
 
-/** Entrée du journal des suppressions. */
-export interface DeletionLogEntry {
-  id: string;
-  /** Opérations faites ensemble (une suppression en cascade, une restauration…). */
-  batchId: string;
-  kind: "softDelete" | "detach" | "restore" | "purge";
-  collection: SyncedTableName;
-  recordId: string;
-  /** Enregistrement à l'origine de l'opération (cible de la suppression). */
-  rootId: string;
-  /** Champ vidé (pour « detach »). */
-  field?: string;
-  at: string;
-}
+/** Entrée du journal des suppressions (schéma Zod partagé avec les sauvegardes). */
+export type DeletionLogEntry = DeletionLogEntryRecord;
 
 /** Donnée illisible mise de côté au démarrage (jamais effacée automatiquement). */
 export interface QuarantineEntry {
@@ -82,11 +51,15 @@ export interface QuarantineEntry {
   at: string;
 }
 
-/** Copie complète des tables, prise avant une migration. */
+/** Copie complète des tables, prise avant une migration, un import ou une restauration. */
 export interface SnapshotEntry {
   id: string;
   createdAt: string;
+  /** Absent : copie prise avant une migration (copies antérieures au lot 2.7). */
+  reason?: SnapshotReason;
   fromVersion: number;
   toVersion: number;
   tables: Record<string, unknown[]>;
 }
+
+export type SnapshotReason = "migration" | "beforeImport" | "beforeRestore";

@@ -14,6 +14,7 @@ export type RepositoryErrorCode =
   | "notDeleted" // restauration demandée pour un enregistrement actif
   | "conflict" // modifié entre-temps (révision attendue différente)
   | "retention" // nettoyage définitif demandé trop tôt
+  | "incompatible" // copie de sécurité d'une ancienne structure de la base
   | "storageFull" // quota de stockage atteint
   | "storageError"; // autre erreur de la base
 
