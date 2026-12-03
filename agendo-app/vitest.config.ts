@@ -24,6 +24,8 @@ export default mergeConfig(
           "src/domain/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/profiles/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/db/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/services/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/utils/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },

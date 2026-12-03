@@ -58,9 +58,25 @@ export default tseslint.config(
     },
   },
   {
+    // Requêtes métier : fonctions pures (pas d'horloge, pas de navigateur, pas de stockage direct)
+    files: ["src/services/queries/**/*.ts"],
+    ignores: ["src/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "fake-indexeddb", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*"],
+            message: "Les requêtes reçoivent un jeu de données : elles ne lisent ni la base ni l'interface." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB", "navigator"],
+      "no-restricted-properties": ["error", { object: "Date", property: "now", message: "Passer la date en paramètre." }],
+      "no-restricted-syntax": ["error", { selector: "NewExpression[callee.name='Date']", message: "Passer la date en paramètre." }],
+    },
+  },
+  {
     // Stockage : seuls les fichiers de src/db parlent à Dexie (et donc à IndexedDB)
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/db/**", "src/engine/**", "src/domain/**"],
+    ignores: ["src/db/**", "src/engine/**", "src/domain/**", "src/services/queries/**"],
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [

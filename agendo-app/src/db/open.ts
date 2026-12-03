@@ -9,6 +9,7 @@
      la réinitialisation EXIGE l'export brut (preuve que les données ont
      été sauvées).
    ========================================================= */
+import type { Dataset } from "../domain/dataset";
 import { checkIntegrity, type IntegrityIssue } from "../domain/relations";
 import { IdSchema, type Id, type Timestamp } from "../domain/schemas/common";
 import { newId } from "../domain/ids";
@@ -37,6 +38,8 @@ export interface ReadyDatabase {
   quarantined: QuarantineEntry[];
   /** Incohérences présentes dans les données (signalées, pas corrigées). */
   integrityIssues: IntegrityIssue[];
+  /** Toutes les données, validées, lues dans UNE transaction (pour les requêtes métier). */
+  readDataset(): Promise<Dataset>;
   changesSince(since?: Timestamp): Promise<ChangeSet>;
   purgeDeleted(olderThan: Timestamp): Promise<PurgedRecord[]>;
   /** Exécute plusieurs opérations dans UNE transaction : tout ou rien. */
@@ -145,6 +148,7 @@ export async function openAgendoDatabase(options: OpenOptions = {}): Promise<Ope
       repositories: createRepositories(ctx),
       quarantined,
       integrityIssues,
+      readDataset: () => read(ctx, () => loadDataset(db)),
       changesSince: (since) => changesSince(ctx, since),
       purgeDeleted: (olderThan) => purgeDeleted(ctx, olderThan),
       transaction: (fn) => write(ctx, fn),

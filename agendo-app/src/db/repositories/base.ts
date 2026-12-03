@@ -41,10 +41,7 @@ export type RemovalResult =
   /** Refusé : des données actives l'utilisent encore. */
   | { kind: "blocked"; canArchive: boolean; dependants: RecordRef[] };
 
-/** Comparaison de deux textes (dates ISO, heures, identifiants) pour les tris. */
-export function compareText(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
-}
+export { compareText } from "../../utils/compare";
 
 /** Copie sans les champs dont la valeur est `undefined` (un champ effacé disparaît vraiment). */
 export function stripUndefined<T extends object>(value: T): T {
