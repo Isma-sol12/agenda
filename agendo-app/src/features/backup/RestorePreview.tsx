@@ -24,7 +24,8 @@ interface Props {
   onCancel: () => void;
   /** Lance la restauration ; une erreur levée est affichée ici. */
   onConfirm: (acknowledged: boolean) => Promise<void>;
-  onDownloadCurrent: () => void;
+  /** Télécharge les données actuelles ; une erreur levée est affichée ici. */
+  onDownloadCurrent: () => Promise<void>;
 }
 
 export function RestorePreview({ prepared, onCancel, onConfirm, onDownloadCurrent }: Props) {
@@ -38,6 +39,15 @@ export function RestorePreview({ prepared, onCancel, onConfirm, onDownloadCurren
   const { preview, profile, warnings, room } = prepared;
   const issues = preview.integrityIssues.length;
   const rows = previewRows(preview.incoming, preview.current);
+
+  async function downloadCurrent() {
+    setError(undefined);
+    try {
+      await onDownloadCurrent();
+    } catch {
+      setError(t("backup.export.error"));
+    }
+  }
 
   async function confirm() {
     setBusy(true);
@@ -111,7 +121,7 @@ export function RestorePreview({ prepared, onCancel, onConfirm, onDownloadCurren
 
         <div className={styles.actions}>
           {preview.replacesData && (
-            <Button variant="ghost" onClick={onDownloadCurrent} disabled={busy}>{t("backup.preview.downloadCurrent")}</Button>
+            <Button variant="ghost" onClick={() => void downloadCurrent()} disabled={busy}>{t("backup.preview.downloadCurrent")}</Button>
           )}
           <Button variant="danger" block busy={busy} busyLabel={t("backup.preview.busy")} disabled={issues > 0 && !acknowledged} onClick={() => void confirm()}>
             {t("backup.preview.confirm")}

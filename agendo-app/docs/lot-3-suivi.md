@@ -168,5 +168,7 @@ reconnu, refusé avec explication).
 **Nombre de tests** : 1 184 tests Vitest (1 130 après 3.1, + 54) ; 35 tests e2e (30 + 5), dont 16
 contrôles axe (thèmes clair et sombre).
 
-**Corrigé grâce aux tests** : nom accessible du bouton « Remettre ces données » (doit commencer par le
-texte visible) ; contraste du bandeau de rappel en thème clair.
+**Corrigé grâce aux tests et aux captures** : nom accessible du bouton « Remettre ces données » (doit
+commencer par le texte visible) ; contraste du bandeau de rappel en thème clair ; l'aperçu s'ouvre en
+haut (origine du fichier) ; une feuille ouverte passe désormais au-dessus du message temporaire, qui
+cachait les boutons d'une confirmation (défaut présent depuis 3.0, vérifié par un test e2e).

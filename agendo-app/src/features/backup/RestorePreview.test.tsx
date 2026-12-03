@@ -21,7 +21,7 @@ function prepared(overrides: Partial<PreparedRestore["preview"]> = {}, room: Pre
 
 describe("aperçu : cas rares", () => {
   it("fichier converti d'un ancien format ; place peut-être insuffisante ; profil sans prénom", () => {
-    render(<RestorePreview prepared={prepared({}, "insufficient")} onCancel={vi.fn()} onConfirm={vi.fn()} onDownloadCurrent={vi.fn()} />);
+    render(<RestorePreview prepared={prepared({}, "insufficient")} onCancel={vi.fn()} onConfirm={vi.fn()} onDownloadCurrent={vi.fn(() => Promise.resolve())} />);
     expect(screen.getByText("Format de sauvegarde : version 1, converti en version 2")).toBeInTheDocument();
     expect(screen.getByText(/Il ne reste peut-être pas assez de place/)).toBeInTheDocument();
     expect(screen.getByText("Données de : Mon école")).toBeInTheDocument();

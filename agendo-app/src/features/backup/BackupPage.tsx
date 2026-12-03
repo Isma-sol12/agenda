@@ -93,15 +93,6 @@ function BackupContent({ db }: { db: ReadyDatabase }) {
     setExporting(false);
   }
 
-  /** Copie des données actuelles, proposée avant de les remplacer. */
-  async function downloadCurrent() {
-    try {
-      await saveFile();
-    } catch {
-      toast.show(t("backup.export.error"));
-    }
-  }
-
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     // Le même fichier pourra être choisi de nouveau
@@ -235,7 +226,7 @@ function BackupContent({ db }: { db: ReadyDatabase }) {
       </div>
 
       {prepared !== undefined && (
-        <RestorePreview prepared={prepared} onCancel={() => setPrepared(undefined)} onConfirm={confirmRestore} onDownloadCurrent={() => void downloadCurrent()} />
+        <RestorePreview prepared={prepared} onCancel={() => setPrepared(undefined)} onConfirm={confirmRestore} onDownloadCurrent={async () => void (await saveFile())} />
       )}
       <ConfirmDialog
         open={copy !== undefined}

@@ -69,6 +69,17 @@ test("export → modification → restauration avec aperçu → annulation : auc
   expect(subjects.map((s) => s.id)).toContain(original?.subjectId);
   await expect(page.getByText("avant une restauration de fichier")).toBeVisible();
 
+  // Message « Sauvegarde restaurée » encore affiché : il ne cache jamais les boutons d'une confirmation
+  await expect(page.getByRole("status")).toContainText("Sauvegarde restaurée.");
+  await page.getByRole("button", { name: /^Remettre ces données : copie du/ }).click();
+  const layers = await page.evaluate(() => {
+    const z = (el: Element | null | undefined) => Number(el === null || el === undefined ? Number.NaN : getComputedStyle(el).zIndex);
+    return { sheet: z(document.querySelector('[role="alertdialog"]')?.parentElement), toast: z(document.querySelector('[role="status"]')) };
+  });
+  expect(layers.sheet, "la feuille passe au-dessus du message temporaire").toBeGreaterThan(layers.toast);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
   // Annuler : la deuxième note revient
   await page.getByRole("region", { name: "Restauration terminée" }).getByRole("button", { name: "Annuler la restauration" }).click();
   await expect(page.getByRole("status")).toContainText("Restauration annulée");

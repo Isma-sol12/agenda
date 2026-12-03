@@ -25,7 +25,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `SelectField.tsx` | Liste déroulante native (menu du téléphone), première ligne « Choisis… », aide et erreur reliées | `.champ` (canton, établissement) |
 | `ChoiceGroup.tsx` | Choix unique en cartes ou en pastilles : boutons radio natifs habillés (flèches du clavier), rien de choisi d'office | `.choix`, `.puce` (type d'école, année, périodes) |
 | `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |
-| `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) | `.voile`, `.feuille`, `.tirette` |
+| `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) ; toujours au-dessus du message temporaire | `.voile`, `.feuille`, `.tirette` |
 | `ConfirmDialog.tsx` | Confirmation (`alertdialog`) ; focus sur « Annuler » ; boutons bloqués pendant l'action | `.feuille` |
 | `Toast.tsx` | `ToastProvider` / `useToast()` : message temporaire (5 s, 8 s avec « Annuler »), une zone d'annonce unique | — |
 

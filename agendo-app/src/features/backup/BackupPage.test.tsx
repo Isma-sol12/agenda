@@ -318,7 +318,7 @@ describe("Restaurer : aperçu, confirmation, annulation", () => {
     const sheet = await screen.findByRole("dialog");
     vi.spyOn(db, "exportBackup").mockRejectedValueOnce(new Error("panne"));
     await userEvent.click(within(sheet).getByRole("button", { name: "Télécharger d'abord mes données actuelles" }));
-    await waitFor(() => expect(toast()).toHaveTextContent("L'export n'a pas pu être fait."));
+    expect(await within(sheet).findByRole("alert")).toHaveTextContent("L'export n'a pas pu être fait.");
   });
 });
 
