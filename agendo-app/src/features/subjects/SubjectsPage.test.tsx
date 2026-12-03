@@ -8,12 +8,15 @@ import { DatabaseProvider } from "../../app/database";
 import { RepositoryError } from "../../db/errors";
 import type { OpenResult, ReadyDatabase } from "../../db/open";
 import { emptyDataset } from "../../domain/dataset";
+import { ToastProvider } from "../../ui/components/Toast";
 import { SubjectsPage } from "./SubjectsPage";
 
 function renderWith(opening: Promise<OpenResult>) {
   return render(
     <DatabaseProvider opening={opening}>
-      <SubjectsPage />
+      <ToastProvider>
+        <SubjectsPage />
+      </ToastProvider>
     </DatabaseProvider>,
   );
 }
@@ -31,7 +34,7 @@ describe("onglet Matières : états", () => {
   it("pendant l'ouverture de la base", () => {
     renderWith(new Promise(() => undefined));
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Matières");
-    expect(screen.getByRole("status")).toHaveTextContent("Ouverture des données…");
+    expect(screen.getByText("Ouverture des données…")).toHaveAttribute("role", "status");
   });
   it("mode secours : message clair, rien d'autre", async () => {
     const rescue = { status: "rescue", reason: "openFailed", message: "x", exportRawData: () => Promise.resolve(undefined), reset: () => Promise.resolve() } as const;
@@ -76,19 +79,22 @@ describe("onglet Matières : états", () => {
 });
 
 describe("onglet Matières : ajout", () => {
-  it("ajout complet : validé, enregistré dans la base, affiché, confirmé ; toujours là après réouverture", async () => {
+  it("ajout complet : feuille du bas, validé, enregistré, affiché, confirmé ; toujours là après réouverture", async () => {
     const { app, env } = await readyApp();
     const view = renderWith(Promise.resolve(app));
     await userEvent.click(await screen.findByRole("button", { name: "Ajouter une matière" }));
-    expect(screen.getByRole("form", { name: "Nouvelle matière" })).toBeInTheDocument();
+    const sheet = screen.getByRole("dialog", { name: "Nouvelle matière" });
+    expect(sheet).toHaveAttribute("aria-modal", "true");
+    expect(within(sheet).getByRole("form", { name: "Nouvelle matière" })).toBeInTheDocument();
     expect(nameInput()).toHaveFocus();
     await userEvent.type(nameInput(), "  Chimie   organique ");
     await userEvent.click(screen.getByRole("radio", { name: "Cyan" }));
     await userEvent.click(screen.getByRole("radio", { name: "🧪" }));
     await userEvent.click(saveButton());
 
-    // Zone d'annonce toujours présente (lecteurs d'écran) : on attend son texte
+    // Message temporaire (zone d'annonce toujours présente) ; la feuille est fermée
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("« Chimie organique » ajoutée."));
+    expect(screen.queryByRole("dialog")).toBeNull();
     const item = within(screen.getByRole("list", { name: "Matières" })).getAllByRole("listitem")[0];
     expect(item).toHaveTextContent("🧪Chimie organique");
     expect(item).toHaveStyle({ "--c": "#22D3EE" });
@@ -107,6 +113,7 @@ describe("onglet Matières : ajout", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Ajouter une matière" }));
     await userEvent.click(saveButton());
     expect(screen.getByRole("alert")).toHaveTextContent("Donne un nom à la matière.");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(nameInput()).toHaveAttribute("aria-invalid", "true");
     expect(nameInput()).toHaveAccessibleDescription(/Nom personnalisé.*Donne un nom/);
     await userEvent.type(nameInput(), "x".repeat(41));
@@ -158,6 +165,9 @@ describe("onglet Matières : ajout", () => {
     expect(screen.getByRole("button", { name: "Annuler" })).toBeDisabled();
     // Envoi direct du formulaire (touche Entrée) pendant l'écriture : ignoré
     act(() => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    // Échap pendant l'écriture : la feuille reste ouverte
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
     release();
     expect(await screen.findByText("Histoire")).toBeInTheDocument();
     expect(create).toHaveBeenCalledTimes(1);
@@ -171,7 +181,22 @@ describe("onglet Matières : ajout", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     expect(screen.queryByRole("form")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    // Le focus revient sur le bouton qui a ouvert la feuille
+    expect(screen.getByRole("button", { name: "Ajouter une matière" })).toHaveFocus();
+    // Échap ferme aussi la feuille, sans rien écrire
+    await userEvent.click(screen.getByRole("button", { name: "Ajouter une matière" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(await app.repositories.subjects.list()).toHaveLength(1);
+  });
+  it("mise à jour automatique : une matière ajoutée ailleurs (autre onglet, import) apparaît seule", async () => {
+    const { app } = await readyApp();
+    renderWith(Promise.resolve(app));
+    expect(await screen.findByRole("heading", { name: "Aucune matière pour l'instant" })).toBeInTheDocument();
+    await act(async () => {
+      await app.repositories.subjects.create({ customName: "Grec", color: "#22D3EE", icon: "🏛️", countsInGeneralAverage: true } as never);
+    });
+    expect(await screen.findByText("Grec")).toBeInTheDocument();
   });
 });
 

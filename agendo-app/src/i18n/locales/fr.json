@@ -77,5 +77,10 @@
   "color.34D399": "Vert",
   "color.E879F9": "Magenta",
   "color.F87171": "Rouge",
-  "color.94A3B8": "Gris"
+  "color.94A3B8": "Gris",
+  "common.retry": "Réessayer",
+  "common.cancel": "Annuler",
+  "common.undo": "Annuler",
+  "common.dismiss": "Fermer le message",
+  "common.loading": "Chargement…"
 }

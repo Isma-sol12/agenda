@@ -23,6 +23,7 @@ import { loadDataset } from "./dataset-io";
 import { purgeDeleted } from "./maintenance";
 import { quarantineInvalidRecords } from "./quarantine";
 import { createRepositories, type Repositories } from "./repositories";
+import { createChangeHub } from "./subscriptions";
 import { deleteDatabase, exportRawDatabase, type RawExport } from "./rescue";
 import { DEFAULT_DB_NAME, type QuarantineEntry } from "./schema";
 
@@ -52,6 +53,8 @@ export interface ReadyDatabase {
   /** Remet les données d'une copie de sécurité (les données actuelles sont copiées avant). */
   restoreSnapshot(id: string): Promise<ReplaceResult>;
   purgeDeleted(olderThan: Timestamp): Promise<PurgedRecord[]>;
+  /** Prévenu après chaque écriture validée, ici ou dans un autre onglet. Renvoie le désabonnement. */
+  subscribe(listener: () => void): () => void;
   /** Exécute plusieurs opérations dans UNE transaction : tout ou rien. */
   transaction<T>(fn: () => Promise<T>): Promise<T>;
   close(): void;
@@ -147,9 +150,10 @@ export async function openAgendoDatabase(options: OpenOptions = {}): Promise<Ope
     const error = Object.assign(new Error(`base en version ${String(installed / 10)}, app en version ${String(supported / 10)}`), { name: "VersionError" });
     return rescue("newerVersion", error, factory, name, now);
   }
+  const hub = createChangeHub(name);
   try {
     const deviceId = await initMeta(db, now);
-    const ctx: DbContext = { db, deviceId, now };
+    const ctx: DbContext = { db, deviceId, now, onCommit: hub.notify };
     const quarantined = await quarantineInvalidRecords(ctx);
     const integrityIssues = checkIntegrity(await read(ctx, () => loadDataset(db)));
     return {
@@ -166,9 +170,14 @@ export async function openAgendoDatabase(options: OpenOptions = {}): Promise<Ope
       restoreSnapshot: (id) => restoreSnapshot(ctx, id),
       purgeDeleted: (olderThan) => purgeDeleted(ctx, olderThan),
       transaction: (fn) => write(ctx, fn),
-      close: () => db.close(),
+      subscribe: (listener) => hub.subscribe(listener),
+      close: () => {
+        hub.close();
+        db.close();
+      },
     };
   } catch (error) {
+    hub.close();
     db.close();
     return rescue("openFailed", error, factory, name, now);
   }

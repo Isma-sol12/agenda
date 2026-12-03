@@ -1,0 +1,35 @@
+# ui
+
+Design system **Néon** : jetons, styles de base et composants réutilisables, repris des maquettes
+(`agendo/20b-aujourdhui-v2.html`, `agendo/22-devoirs.html`, `agendo/24-matieres.html`).
+Aucune logique métier ici ; aucun texte en dur (les libellés viennent de l'i18n ou des props).
+Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
+
+## Styles
+
+| Fichier | Rôle |
+|---|---|
+| `tokens.css` | Couleurs, rayons, espacements, thèmes sombre et clair (mêmes valeurs que les maquettes) |
+| `global.css` | Police locale Outfit, styles de base, focus visible, mouvements réduits |
+
+## Composants (`components/`)
+
+| Fichier | Rôle | Maquette |
+|---|---|---|
+| `TabBar.tsx` | Barre des 5 onglets, onglet actif annoncé (`aria-current`) | `.onglets` |
+| `Button.tsx` | `primary` (dégradé), `secondary`, `danger`, `ghost` ; `block` ; `busy` (désactivé, annoncé occupé) ; `type="button"` par défaut | `.bouton-principal`, `.bouton-second` |
+| `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
+| `SectionHeader.tsx` | Titre de section en petites capitales, ton `danger`, action à droite | `.section` |
+| `TextField.tsx` | Champ ou zone de texte (`multiline`) avec étiquette, aide et erreur reliées (`aria-describedby`, `aria-invalid`) | `.lib`, `.champ` |
+| `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |
+| `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) | `.voile`, `.feuille`, `.tirette` |
+| `ConfirmDialog.tsx` | Confirmation (`alertdialog`) ; focus sur « Annuler » ; boutons bloqués pendant l'action | `.feuille` |
+| `Toast.tsx` | `ToastProvider` / `useToast()` : message temporaire (5 s, 8 s avec « Annuler »), une zone d'annonce unique | — |
+
+## Règles d'accessibilité
+
+- Cibles tactiles d'au moins 44 px (`--tap-min`).
+- Toute fenêtre modale a un titre relié ; le focus y entre, y reste, puis revient à l'élément d'origine.
+- Les erreurs sont annoncées (`role="alert"`) et reliées au champ concerné.
+- Les messages temporaires passent par une seule zone `role="status"`, toujours présente.
+- Vérifié automatiquement par axe (`tests/e2e/accessibility.spec.ts`).

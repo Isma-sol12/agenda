@@ -31,6 +31,10 @@ export default mergeConfig(
           "src/i18n/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/app/{database,RescueNotice}.tsx": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/app/download.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          // Étape 3.0 : composants Néon, horloge, données vivantes, coquille
+          "src/ui/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/app/{clock,AppShell}.tsx": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/app/live.ts": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },

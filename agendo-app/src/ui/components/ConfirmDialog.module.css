@@ -1,0 +1,3 @@
+/* Confirmation : message, puis deux boutons pleine largeur */
+.message { margin: 10px 2px 18px; line-height: 1.45; color: var(--color-text-muted); }
+.actions { display: grid; gap: 10px; }

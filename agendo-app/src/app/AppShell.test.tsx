@@ -43,4 +43,9 @@ describe("Routeur de l'app (mode hash)", () => {
     render(<RouterProvider router={createRouter()} />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Aujourd'hui");
   });
+
+  it("zone de messages commune à tous les onglets (annonces aux lecteurs d'écran)", () => {
+    renderAt("/homework");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
 });

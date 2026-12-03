@@ -14,7 +14,8 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `storageFull`…) |
 | `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
 | `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
-| `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()` |
+| `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()`, `onCommit` après chaque écriture validée |
+| `subscriptions.ts` | `createChangeHub()` : prévient les écrans après chaque écriture validée, dans cet onglet et les autres (`BroadcastChannel`, message sans donnée) |
 | `dataset-io.ts` | Lecture validée, garde d'intégrité des écritures |
 | `changes.ts` | `changesSince()` pour la synchronisation future (aucun serveur branché) |
 | `maintenance.ts` | Effacement définitif après 30 jours minimum, journalisé |
@@ -32,6 +33,10 @@ doublon, chevauchement…) → écriture et journal.
 Les champs de suivi ne peuvent pas être fournis par l'appelant. Une modification sans changement
 réel n'écrit rien. `expectedRev` empêche d'écraser une modification faite entre-temps.
 Plusieurs opérations peuvent être groupées avec `transaction()`.
+
+Après validation de la transaction la plus externe (jamais avant, jamais en cas d'échec), les
+abonnés de `ReadyDatabase.subscribe()` sont prévenus une fois : l'interface relit alors les données
+(`src/app/live.ts`). Un abonné en erreur ne fait jamais passer une écriture réussie pour un échec.
 
 ## Suppressions
 

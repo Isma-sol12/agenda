@@ -1,7 +1,9 @@
-/* Coquille : contenu de la page active + barre d'onglets */
+/* Coquille : contenu de la page active + barre d'onglets, horloge et messages partagés */
 import { Outlet } from "react-router";
 import { TabBar, type TabItem } from "../ui/components/TabBar";
+import { ToastProvider } from "../ui/components/Toast";
 import { t } from "../i18n";
+import { ClockProvider } from "./clock";
 import styles from "./AppShell.module.css";
 
 const TABS: TabItem[] = [
@@ -12,13 +14,18 @@ const TABS: TabItem[] = [
   { to: "/subjects", label: t("nav.subjects"), icon: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></> },
 ];
 
+/** Coquille : une horloge et une zone de messages communes à tous les onglets (lot 3.0). */
 export function AppShell() {
   return (
-    <div className={styles.shell}>
-      <main className={styles.main}>
-        <Outlet />
-      </main>
-      <TabBar items={TABS} ariaLabel={t("nav.label")} />
-    </div>
+    <ClockProvider>
+      <ToastProvider>
+        <div className={styles.shell}>
+          <main className={styles.main}>
+            <Outlet />
+          </main>
+          <TabBar items={TABS} ariaLabel={t("nav.label")} />
+        </div>
+      </ToastProvider>
+    </ClockProvider>
   );
 }

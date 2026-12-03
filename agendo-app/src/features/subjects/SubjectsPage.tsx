@@ -1,17 +1,21 @@
 /* =========================================================
-   Onglet Matières (étape 2.8, version minimale)
+   Onglet Matières (étape 2.8, composants Néon depuis 3.0)
 
-   Grille des matières (couleur, icône, nom) et ajout d'une matière.
-   États : ouverture de la base, mode secours, chargement, erreur de
-   lecture (réessayer), liste vide, liste. Tout est enregistré sur
-   l'appareil par le dépôt des matières, hors ligne compris.
+   Grille des matières (couleur, icône, nom) et ajout d'une matière dans
+   une feuille du bas. États : ouverture de la base, mode secours,
+   chargement, erreur de lecture (réessayer), liste vide, liste.
+   Tout est enregistré sur l'appareil par le dépôt des matières, hors
+   ligne compris ; la liste se met à jour seule après chaque écriture.
    ========================================================= */
 import { useMemo, useState, type CSSProperties } from "react";
 import { useDatabase } from "../../app/database";
 import { RescueNotice } from "../../app/RescueNotice";
-import type { Repositories } from "../../db/repositories";
+import type { ReadyDatabase } from "../../db/open";
 import { loadCatalog } from "../../profiles/catalog";
 import { t } from "../../i18n";
+import { Button } from "../../ui/components/Button";
+import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
+import { useToast } from "../../ui/components/Toast";
 import { AddSubjectForm } from "./AddSubjectForm";
 import { subjectChoices, subjectName } from "./subjects";
 import { useSubjects } from "./useSubjects";
@@ -22,58 +26,34 @@ export function SubjectsPage() {
   return (
     <section aria-labelledby="page-title">
       <h1 id="page-title" className={styles.title}>{t("nav.subjects")}</h1>
-      {db.status === "loading" && <p className={styles.muted} role="status">{t("db.opening")}</p>}
+      {db.status === "loading" && <LoadingState label={t("db.opening")} />}
       {db.status === "rescue" && <RescueNotice rescue={db} />}
-      {db.status === "ready" && <SubjectsList repositories={db.repositories} />}
+      {db.status === "ready" && <SubjectsList db={db} />}
     </section>
   );
 }
 
-function SubjectsList({ repositories }: { repositories: Pick<Repositories, "subjects"> }) {
-  const { state, add, retry } = useSubjects(repositories);
+function SubjectsList({ db }: { db: ReadyDatabase }) {
+  const { state, add, retry } = useSubjects(db);
   const choices = useMemo(() => subjectChoices(loadCatalog()), []);
   const [adding, setAdding] = useState(false);
-  const [message, setMessage] = useState<string>();
+  const toast = useToast();
 
-  if (state.status === "loading") return <p className={styles.muted} role="status">{t("subjects.loading")}</p>;
-  if (state.status === "error") {
-    return (
-      <div className={styles.card} role="alert">
-        <p>{t("subjects.error.load")}</p>
-        <button type="button" className={styles.primary} onClick={retry}>{t("subjects.retry")}</button>
-      </div>
-    );
-  }
+  if (state.status === "loading") return <LoadingState label={t("subjects.loading")} />;
+  if (state.status === "error") return <ErrorState message={t("subjects.error.load")} onRetry={retry} />;
 
-  const openForm = () => {
-    setMessage(undefined);
-    setAdding(true);
-  };
+  const subjects = state.data;
+  const openForm = () => setAdding(true);
 
   return (
     <>
-      <p className={styles.status} role="status">{message}</p>
-      {adding ? (
-        <AddSubjectForm
-          choices={choices}
-          onSubmit={add}
-          onCancel={() => setAdding(false)}
-          onSaved={({ subject }) => {
-            setAdding(false);
-            setMessage(t("subjects.saved", { name: subjectName(subject) }));
-          }}
-        />
-      ) : state.subjects.length === 0 ? (
-        <div className={styles.empty}>
-          <h2 className={styles.emptyTitle}>{t("subjects.emptyTitle")}</h2>
-          <p>{t("subjects.emptyText")}</p>
-          <button type="button" className={styles.primary} onClick={openForm}>{t("subjects.add")}</button>
-        </div>
+      {subjects.length === 0 ? (
+        <EmptyState title={t("subjects.emptyTitle")} text={t("subjects.emptyText")} action={<Button onClick={openForm}>{t("subjects.add")}</Button>} />
       ) : (
         <>
-          <p className={styles.muted}>{t("subjects.count", { count: state.subjects.length })}</p>
+          <p className={styles.muted}>{t("subjects.count", { count: subjects.length })}</p>
           <ul className={styles.grid} aria-label={t("nav.subjects")}>
-            {state.subjects.map((s) => (
+            {subjects.map((s) => (
               <li key={s.id} className={styles.subject} style={{ "--c": s.color } as CSSProperties}>
                 <span className={styles.icon} aria-hidden="true">{s.icon}</span>
                 <b className={styles.name}>{subjectName(s)}</b>
@@ -87,6 +67,17 @@ function SubjectsList({ repositories }: { repositories: Pick<Repositories, "subj
             </li>
           </ul>
         </>
+      )}
+      {adding && (
+        <AddSubjectForm
+          choices={choices}
+          onSubmit={add}
+          onCancel={() => setAdding(false)}
+          onSaved={({ subject }) => {
+            setAdding(false);
+            toast.show(t("subjects.saved", { name: subjectName(subject) }));
+          }}
+        />
       )}
     </>
   );

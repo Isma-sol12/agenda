@@ -1,0 +1,5 @@
+/* Titre de section (agendo/22-devoirs.html : .section) */
+.section { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 4px 8px; }
+.section h2 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); }
+.section h2.danger { color: var(--color-danger); }
+.action { min-height: var(--tap-min); margin-block: -12px; background: none; border: 0; font-size: 13px; font-weight: 700; color: var(--color-accent); }
