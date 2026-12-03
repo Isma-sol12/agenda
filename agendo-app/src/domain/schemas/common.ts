@@ -171,6 +171,9 @@ export function textSchema(max: number, options: TextOptions = {}) {
 
 /* ---------- Clés techniques ---------- */
 
-/** Clé d'un élément de catalogue ou d'un fichier de profil, ex. « maths », « andre-chavanne ». */
-export const KeySchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "clé en minuscules attendue").max(60);
+/**
+ * Clé d'un élément de catalogue ou d'un fichier de profil, ex. « maths », « andre-chavanne »,
+ * « arts_visuels » : minuscules et chiffres, séparés par un tiret ou un souligné isolé.
+ */
+export const KeySchema = z.string().regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, "clé en minuscules attendue").max(60);
 export type Key = z.infer<typeof KeySchema>;

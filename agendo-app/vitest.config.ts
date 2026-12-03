@@ -5,6 +5,9 @@ import viteConfig from "./vite.config";
 export default mergeConfig(
   viteConfig,
   defineConfig({
+    // Tests seulement : lecture (texte brut) des profils d'origine dans ../agendo/profils,
+    // pour vérifier que les copies de l'application leur sont identiques.
+    server: { fs: { allow: [".", "../agendo/profils"] } },
     test: {
       environment: "jsdom",
       setupFiles: ["./tests/setup.ts"],
@@ -19,6 +22,7 @@ export default mergeConfig(
         thresholds: {
           "src/engine/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
           "src/domain/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
+          "src/profiles/**": { lines: 100, branches: 100, functions: 100, statements: 100 },
         },
       },
     },

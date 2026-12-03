@@ -86,8 +86,8 @@ describe("textSchema et KeySchema", () => {
     expect(accepts(multi, `a${bidi}b`)).toBe(false);
   });
   it("une clé est en minuscules, chiffres et tirets", () => {
-    for (const v of ["maths", "andre-chavanne", "geneve-college", "h1"]) expect(accepts(KeySchema, v)).toBe(true);
-    for (const v of ["", "Maths", "andre_chavanne", "-a", "a-", "a--b", "é", "a".repeat(61)]) expect(accepts(KeySchema, v)).toBe(false);
+    for (const v of ["maths", "andre-chavanne", "geneve-college", "h1", "arts_visuels"]) expect(accepts(KeySchema, v)).toBe(true);
+    for (const v of ["", "Maths", "-a", "a-", "a--b", "a__b", "_a", "a_-b", "é", "a b", "a".repeat(61)]) expect(accepts(KeySchema, v)).toBe(false);
   });
 });
 

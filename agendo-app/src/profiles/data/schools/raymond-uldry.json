@@ -1,0 +1,16 @@
+{
+  "id": "raymond-uldry",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "École de commerce Raymond-Uldry",
+  "types": [
+    "commerce"
+  ],
+  "verifie": false,
+  "_note": "Horaires inconnus : l'élève les entre lui-même.",
+  "complet": false,
+  "periodes": [],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}

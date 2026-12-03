@@ -1,0 +1,152 @@
+{
+  "id": "geneve-commerce",
+  "niveau": "type",
+  "canton": "geneve",
+  "nom": "École de commerce",
+  "exemple": true,
+  "_note": "Valeurs d'exemple : à remplacer par les vraies données.",
+  "annees": 4,
+  "matieres": [
+    {
+      "cle": "francais",
+      "icone": "📖",
+      "couleur": "#F472B6",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "allemand",
+      "icone": "🇩🇪",
+      "couleur": "#FB923C",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "anglais",
+      "icone": "🇬🇧",
+      "couleur": "#A78BFA",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "maths",
+      "icone": "📐",
+      "couleur": "#22D3EE",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "economie_entreprise",
+      "icone": "💼",
+      "couleur": "#60A5FA",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "comptabilite",
+      "icone": "📊",
+      "couleur": "#2DD4BF",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "economie_droit",
+      "icone": "⚖️",
+      "couleur": "#FACC15",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "informatique",
+      "icone": "💻",
+      "couleur": "#E879F9",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "histoire",
+      "icone": "🏛️",
+      "couleur": "#F87171",
+      "annees": [
+        1,
+        2
+      ]
+    },
+    {
+      "cle": "geographie",
+      "icone": "🌍",
+      "couleur": "#34D399",
+      "annees": [
+        1,
+        2
+      ]
+    },
+    {
+      "cle": "sport",
+      "icone": "🏃",
+      "couleur": "#FB923C",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "options": [
+    {
+      "cle": "italien",
+      "icone": "🇮🇹",
+      "couleur": "#34D399",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "espagnol",
+      "icone": "🇪🇸",
+      "couleur": "#F87171",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}

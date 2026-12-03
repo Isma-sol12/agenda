@@ -1,0 +1,17 @@
+{
+  "id": "aimee-stitelmann",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "École de commerce et de culture générale Aimée-Stitelmann",
+  "types": [
+    "commerce",
+    "ecg"
+  ],
+  "verifie": false,
+  "_note": "Horaires inconnus : l'élève les entre lui-même.",
+  "complet": false,
+  "periodes": [],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}
