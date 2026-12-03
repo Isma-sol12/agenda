@@ -51,8 +51,28 @@ export function exportBackup(ctx: DbContext): Promise<ExportResult> {
 }
 
 export interface ReplaceOptions {
-  /** Accepter un contenu qui a des incohérences (références cassées…). Les doublons restent refusés. */
-  allowIntegrityIssues?: boolean;
+  /**
+   * Accord EXPLICITE pour importer un contenu incohérent (références cassées…), donné APRÈS
+   * l'avertissement de l'aperçu : on indique le nombre d'incohérences affiché à l'élève.
+   * S'il ne correspond pas au contenu réellement importé, l'import est refusé.
+   * Sans accord : refus (comportement par défaut). Les doublons restent toujours refusés.
+   */
+  allowIntegrityIssues?: { acknowledgedCount: number };
+}
+
+/** Restauration d'une copie de sécurité : état que l'app avait déjà, incohérences comprises. */
+type InternalOptions = ReplaceOptions | { restoringSnapshot: true };
+
+function consentError(count: number, options: InternalOptions): RepositoryError | undefined {
+  if (count === 0 || "restoringSnapshot" in options) return undefined;
+  const acknowledged = options.allowIntegrityIssues?.acknowledgedCount;
+  if (acknowledged === count) return undefined;
+  return acknowledged === undefined
+    ? new RepositoryError("integrity", `Données incohérentes (${String(count)}) : rien n'a été modifié. Un accord explicite est nécessaire.`, { count })
+    : new RepositoryError("integrity", `Accord donné pour ${String(acknowledged)} incohérence(s), le contenu en a ${String(count)} : rien n'a été modifié.`, {
+        count,
+        acknowledged,
+      });
 }
 
 export interface ReplaceResult {
@@ -86,7 +106,7 @@ async function takeDataSnapshot(ctx: DbContext, reason: SnapshotReason, stamp: s
 }
 
 /** Remplace TOUTES les données de l'élève, en une transaction, après une copie de sécurité. */
-export function replaceAllData(ctx: DbContext, input: BackupContent, reason: SnapshotReason, options: ReplaceOptions = {}): Promise<ReplaceResult> {
+export function replaceAllData(ctx: DbContext, input: BackupContent, reason: SnapshotReason, options: InternalOptions = {}): Promise<ReplaceResult> {
   return write(ctx, async () => {
     // Défense en profondeur : même un contenu « déjà validé » est revalidé avant d'écrire
     const parsed = BackupContentSchema.safeParse(input);
@@ -97,9 +117,8 @@ export function replaceAllData(ctx: DbContext, input: BackupContent, reason: Sna
     if (settings === undefined) Reflect.deleteProperty(final, "settings");
     const check = checkBackupContent(final);
     if (check.blocking.length > 0) throw new RepositoryError("integrity", "Identifiants en double : rien n'a été modifié.", check.blocking);
-    if (check.integrityIssues.length > 0 && options.allowIntegrityIssues !== true) {
-      throw new RepositoryError("integrity", "Données incohérentes : rien n'a été modifié.", check.integrityIssues);
-    }
+    const refused = consentError(check.integrityIssues.length, options);
+    if (refused !== undefined) throw new RepositoryError(refused.code, refused.message, { ...(refused.details as object), issues: check.integrityIssues });
     const stamp = await nextStamp(ctx);
     const snapshotId = await takeDataSnapshot(ctx, reason, stamp);
     for (const name of SYNCED_COLLECTIONS) {
@@ -166,6 +185,6 @@ export function restoreSnapshot(ctx: DbContext, id: string): Promise<ReplaceResu
     if (snapshot.fromVersion !== ctx.db.verno) {
       throw new RepositoryError("incompatible", "Copie d'une ancienne structure de la base : utiliser l'export brut.", { fromVersion: snapshot.fromVersion });
     }
-    return replaceAllData(ctx, rawContent(snapshot) as unknown as BackupContent, "beforeRestore", { allowIntegrityIssues: true });
+    return replaceAllData(ctx, rawContent(snapshot) as unknown as BackupContent, "beforeRestore", { restoringSnapshot: true });
   });
 }

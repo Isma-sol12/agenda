@@ -35,9 +35,24 @@ Codes de refus : `tooLarge`, `empty`, `unreadable`, `invalidJson`, `unknownForma
 (sauvegarde de l'ancienne app : import prévu plus tard), `rawExport`, `newerFormat`,
 `invalidFormatVersion`, `migrationMissing`, `invalidContent`, `duplicateIds`.
 
-Déroulé prévu pour l'interface : `readBackupFile` → `previewBackup` (+ `roomForImport`) →
-confirmation (et accord explicite si incohérences) → `ReadyDatabase.importBackup` → possibilité
-d'annuler avec `restoreSnapshot`.
+`messages.ts` : `exportWarnings`, `importWarnings`, `warningMessage`, `parseErrorMessage` (codes
+stables, messages clairs ; ils passeront par les fichiers de langues avec l'i18n).
+
+### Parcours prévu dans l'interface (Réglages → Sauvegarde)
+
+**Exporter** : « Exporter mes données » → `exportBackup()` → `serializeBackup()` →
+avertissements (`plainText` toujours ; `quarantinedNotIncluded`, `exportHasIntegrityIssues`,
+`exceedsImportLimit` selon le cas) → téléchargement de `agendo-AAAA-MM-JJ.json` (feuille de partage
+sur iPhone : « Enregistrer dans Fichiers ») → `lastBackupAt` mis à jour.
+
+**Restaurer** : « Restaurer une sauvegarde » → choix du fichier → `readBackupFile()` (refus :
+`parseErrorMessage`) → aperçu (`previewBackup`, `importWarnings`, `roomForImport`) →
+confirmation ; s'il y a des incohérences, une seconde confirmation explicite qui transmet
+`allowIntegrityIssues: { acknowledgedCount }` → `importBackup()` → « Annuler la restauration »
+proposé (`restoreSnapshot`).
+
+**Copies de sécurité** : liste (`listSnapshots`) et restauration ; une copie d'avant migration est
+affichée comme non restaurable.
 
 ## `storage-health.ts` — santé du stockage
 

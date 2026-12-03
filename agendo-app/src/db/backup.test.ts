@@ -193,20 +193,28 @@ describe("importBackup : refus et erreurs — rien ne change, aucune copie", () 
     expect(await stateOf(app)).toEqual(before);
     return error;
   }
-  it("incohérences : refusées par défaut ; acceptées sur demande explicite, et signalées", async () => {
+  it("incohérences : refusées par défaut ; acceptées seulement avec un accord explicite qui correspond à l'avertissement", async () => {
     const { app } = await filledApp();
     const orphan = make.homework({ subjectId: uuid(404) });
     const content = { ...contentOf(emptyDataset()), homework: [orphan] };
     const error = await expectUnchanged(app, () => app.importBackup(content), "integrity");
-    expect(error).toMatchObject({ details: [{ code: "missingReference" }] });
-    const result = await app.importBackup(content, { allowIntegrityIssues: true });
+    expect(error).toMatchObject({ message: expect.stringContaining("accord explicite") as unknown, details: { count: 1, issues: [{ code: "missingReference" }] } });
+    expect(await expectUnchanged(app, () => app.importBackup(content, {}), "integrity")).toMatchObject({ details: { count: 1 } });
+    // Accord donné pour un autre nombre (fichier changé depuis l'aperçu) : refus
+    const mismatch = await expectUnchanged(app, () => app.importBackup(content, { allowIntegrityIssues: { acknowledgedCount: 0 } }), "integrity");
+    expect(mismatch).toMatchObject({ details: { count: 1, acknowledged: 0 } });
+    const result = await app.importBackup(content, { allowIntegrityIssues: { acknowledgedCount: 1 } });
     expect(result.integrityIssues).toMatchObject([{ code: "missingReference", id: orphan.id }]);
     expect((await app.readDataset()).homework).toEqual([orphan]);
+  });
+  it("contenu cohérent : un accord inutile ne change rien", async () => {
+    const app = await openReady(testEnv());
+    expect((await app.importBackup(sampleBackup().content, { allowIntegrityIssues: { acknowledgedCount: 3 } })).integrityIssues).toEqual([]);
   });
   it("doublons : toujours refusés, même avec accord", async () => {
     const { app } = await filledApp();
     const subject = make.subject();
-    await expectUnchanged(app, () => app.importBackup({ ...contentOf(emptyDataset()), subjects: [subject, subject] }, { allowIntegrityIssues: true }), "integrity");
+    await expectUnchanged(app, () => app.importBackup({ ...contentOf(emptyDataset()), subjects: [subject, subject] }, { allowIntegrityIssues: { acknowledgedCount: 1 } }), "integrity");
   });
   it("contenu invalide passé directement à la base : revalidé, refusé", async () => {
     const { app } = await filledApp();

@@ -49,7 +49,7 @@ Plusieurs opérations peuvent être groupées avec `transaction()`.
   reste récupérable par l'export brut).
 - **Import** (`importBackup`) et **restauration d'une copie** (`restoreSnapshot`) : une seule
   transaction : revalidation Zod du contenu → contrôle (doublons toujours refusés ; incohérences
-  refusées sauf `allowIntegrityIssues`) → **copie des données actuelles** dans `snapshots` →
+  refusées par défaut ; acceptées seulement avec `allowIntegrityIssues: { acknowledgedCount }`, donné après l'avertissement et égal au nombre réel d'incohérences, sinon refus) → **copie des données actuelles** dans `snapshots` →
   remplacement → horloge avancée au-delà des données importées. Une erreur à n'importe quelle étape
   (fichier refusé, stockage plein, panne) annule tout : les données d'avant restent intactes.
 - **Réglages** : ceux du fichier remplacent ceux de l'appareil, mais l'identifiant d'appareil est
