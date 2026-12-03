@@ -85,6 +85,9 @@ describe("findOverlaps", () => {
       [2, 3],
     ]);
   });
+  it("créneaux qui commencent à la même heure : ordre des indices conservé (test déterministe)", () => {
+    expect(findOverlaps([r("09:00", "10:00"), r("08:00", "08:30"), r("09:00", "09:30")])).toEqual([[0, 2]]);
+  });
   it("liste vide ou sans chevauchement", () => {
     expect(findOverlaps([])).toEqual([]);
     expect(findOverlaps([r("08:00", "08:45"), r("08:45", "09:30")])).toEqual([]);

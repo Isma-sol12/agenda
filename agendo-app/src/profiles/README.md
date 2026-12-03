@@ -18,9 +18,18 @@ octet pour octet, au fichier validé dans `agendo/profils/` (qui ne doit jamais 
 
 - Les règles officielles (`data/grading/*.json`) sont **gelées** au chargement (lecture seule)
   et ne sont jamais stockées dans les réglages de l'élève.
-- Chaque règle porte un statut : `verified` (présente dans le fichier canton validé) ou
-  `toConfirm` (valeur provisoire, à afficher comme « à confirmer »). Une règle ne peut être
-  `verified` que si le fichier canton validé la contient, et jamais pour un canton d'exemple.
+- Chaque règle porte un statut :
+  - `verified` : confirmée par un texte officiel, cité dans `legalSource` (obligatoire) ;
+    jamais pour un canton d'exemple, et jamais en contradiction avec le fichier canton ;
+  - `toConfirm` : valeur provisoire, à afficher comme « à confirmer » ;
+  - `notImposed` : le profil n'impose rien, l'élève configure. Réservé au nombre de
+    périodes, aux coefficients des évaluations et aux disciplines exclues de la moyenne.
+- Genève (RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27) : échelle 1 à 6 au
+  demi-point, 4,0 suffisant, arrondis au dixième, note annuelle et moyenne générale depuis
+  les notes déjà établies au dixième. À confirmer : sens de l'arrondi à mi-chemin, périodes
+  et matières sans note, poids des disciplines. Non imposés : deux semestres, coefficients,
+  exclusion de l'éducation physique ou des options.
+- Les « semestres » d'un fichier canton ne sont qu'une suggestion de pré-remplissage.
 - `Settings.gradingPreferences` : affichage seulement, aucun champ de calcul.
 - `Settings.customGradingRules` : utilisées **uniquement** sans profil officiel (« Autre »).
   `resolveEffectiveRules` donne toujours la priorité aux règles officielles.

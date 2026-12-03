@@ -3,8 +3,11 @@
 
    - OfficialGradingRules : lues depuis profiles/data/grading/*.json,
      validées, puis GELÉES (lecture seule). Jamais stockées dans la base,
-     jamais modifiables depuis les réglages. Chaque règle porte un statut
-     « verified » ou « toConfirm » avec sa justification.
+     jamais modifiables depuis les réglages. Chaque règle porte un statut :
+       · verified   : confirmée par un texte officiel (legalSource obligatoire) ;
+       · toConfirm  : valeur provisoire, à afficher « à confirmer » ;
+       · notImposed : le profil n'impose rien, l'élève configure (périodes,
+                      coefficients, disciplines exclues).
    - Préférences de l'élève (affichage) et règles personnelles (uniquement
      sans profil officiel) : dans les réglages, séparées (domain/schemas).
    ========================================================= */
@@ -37,10 +40,15 @@ export const RULE_KEYS = [
 ] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
 
+/** Règles que le profil peut laisser à la configuration de l'élève (« notImposed »). */
+export const CONFIGURABLE_RULE_KEYS = ["periodComputation", "generalAverage.excludedCatalogKeys", "periodTemplate"] as const satisfies readonly RuleKey[];
+
 export const RuleStatusSchema = z.strictObject({
-  status: z.enum(["verified", "toConfirm"]),
-  /** Source ou raison du statut ; pour « toConfirm », ce qui reste à vérifier. */
+  status: z.enum(["verified", "toConfirm", "notImposed"]),
+  /** Raison du statut ; pour « toConfirm », ce qui reste à vérifier. */
   note: textSchema(300),
+  /** Texte officiel qui fonde une règle « verified » (obligatoire pour ce statut, contrôlé par le catalogue). */
+  legalSource: textSchema(200).optional(),
 });
 export type RuleStatus = z.infer<typeof RuleStatusSchema>;
 
@@ -52,19 +60,25 @@ export const OfficialGradingFileSchema = z.strictObject({
   rules: GradingRulesSchema,
   /** Disciplines du catalogue exclues de la moyenne générale. */
   generalAverage: z.strictObject({ excludedCatalogKeys: z.array(KeySchema) }),
-  /** Modèle de périodes proposé à la création d'une année (modifiable par l'élève). */
+  /** Modèle de périodes imposé ; absent si le nombre de périodes est laissé à l'élève. */
   periodTemplate: z
     .strictObject({
       count: z.number().int().min(1).max(MAX_PERIODS_PER_YEAR),
       weights: z.array(CentiSchema.refine((w) => w > 0, "poids strictement positif")),
     })
-    .refine((t) => t.weights.length === t.count, "un poids par période"),
+    .refine((t) => t.weights.length === t.count, "un poids par période")
+    .optional(),
   status: z.strictObject(statusShape),
 });
 export type OfficialGradingFile = z.infer<typeof OfficialGradingFileSchema>;
 
 /** Règles officielles, en lecture seule (gelées en profondeur au chargement). */
-export type OfficialGradingRules = DeepReadonly<OfficialGradingFile> & { readonly toConfirm: readonly RuleKey[] };
+export type OfficialGradingRules = DeepReadonly<OfficialGradingFile> & {
+  /** Règles à afficher « à confirmer ». */
+  readonly toConfirm: readonly RuleKey[];
+  /** Règles laissées à la configuration de l'élève. */
+  readonly notImposed: readonly RuleKey[];
+};
 
 type DeepReadonly<T> = T extends object ? { readonly [K in keyof T]: DeepReadonly<T[K]> } : T;
 
@@ -81,7 +95,8 @@ export function deepFreeze<T>(value: T): T {
 export function toOfficialGradingRules(raw: unknown): OfficialGradingRules {
   const file = OfficialGradingFileSchema.parse(raw);
   const toConfirm = RULE_KEYS.filter((k) => file.status[k].status === "toConfirm");
-  return deepFreeze({ ...file, toConfirm });
+  const notImposed = RULE_KEYS.filter((k) => file.status[k].status === "notImposed");
+  return deepFreeze({ ...file, toConfirm, notImposed });
 }
 
 /** Règles réellement utilisées par le moteur pour un élève. */

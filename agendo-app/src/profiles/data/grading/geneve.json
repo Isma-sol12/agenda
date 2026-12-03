@@ -1,6 +1,6 @@
 {
   "cantonKey": "geneve",
-  "source": "Règlement du Collège de Genève (RGymCG, C 1 10.71) ; valeurs du fichier cantons/geneve.json validées par l'élève. Chaque règle porte son statut ci-dessous.",
+  "source": "RGymCG C 1 10.71 (art. 4 et 22 à 26) et REST C 1 10.31 (art. 27), vérifiés par l'utilisateur le 2026-12-03 ; valeurs cohérentes avec cantons/geneve.json. Chaque règle porte son statut ci-dessous.",
   "rules": {
     "scale": { "min": 100, "max": 600, "step": 50, "passing": 400 },
     "rounding": {
@@ -17,25 +17,24 @@
     }
   },
   "generalAverage": { "excludedCatalogKeys": [] },
-  "periodTemplate": { "count": 2, "weights": [100, 100] },
   "status": {
-    "scale.min": { "status": "verified", "note": "Notes de 1 à 6 (cantons/geneve.json, validé)." },
-    "scale.max": { "status": "verified", "note": "Notes de 1 à 6 (cantons/geneve.json, validé)." },
-    "scale.step": { "status": "verified", "note": "Notes au demi-point, confirmé par l'élève (pas de 3,8 possible) ; non trouvé dans le texte du règlement." },
-    "scale.passing": { "status": "verified", "note": "Suffisant à 4 (cantons/geneve.json, validé)." },
-    "rounding.period.step": { "status": "verified", "note": "Notes de période établies au dixième (RGymCG, décision C)." },
-    "rounding.period.mode": { "status": "toConfirm", "note": "« Au dixième » ne précise pas le sens à la moitié. Valeur provisoire : moitié vers le haut (4,25 → 4,3), comme les cas de test fournis." },
-    "rounding.annual.step": { "status": "verified", "note": "Notes annuelles au dixième (RGymCG, décision C)." },
-    "rounding.annual.mode": { "status": "toConfirm", "note": "Sens à la moitié non précisé. Valeur provisoire : moitié vers le haut." },
-    "rounding.general.step": { "status": "verified", "note": "Moyenne générale au dixième (RGymCG, décision C)." },
-    "rounding.general.mode": { "status": "toConfirm", "note": "Sens à la moitié non précisé. Valeur provisoire : moitié vers le haut." },
-    "aggregation.annualFrom": { "status": "toConfirm", "note": "Arrondi intermédiaire : la note annuelle part-elle des notes de période arrondies ? Valeur provisoire : arrondies (les notes de période « établies au dixième » sont les notes officielles)." },
-    "aggregation.generalFrom": { "status": "verified", "note": "Moyenne générale calculée depuis les notes arrondies (cantons/geneve.json : generaleDepuis « arrondies », validé)." },
-    "aggregation.subjectWeighting": { "status": "toConfirm", "note": "Disciplines à égalité ou pondérées dans la moyenne générale ? Valeur provisoire : moyenne arithmétique (à égalité)." },
-    "aggregation.emptyPeriod": { "status": "toConfirm", "note": "Période sans note : non précisé. Valeur provisoire : ignorée, pour afficher une moyenne en cours d'année." },
-    "aggregation.emptySubject": { "status": "toConfirm", "note": "Matière sans note : non précisé. Valeur provisoire : ignorée, pour afficher une moyenne en cours d'année." },
-    "periodComputation": { "status": "toConfirm", "note": "Calcul de la note de période à partir des notes de tests : non trouvé. Valeur provisoire : moyenne pondérée par les coefficients." },
-    "generalAverage.excludedCatalogKeys": { "status": "toConfirm", "note": "Disciplines comptées dans la moyenne générale (éducation physique, options ?) : non trouvé. Valeur provisoire : aucune exclusion." },
-    "periodTemplate": { "status": "toConfirm", "note": "Nombre et poids des périodes : le fichier indique 2 semestres de poids égal, mais le RGymCG parle de « périodes ». Modèle modifiable, pas une règle." }
+    "scale.min": { "status": "verified", "note": "Échelle de 1 à 6.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "scale.max": { "status": "verified", "note": "Échelle de 1 à 6.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "scale.step": { "status": "verified", "note": "Demi-points possibles à partir de 1,5 (1 ; 1,5 ; 2 ; … ; 6).", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "scale.passing": { "status": "verified", "note": "4,0 est la note suffisante.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "rounding.period.step": { "status": "verified", "note": "Notes de période établies au dixième.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "rounding.period.mode": { "status": "toConfirm", "note": "Sens de l'arrondi à mi-chemin non confirmé. Valeur provisoire : moitié vers le haut (4,25 → 4,3)." },
+    "rounding.annual.step": { "status": "verified", "note": "Notes annuelles établies au dixième.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "rounding.annual.mode": { "status": "toConfirm", "note": "Sens de l'arrondi à mi-chemin non confirmé. Valeur provisoire : moitié vers le haut." },
+    "rounding.general.step": { "status": "verified", "note": "Moyenne générale établie au dixième.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "rounding.general.mode": { "status": "toConfirm", "note": "Sens de l'arrondi à mi-chemin non confirmé. Valeur provisoire : moitié vers le haut." },
+    "aggregation.annualFrom": { "status": "verified", "note": "Note annuelle calculée à partir des notes de période déjà établies au dixième.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "aggregation.generalFrom": { "status": "verified", "note": "Moyenne générale calculée à partir de l'ensemble des notes annuelles déjà établies au dixième.", "legalSource": "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27" },
+    "aggregation.subjectWeighting": { "status": "toConfirm", "note": "« L'ensemble des notes annuelles » : moyenne arithmétique (disciplines à égalité) ou pondération par discipline ? Valeur provisoire : à égalité." },
+    "aggregation.emptyPeriod": { "status": "toConfirm", "note": "Traitement d'une période sans note non confirmé. Valeur provisoire : ignorée, pour afficher une moyenne en cours d'année." },
+    "aggregation.emptySubject": { "status": "toConfirm", "note": "Traitement d'une matière sans note non confirmé. Valeur provisoire : ignorée, pour afficher une moyenne en cours d'année." },
+    "periodComputation": { "status": "notImposed", "note": "Les évaluations ne sont pas supposées pondérées par des coefficients : coefficient 1 par défaut, un autre coefficient seulement s'il est saisi." },
+    "generalAverage.excludedCatalogKeys": { "status": "notImposed", "note": "Aucune exclusion automatique : l'éducation physique et les options comptent, sauf choix contraire de l'élève." },
+    "periodTemplate": { "status": "notImposed", "note": "Deux semestres ne sont pas imposés : le nombre de périodes reste configurable (le fichier canton ne donne qu'une suggestion)." }
   }
 }

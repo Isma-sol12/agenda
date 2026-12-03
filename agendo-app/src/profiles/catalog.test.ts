@@ -58,9 +58,10 @@ describe("le catalogue de l'application", () => {
   });
 });
 
-describe("Genève : règles vérifiées et règles à confirmer", () => {
+describe("Genève : règles vérifiées (RGymCG, REST), à confirmer et non imposées", () => {
   const geneve = loadCatalog().grading.get("geneve");
-  it("règles vérifiées : échelle, pas des trois arrondis, moyenne générale depuis les notes arrondies", () => {
+  const SOURCE = "RGymCG C 1 10.71, art. 4 et 22 à 26 ; REST C 1 10.31, art. 27";
+  it("règles vérifiées, chacune avec le texte officiel cité", () => {
     const verified = RULE_KEYS.filter((k) => geneve?.status[k].status === "verified");
     expect(verified).toEqual([
       "scale.min",
@@ -70,28 +71,38 @@ describe("Genève : règles vérifiées et règles à confirmer", () => {
       "rounding.period.step",
       "rounding.annual.step",
       "rounding.general.step",
+      "aggregation.annualFrom",
       "aggregation.generalFrom",
     ]);
+    for (const key of verified) expect(geneve?.status[key].legalSource).toBe(SOURCE);
   });
-  it("règles explicitement « à confirmer » : sens des arrondis, arrondis intermédiaires, disciplines, périodes", () => {
+  it("à confirmer : sens de l'arrondi à mi-chemin, poids des disciplines, périodes et matières sans note", () => {
     expect(geneve?.toConfirm).toEqual([
       "rounding.period.mode",
       "rounding.annual.mode",
       "rounding.general.mode",
-      "aggregation.annualFrom",
       "aggregation.subjectWeighting",
       "aggregation.emptyPeriod",
       "aggregation.emptySubject",
-      "periodComputation",
-      "generalAverage.excludedCatalogKeys",
-      "periodTemplate",
     ]);
-    for (const key of geneve?.toConfirm ?? []) expect(geneve?.status[key].note.length).toBeGreaterThan(10);
+    for (const key of geneve?.toConfirm ?? []) {
+      expect(geneve?.status[key].note.length).toBeGreaterThan(10);
+      expect(geneve?.status[key].legalSource).toBeUndefined();
+    }
   });
-  it("valeurs conformes au fichier canton validé (1 à 6, demi-point, suffisant 4, dixièmes)", () => {
+  it("non imposé : nombre de périodes, coefficients des évaluations, disciplines exclues", () => {
+    expect(geneve?.notImposed).toEqual(["periodComputation", "generalAverage.excludedCatalogKeys", "periodTemplate"]);
+    expect(geneve?.periodTemplate).toBeUndefined(); // deux semestres ne sont pas imposés
+    expect(geneve?.generalAverage.excludedCatalogKeys).toEqual([]); // ni éducation physique ni options exclues
+  });
+  it("valeurs : 1 à 6 au demi-point, 4,0 suffisant, dixièmes, annuelle et générale depuis les notes établies au dixième", () => {
     expect(geneve?.rules.scale).toEqual({ min: 100, max: 600, step: 50, passing: 400 });
     expect([geneve?.rules.rounding.period.step, geneve?.rules.rounding.annual.step, geneve?.rules.rounding.general.step]).toEqual([10, 10, 10]);
+    expect(geneve?.rules.aggregation.annualFrom).toBe("rounded");
     expect(geneve?.rules.aggregation.generalFrom).toBe("rounded");
+  });
+  it("le fichier canton ne donne qu'une suggestion de 2 semestres", () => {
+    expect(loadCatalog().cantons.get("geneve")?.suggestedPeriods).toEqual({ count: 2, weights: [1, 1] });
   });
 });
 

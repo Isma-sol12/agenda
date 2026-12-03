@@ -20,7 +20,7 @@ import {
   type SchoolProfile,
   type SchoolTypeProfile,
 } from "./schemas";
-import { OfficialGradingFileSchema, toOfficialGradingRules, type OfficialGradingRules, type RuleKey } from "./grading";
+import { CONFIGURABLE_RULE_KEYS, OfficialGradingFileSchema, toOfficialGradingRules, type OfficialGradingRules, type RuleKey, type RuleStatus } from "./grading";
 import { findOverlaps, timeRangesOverlap } from "../domain/times";
 
 /** Fichiers bruts, indexés par chemin. */
@@ -45,7 +45,8 @@ export type CatalogIssueCode =
   | "missingGrading" // canton sans fichier de règles
   | "orphanGrading" // règles d'un canton inconnu
   | "gradingMismatch" // règle différente de la valeur validée du fichier canton
-  | "verifiedWithoutSource" // règle « vérifiée » absente du fichier canton validé
+  | "verifiedWithoutSource" // règle « vérifiée » sans texte officiel cité
+  | "notImposedConflict" // règle de calcul « non imposée », ou valeur imposée malgré « non imposée »
   | "exampleVerified" // canton d'exemple avec une règle « vérifiée »
   | "unknownCanton" // canton référencé inexistant
   | "unknownSchoolType" // type d'école référencé inexistant
@@ -105,21 +106,34 @@ function checkGradingAgainstCanton(file: string, g: OfficialGradingRules, canton
     "rounding.period.step": [r.rounding.period.step, c.periodRounding],
     "rounding.general.step": [r.rounding.general.step, c.generalRounding],
     "aggregation.generalFrom": [r.aggregation.generalFrom, c.generalFrom],
-    "periodTemplate": [g.periodTemplate.count, canton.periodTemplate.count],
   };
   if (c.annualRounding !== undefined) fromCanton["rounding.annual.step"] = [r.rounding.annual.step, c.annualRounding];
   for (const [key, pair] of Object.entries(fromCanton) as Array<[RuleKey, [unknown, unknown]]>) {
     if (pair[0] !== pair[1]) issues.push({ code: "gradingMismatch", file, detail: key });
   }
-  const weights = canton.periodTemplate.weights;
-  // Poids du fichier (1, 1) convertis exactement en centièmes (100, 100)
-  if (weights !== undefined && weights.map(decimalToCenti).join() !== g.periodTemplate.weights.join()) {
-    issues.push({ code: "gradingMismatch", file, detail: "periodTemplate.weights" });
+  // Un modèle de périodes imposé doit correspondre à la suggestion du fichier canton.
+  // Poids du fichier (1, 1) convertis exactement en centièmes (100, 100).
+  const suggested = canton.suggestedPeriods;
+  if (g.periodTemplate !== undefined) {
+    if (g.periodTemplate.count !== suggested.count) issues.push({ code: "gradingMismatch", file, detail: "periodTemplate" });
+    else if (suggested.weights !== undefined && suggested.weights.map(decimalToCenti).join() !== g.periodTemplate.weights.join()) {
+      issues.push({ code: "gradingMismatch", file, detail: "periodTemplate.weights" });
+    }
   }
-  for (const [key, status] of Object.entries(g.status) as Array<[RuleKey, { status: string }]>) {
-    if (status.status !== "verified") continue;
-    if (canton.isExample) issues.push({ code: "exampleVerified", file, detail: key });
-    else if (!(key in fromCanton) || key === "periodTemplate") issues.push({ code: "verifiedWithoutSource", file, detail: key });
+  const configurable: readonly RuleKey[] = CONFIGURABLE_RULE_KEYS;
+  for (const [key, status] of Object.entries(g.status) as Array<[RuleKey, RuleStatus]>) {
+    if (status.status === "verified") {
+      if (canton.isExample) issues.push({ code: "exampleVerified", file, detail: key });
+      else if (status.legalSource === undefined) issues.push({ code: "verifiedWithoutSource", file, detail: key });
+    }
+    if (status.status === "notImposed" && !configurable.includes(key)) issues.push({ code: "notImposedConflict", file, detail: key });
+  }
+  // « Non imposé » : le fichier ne doit rien imposer pour cette règle
+  if (g.status.periodTemplate.status === "notImposed" && g.periodTemplate !== undefined) {
+    issues.push({ code: "notImposedConflict", file, detail: "periodTemplate" });
+  }
+  if (g.status["generalAverage.excludedCatalogKeys"].status === "notImposed" && g.generalAverage.excludedCatalogKeys.length > 0) {
+    issues.push({ code: "notImposedConflict", file, detail: "generalAverage.excludedCatalogKeys" });
   }
 }
 

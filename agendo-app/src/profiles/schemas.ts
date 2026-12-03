@@ -103,8 +103,9 @@ export interface CantonProfile {
     generalRounding: Centi;
     generalFrom: "rounded" | "exact";
   };
-  /** Modèle de périodes du fichier (nombre, poids éventuels) : un modèle, pas une règle. */
-  periodTemplate: { count: number; weights?: number[] };
+  /** Périodes indiquées par le fichier (nombre, poids éventuels) : une SUGGESTION de
+      pré-remplissage, jamais imposée (le nombre de périodes reste configurable). */
+  suggestedPeriods: { count: number; weights?: number[] };
 }
 
 export interface CatalogSubject {
@@ -188,7 +189,7 @@ export function toCantonProfile(raw: z.infer<typeof RawCantonSchema>): CantonPro
       generalRounding: decimalToCenti(n.arrondiGenerale),
       generalFrom: n.generaleDepuis === "arrondies" ? "rounded" : "exact",
     },
-    periodTemplate: { count: raw.semestres, ...optional("weights", raw.poidsSemestres) },
+    suggestedPeriods: { count: raw.semestres, ...optional("weights", raw.poidsSemestres) },
   };
 }
 
