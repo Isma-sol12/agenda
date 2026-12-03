@@ -10,6 +10,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `dates.ts` | Dates locales sans fuseau, jours de la semaine, semaines A/B, périodes de dates (bornes incluses) |
 | `display-date.ts` | Affichage et saisie au format suisse `JJ.MM.AAAA` (jour toujours en premier, date impossible refusée) ; la base garde `AAAA-MM-JJ` |
 | `times.ts` | Heures `HH:mm`, créneaux `[début, fin)`, détection des chevauchements |
+| `display-time.ts` | Heures affichées et saisies sur 24 h « 8h15 » (« 8:15 », « 815 » acceptés), jamais AM/PM |
 | `centi.ts` | Saisie et affichage exacts des centièmes (aucun nombre à virgule) |
 | `schemas/sync.ts` | Champs de suivi communs (`id`, `createdAt`, `updatedAt`, `rev`, `updatedBy`, `deletedAt`) |
 | `schemas/academic.ts` | Années scolaires, périodes d'enseignement (nombre libre), vacances |

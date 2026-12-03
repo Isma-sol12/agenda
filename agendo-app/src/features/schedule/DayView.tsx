@@ -1,0 +1,134 @@
+/* =========================================================
+   Vue jour (maquette agendo/21-horaire.html, écran 2)
+
+   Bande des jours de la semaine, puis les cours du jour détaillés
+   (heure, salle, enseignant, état), les pauses et la ligne
+   « maintenant ». Vacances, jour hors de l'année scolaire et jour sans
+   cours sont dits clairement.
+   ========================================================= */
+import { Fragment, type CSSProperties } from "react";
+import type { LocalDate } from "../../domain/schemas/common";
+import type { Teacher } from "../../domain/schemas/subject";
+import { formatShortTime } from "../../domain/display-time";
+import type { ScheduledCourse } from "../../services/queries/schedule";
+import { t } from "../../i18n";
+import { subjectName } from "../subjects/subjects";
+import { courseBadges, courseLabel, SPACE, courseLine, dayEntries, shortDate, timingOf, weekdayLabel, type DayEntry, type Moment, type WeekView } from "./schedule";
+import styles from "./Schedule.module.css";
+
+const BREAK_ICON = "☕";
+
+interface Props {
+  week: WeekView;
+  date: LocalDate;
+  now: Moment;
+  teachers: readonly Teacher[];
+  onSelectDay: (date: LocalDate) => void;
+  onOpen: (item: ScheduledCourse) => void;
+}
+
+const dayNumber = (date: LocalDate) => Number(date.slice(8, 10));
+
+/**
+ * « Lu 30 (lundi 30 nov.) » : commence par le texte visible du bouton (WCAG 2.5.3,
+ * commande vocale « Lu 30 »), suivi de la date complète pour les lecteurs d'écran.
+ */
+function stripLabel(weekday: number, date: LocalDate): string {
+  return `${weekdayLabel(weekday)} ${dayNumber(date)} (${dayTitle(weekday, date)})`;
+}
+
+export function DayView({ week, date, now, teachers, onSelectDay, onOpen }: Props) {
+  const day = week.days.find((d) => d.date === date) as WeekView["days"][number];
+  return (
+    <>
+      <div className={styles.strip} role="group" aria-label={t("schedule.days")}>
+        {week.days.map((d) => (
+          <button
+            key={d.date}
+            type="button"
+            className={d.date === now.date ? `${styles.stripDay} ${styles.today}` : styles.stripDay}
+            aria-pressed={d.date === date}
+            aria-label={stripLabel(d.weekday, d.date)}
+            {...(d.date === now.date ? { "aria-current": "date" as const } : {})}
+            onClick={() => onSelectDay(d.date)}
+          >
+            <small aria-hidden="true">{weekdayLabel(d.weekday)}</small>
+            {SPACE}
+            <b aria-hidden="true">{dayNumber(d.date)}</b>
+          </button>
+        ))}
+      </div>
+
+      <h2 className={styles.dayTitle}>{dayTitle(day.weekday, date)}</h2>
+      {day.schedule.kind === "outsideYear" && <p className={styles.dayNote}>{t("schedule.outsideYear")}</p>}
+      {day.schedule.kind === "holiday" && (
+        <p className={styles.dayNote}>{t("schedule.holiday", { label: day.schedule.holidays.map((h) => h.label).join(", ") })}</p>
+      )}
+      {day.schedule.kind === "school" && day.schedule.courses.length === 0 && <p className={styles.dayNote}>{t("schedule.noCourse")}</p>}
+      {day.schedule.kind === "school" && day.schedule.courses.length > 0 && (
+        <ol className={styles.dayList}>
+          {withNow(dayEntries(day.schedule.courses), date, now).map((entry) => {
+            if (entry.kind === "now") {
+              return (
+                <li key="now" className={styles.nowMarker}>
+                  <span>{t("schedule.now", { time: formatShortTime(now.time) })}</span>
+                </li>
+              );
+            }
+            if (entry.kind === "break") {
+              return (
+                <li key={`break-${entry.start}`} className={styles.breakItem}>
+                  <span aria-hidden="true">{BREAK_ICON}</span>
+                  <span>{t("schedule.break", { minutes: entry.minutes })}</span>
+                </li>
+              );
+            }
+            const item = entry.item;
+            const timing = timingOf(date, item, now);
+            const badges = courseBadges(item, timing);
+            const classes = [styles.dayCard, timing === "past" ? styles.past : "", item.status === "cancelled" ? styles.cancelled : "", timing === "current" ? styles.current : ""].filter(Boolean).join(" ");
+            return (
+              <li key={item.course.id} style={{ "--c": item.subject.color } as CSSProperties}>
+                <button type="button" className={classes} onClick={() => onOpen(item)} aria-label={courseLabel(subjectName(item.subject), date, item, teachers, timing)}>
+                  <span className={styles.dayIcon} aria-hidden="true">{item.subject.icon}</span>
+                  <span className={styles.dayText}>
+                    <b>{subjectName(item.subject)}</b>
+                    {SPACE}
+                    <small>{courseLine(item, teachers)}</small>
+                  </span>
+                  {badges.length > 0 && (
+                    <span className={styles.badges}>
+                      {badges.map((b) => (
+                        <Fragment key={b}>
+                          {SPACE}
+                          <span className={styles.pill}>{b}</span>
+                        </Fragment>
+                      ))}
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </>
+  );
+}
+
+/** « lundi 30 nov. » */
+function dayTitle(weekday: number, date: LocalDate): string {
+  return `${weekdayLabel(weekday, "long")} ${shortDate(date)}`;
+}
+
+type Entry = DayEntry | { kind: "now" };
+
+/** Ligne « maintenant » aujourd'hui, entre deux cours (un cours en cours porte déjà l'étiquette). */
+function withNow(entries: DayEntry[], date: LocalDate, now: Moment): Entry[] {
+  if (date !== now.date) return entries;
+  const courses = entries.flatMap((e) => (e.kind === "course" ? [e.item] : []));
+  if (courses.some((c) => c.status !== "cancelled" && timingOf(date, c, now) === "current")) return entries;
+  const index = entries.findIndex((e) => (e.kind === "course" ? e.item.start : e.start) > now.time);
+  const at = index < 0 ? entries.length : index;
+  return [...entries.slice(0, at), { kind: "now" }, ...entries.slice(at)];
+}

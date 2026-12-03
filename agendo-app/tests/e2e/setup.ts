@@ -127,3 +127,36 @@ export async function readStore<T = Record<string, unknown>>(page: Page, store: 
     return rows;
   }, store) as Promise<T[]>;
 }
+
+export interface CourseEntry {
+  subject: string;
+  day: string;
+  /** Plages « H3 » à « H4 », ou heures libres « 8h15 » à « 9h00 ». */
+  from: string;
+  to: string;
+  week?: "Toutes les semaines" | "Semaine A" | "Semaine B";
+  room?: string;
+  teacher?: string;
+}
+
+/** Ajoute un cours par l'interface de l'onglet Horaire (étape 3.3). */
+export async function addCourse(page: Page, entry: CourseEntry) {
+  await page.getByRole("button", { name: "Ajouter un cours" }).first().click();
+  const form = page.getByRole("form", { name: "Nouveau cours" });
+  await form.getByRole("combobox", { name: "Matière" }).selectOption({ label: entry.subject });
+  await form.getByRole("radio", { name: entry.day, exact: true }).check();
+  if (/^H\d+$/.test(entry.from)) {
+    await form.getByRole("radio", { name: "Plages H1, H2…" }).check();
+    await form.getByRole("combobox", { name: "De la plage" }).selectOption(entry.from);
+    await form.getByRole("combobox", { name: "À la plage" }).selectOption(entry.to);
+  } else {
+    if ((await form.getByRole("radio", { name: "Heures libres" }).count()) > 0) await form.getByRole("radio", { name: "Heures libres" }).check();
+    await form.getByRole("textbox", { name: "Début" }).fill(entry.from);
+    await form.getByRole("textbox", { name: "Fin" }).fill(entry.to);
+  }
+  if (entry.week !== undefined) await form.getByRole("radio", { name: entry.week }).check();
+  if (entry.room !== undefined) await form.getByRole("textbox", { name: "Salle" }).fill(entry.room);
+  if (entry.teacher !== undefined) await form.getByLabel("Enseignant·e").fill(entry.teacher);
+  await form.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(form).toHaveCount(0);
+}

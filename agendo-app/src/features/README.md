@@ -3,7 +3,7 @@
 Fonctionnalités métier : composants, hooks et logique d'un écran (voir docs/architecture.md).
 Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
 
-## `subjects/` — onglet Matières (étape 2.8, version minimale ; composants Néon depuis 3.0)
+## `subjects/` — onglet Matières (étape 2.8 ; composants Néon depuis 3.0 ; modifier et archiver depuis 3.3)
 
 | Fichier | Rôle |
 |---|---|
@@ -11,7 +11,37 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `AddSubjectForm.tsx` | Feuille du bas : nom, couleur, icône ; saisie gardée en cas d'erreur ; un seul enregistrement à la fois (feuille non fermable pendant l'écriture) |
 | `useSubjects.ts` | Lecture et ajout par le **dépôt des matières** (Zod + intégrité + transaction) ; liste relue automatiquement après chaque écriture (`useLiveData`) |
 | `subjects.ts` | Couleurs et icônes du catalogue, noms (catalogue traduit ou personnalisé), tri, contrôle du nom, messages d'erreur |
+| `EditSubjectForm.tsx` | Feuille « Modifier la matière » (3.3) : nom, couleur, icône, salle habituelle, enseignant·e ; « Archiver la matière » (confirmation) |
+| `edit.ts` | Modifier (nom du catalogue gardé traduit s'il n'est pas changé ; enseignant retrouvé ou créé dans la même transaction), archiver, réactiver ; rien n'est supprimé |
 | `AppearanceFields.tsx` | Choix de la couleur et de l'icône (boutons radio), partagé avec la configuration ; garde une valeur hors palette |
+
+## `schedule/` — Horaire (étape 3.3)
+
+| Fichier | Rôle |
+|---|---|
+| `schedule.ts` | Logique pure : semaine affichée (Lu–Ve, plus Sa/Di s'ils ont des cours), lettre A/B ou « inconnue », numéro de semaine, pauses, bornes de la grille, colonnes côte à côte, ligne « maintenant », salle et enseignant affichés (déplacement > cours > matière), badges (Annulé, Déplacé, En cours, « A? semaine inconnue ») |
+| `slots.ts` | Plages horaires : source honnête (les tiennes, profil **vérifié**, profil **à confirmer**, aucune — jamais inventées), générateur H1…Hn, saisie plage par plage, cours ↔ plages |
+| `course-form.ts` | Formulaire d'un cours (plages ou heures libres sur 24 h, semaines A/B/AB, salle, enseignant), avertissement de chevauchement, contrôle d'un déplacement, messages d'échec (« rien n'a été enregistré ») |
+| `actions.ts` | Écritures par les dépôts, en transactions : cours (ajouter, modifier, supprimer, restaurer), annulé ou déplacé une date précise, référence de la semaine A, plages, vacances saisies |
+| `useSchedule.ts` | Données de l'horaire (année en cours, matières visibles, enseignants, plages), relues après chaque écriture |
+| `SchedulePage.tsx` | Écran `#/schedule` : bascule Jour/Semaine, navigation et balayage, « Revenir à aujourd'hui » (suit minuit), avertissements « À vérifier », états vides, panneaux |
+| `WeekGrid.tsx` | Vue semaine : grille horaire, blocs-boutons, vacances, ligne « maintenant » |
+| `DayView.tsx` | Vue jour : bande des jours, liste des cours avec pauses et ligne « Maintenant » |
+| `CourseDetail.tsx` | Fiche d'un cours : salle, enseignant, horaire, état du jour ; annuler, déplacer, rétablir, modifier, supprimer |
+| `CourseForm.tsx` | Feuille « Ajouter / Modifier un cours » |
+| `MoveForm.tsx` | Feuille « Déplacé ce jour-là » : nouvel horaire et/ou nouvelle salle, pour UNE date |
+| `WeekLetterSheet.tsx` | Choisir si la semaine affichée est A ou B (ou « je ne sais pas ») |
+| `ScheduleSettingsPage.tsx` | Écran `#/schedule/settings` : semaine A ou B, plages horaires, vacances (avec « Annuler ») |
+| `SlotsEditor.tsx` | Saisie des plages : générateur et lignes H1…Hn |
+| `HolidayForm.tsx` | Feuille « Ajouter des vacances » (dates au format suisse, nom facultatif) |
+| `Schedule.module.css` | Styles (grille Néon, blocs, pastilles, feuilles) |
+
+Règles de l'horaire :
+- Rien n'est inventé : plages d'un profil non vérifié marquées « à confirmer » ; semaine A/B inconnue tant
+  que l'élève ne l'a pas indiquée (cours A et B affichés avec « ? ») ; vacances seulement si saisies.
+- Les dates et heures suivent l'heure locale du téléphone (changement d'heure compris) ; l'écran suit
+  minuit et se relit au retour dans l'app.
+- Un cours supprimé emporte ses exceptions (cascade du dépôt) et peut être restauré par « Annuler ».
 
 ## `setup/` — premier lancement et Réglages (étape 3.1)
 

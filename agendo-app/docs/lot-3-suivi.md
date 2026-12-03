@@ -26,8 +26,8 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 |---|---|---|
 | 3.0 | Fondations de l'interface | validée |
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
-| 3.2 | Sauvegarde dans l'interface | terminée, en attente de validation |
-| 3.3 | Horaire, modification et archivage des matières | — |
+| 3.2 | Sauvegarde dans l'interface | validée |
+| 3.3 | Horaire, modification et archivage des matières | terminée, en attente de validation |
 | 3.4 | Devoirs | — |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
@@ -172,3 +172,41 @@ contrôles axe (thèmes clair et sombre).
 commencer par le texte visible) ; contraste du bandeau de rappel en thème clair ; l'aperçu s'ouvre en
 haut (origine du fichier) ; une feuille ouverte passe désormais au-dessus du message temporaire, qui
 cachait les boutons d'une confirmation (défaut présent depuis 3.0, vérifié par un test e2e).
+
+## 3.3 — Horaire, modification et archivage des matières
+
+Onglet **Horaire** (`#/schedule`) et **Réglages de l'horaire** (`#/schedule/settings`, aussi depuis
+Réglages → « Horaire et vacances ») ; code dans `src/features/schedule/` (détail dans
+`src/features/README.md`). Toutes les écritures passent par les dépôts du lot 2, en transactions.
+
+| Exigence | Réalisation |
+|---|---|
+| Vues jour et semaine | Bascule Jour/Semaine ; semaine Lu–Ve (Sa/Di seulement s'ils ont des cours), grille horaire, cours côte à côte s'ils se chevauchent, ligne « maintenant » ; jour : bande des jours, cartes, pauses de 10 min ou plus, « Maintenant · 8h20 » ; flèches, balayage, « Revenir à aujourd'hui » |
+| Ajouter, modifier, supprimer | Feuille « Nouveau cours » : matière, jour, plages H1…Hn ou heures libres sur 24 h (« 8h15 »), semaines, salle, enseignant·e (retrouvé sans tenir compte de la casse et des accents, sinon créé, dans la même transaction) ; chevauchement signalé sans bloquer ; suppression confirmée, « Annuler » la restaure avec ses exceptions |
+| Semaines A, B, AB | Choix par cours ; la semaine A/B est **inconnue** tant que l'élève ne l'a pas indiquée (S3) : cours A et B tous deux montrés avec « A? » / « B? » et un avertissement ; ensuite A et B alternent, vacances comprises |
+| Plages horaires | Source toujours dite : les tiennes ; profil **vérifié** (André-Chavanne) ; profil **à confirmer** (Voltaire, Ella-Maillart, Jean-Piaget, Nicolas-Bouvier, Sismondi…) avec « Ces plages sont justes » ; aucune (jamais inventée). Générateur (première plage, durée, pause, nombre) et saisie plage par plage |
+| Annulé / déplacé un jour précis | Depuis la fiche du cours : « Annulé ce jour-là », « Déplacé ce jour-là… » (nouvel horaire et/ou salle, même date), « Rétablir » |
+| Salles et enseignants | Salle du déplacement > du cours > habituelle de la matière ; enseignant du cours > de la matière |
+| États | Ouverture, mode secours, chargement, erreur de lecture (« Réessayer »), sans année, sans matière, horaire vide (« Agendo ne remplit jamais l'horaire à ta place ») ; stockage plein : message « rien n'a été enregistré », saisie gardée |
+| Rien d'inventé | Vacances seulement saisies par l'élève (« Agendo ne connaît pas les dates officielles ») ; plages non vérifiées et semaine inconnue listées sous « À vérifier » |
+| Minuit, changement d'heure | Heures locales du téléphone ; l'écran suit minuit (date « aujourd'hui » non figée) et se relit au retour dans l'app ; testé en unitaire et en e2e à Genève (passage à l'heure d'été 28.03.2027, d'hiver 25.10.2026) |
+
+**Matières (T6)** : toucher une matière ouvre « Modifier la matière » (nom, couleur, icône, salle
+habituelle, enseignant·e). Un nom du catalogue inchangé reste traduit. « Archiver la matière » demande
+confirmation ; rien n'est supprimé (ses cours restent dans l'horaire) ; section « Archivées » avec
+« Réactiver » et « Annuler » dans le message.
+
+**Différences assumées avec la maquette** : un cours déplacé l'est à la même date (pas vers un autre
+jour) ; pas de partage par QR code, d'import ICS ni de grille de saisie rapide par glisser-déposer ;
+pas d'actions « absent / retard / partager » ; devoirs et évaluations dans la fiche d'un cours viendront
+avec 3.4 et 3.5. Le nom lu d'un cours commence par son texte visible (« Mathématiques D305, 10h10–11h45,
+…, mardi 1 déc. ») pour la commande vocale (WCAG 2.5.3).
+
+**Corrigé grâce aux tests et aux captures** : la ligne « maintenant » était cachée par un cours annulé
+en cours ; noms de matières coupés au milieu (ellipse) ; contrastes de la salle dans les blocs (clair),
+du texte secondaire des cartes et de l'heure « maintenant » (sombre) ; cours passés estompés par le fond
+plutôt que par l'opacité ; noms accessibles des blocs et de la bande des jours alignés sur le texte
+visible ; texte visible des blocs collé (« FrançaisB? »).
+
+**Nombre de tests** : 1 341 tests Vitest (1 184 après 3.2, + 157) ; 41 tests e2e (35 + 6), dont 18
+contrôles axe (thèmes clair et sombre).

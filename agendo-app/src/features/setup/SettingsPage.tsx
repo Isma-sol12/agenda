@@ -26,6 +26,7 @@ import { OTHER_CANTON } from "./setup";
 import { useConfiguration, type Configuration } from "./useConfiguration";
 import { formatWhen } from "../backup/backup";
 import { BACKUP_PATH } from "../backup/BackupReminder";
+import { SCHEDULE_SETTINGS_PATH } from "../schedule/SchedulePage";
 import buttonStyles from "../../ui/components/Button.module.css";
 import styles from "./Setup.module.css";
 
@@ -109,6 +110,16 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
           action={edit("subjects", t("settings.subjects.add"), t("settings.add"))}
         />
         <Link className={styles.textLink} to="/subjects">{t("settings.subjects.see")}</Link>
+        <Row
+          icon="🗓️"
+          title={t("settings.schedule.title")}
+          value={t("settings.schedule.value")}
+          action={
+            <Link to={SCHEDULE_SETTINGS_PATH} className={`${buttonStyles.button} ${buttonStyles.secondary}`} aria-label={t("settings.schedule.open")}>
+              {t("settings.backup.openShort")}
+            </Link>
+          }
+        />
         <Row
           icon="💾"
           title={t("settings.backup.title")}

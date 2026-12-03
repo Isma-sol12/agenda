@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { SelectField } from "./SelectField";
 import { ChoiceGroup } from "./ChoiceGroup";
 import { DateField } from "./DateField";
+import { TimeField } from "./TimeField";
 import { useState } from "react";
 
 describe("SelectField", () => {
@@ -93,5 +94,49 @@ describe("DateField (JJ.MM.AAAA)", () => {
     expect(screen.getByRole("textbox", { name: "Fin" })).toHaveAccessibleDescription("Date invalide");
     rerender(<DateField label="Fin" value="" hint="Aide" onChange={() => undefined} />);
     expect(screen.getByRole("textbox", { name: "Fin" })).toHaveAccessibleDescription("Aide");
+  });
+});
+
+describe("TimeField (24 heures, « 8h15 »)", () => {
+  function Controlled({ initial = "", onValue }: { initial?: string; onValue?: (v: string) => void }) {
+    const [value, setValue] = useState(initial);
+    return (
+      <>
+        <TimeField label="Début" value={value} onChange={(v) => { setValue(v); onValue?.(v); }} />
+        <button type="button" onClick={() => setValue("13:30")}>extérieur</button>
+      </>
+    );
+  }
+
+  it("heure enregistrée affichée « 8h15 » ; aide par défaut ; jamais de AM/PM", () => {
+    render(<Controlled initial="08:15" />);
+    const input = screen.getByRole("textbox", { name: "Début" });
+    expect(input).toHaveValue("8h15");
+    expect(input).toHaveAccessibleDescription("Sur 24 heures, par exemple 8h15 ou 13h30");
+    expect(input).toHaveAttribute("placeholder", "8h15");
+  });
+
+  it("le texte n'est jamais reformaté pendant la frappe (« 101 » puis « 1015 ») ; reformaté en quittant le champ", async () => {
+    const values: string[] = [];
+    render(<Controlled onValue={(v) => values.push(v)} />);
+    const input = screen.getByRole("textbox", { name: "Début" });
+    await userEvent.type(input, "1015");
+    expect(input).toHaveValue("1015");
+    // « 101 » se lit déjà 1h01 (valeur transmise) mais le texte reste « 101 »
+    expect(values).toEqual(["1", "10", "01:01", "10:15"]);
+    await userEvent.tab();
+    expect(input).toHaveValue("10h15");
+  });
+
+  it("valeur changée de l'extérieur : texte repris ; heure impossible gardée telle quelle avec l'erreur", async () => {
+    render(<Controlled initial="25h" />);
+    const input = screen.getByRole("textbox", { name: "Début" });
+    expect(input).toHaveValue("25h");
+    await userEvent.click(screen.getByRole("button", { name: "extérieur" }));
+    expect(input).toHaveValue("13h30");
+    render(<TimeField label="Fin" value="9h" onChange={() => undefined} error="Heure impossible" hint={false} />);
+    const end = screen.getByRole("textbox", { name: "Fin" });
+    expect(end).toHaveAccessibleDescription("Heure impossible");
+    expect(end).toHaveAttribute("aria-invalid", "true");
   });
 });

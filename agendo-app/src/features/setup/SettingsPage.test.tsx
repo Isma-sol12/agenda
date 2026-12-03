@@ -114,6 +114,12 @@ describe("Réglages : sauvegarde (étape 3.2)", () => {
     await db.repositories.settings.save({ language: "fr", theme: "auto", currentYearId: settings?.currentYearId, lastBackupAt: new Date(2026, 10, 20, 16, 30).toISOString() } as never);
     await waitFor(() => expect(row("Sauvegarde")).toHaveTextContent("Le 20.11.2026 à 16:30"));
   });
+  it("ligne « Horaire et vacances » (étape 3.3) : lien vers les réglages de l'horaire", async () => {
+    await configured();
+    const schedule = row("Horaire et vacances");
+    expect(schedule).toHaveTextContent("Semaine A/B, plages horaires, vacances");
+    expect(within(schedule).getByRole("link", { name: "Ouvrir : horaire et vacances" })).toHaveAttribute("href", "/schedule/settings");
+  });
 });
 
 describe("Réglages : modifier sans rien perdre", () => {

@@ -7,16 +7,32 @@
    ce qui est réellement enregistré.
    ========================================================= */
 import { useCallback } from "react";
-import type { Subject } from "../../domain/schemas/subject";
+import type { Subject, Teacher } from "../../domain/schemas/subject";
 import type { ReadyDatabase } from "../../db/open";
 import { useLiveData } from "../../app/live";
-import { saveErrorMessage, toSubjectDraft, visibleSubjects, type SubjectFormValues } from "./subjects";
+import { saveErrorMessage, subjectName, toSubjectDraft, visibleSubjects, type SubjectFormValues } from "./subjects";
+
+export interface SubjectsData {
+  visible: Subject[];
+  /** Archivées (étape 3.3) : cachées des listes, réactivables. */
+  archived: Subject[];
+  /** Enseignants actifs (noms de la feuille de modification). */
+  teachers: Teacher[];
+}
+
+const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
+
+export async function loadSubjects(db: Pick<ReadyDatabase, "repositories">): Promise<SubjectsData> {
+  const [subjects, teachers] = await Promise.all([db.repositories.subjects.list(), db.repositories.teachers.list()]);
+  const archived = subjects.filter((s) => s.archivedAt !== undefined).sort((a, b) => collator.compare(subjectName(a), subjectName(b)));
+  return { visible: visibleSubjects(subjects), archived, teachers };
+}
 
 export type AddResult = { ok: true; subject: Subject } | { ok: false; error: string };
 
 export function useSubjects(db: Pick<ReadyDatabase, "repositories" | "subscribe">) {
   const { subjects } = db.repositories;
-  const load = useCallback(async () => visibleSubjects(await subjects.list()), [subjects]);
+  const load = useCallback(() => loadSubjects(db), [db]);
   const { state, retry } = useLiveData(db, load);
 
   const add = useCallback(

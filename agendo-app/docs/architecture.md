@@ -113,7 +113,7 @@ agendo-app/
 │  │  └─ onboarding/OnboardingFlow.tsx (+ une étape par fichier)
 │  ├─ features/                 ← fonctionnalités métier (composants + hooks + logique)
 │  │  ├─ today/       (résumé, carte héros, conseil, programme, à faire…)
-│  │  ├─ schedule/    (grille, vue jour/semaine, cours annulés)
+│  │  ├─ schedule/    (vues jour/semaine, cours, exceptions, semaine A/B, plages, vacances)
 │  │  ├─ homework/    (liste, ajout rapide, filtres)
 │  │  ├─ assessments/ (évaluations, chapitres à réviser)
 │  │  ├─ grades/      (moyennes, objectif, simulateur, graphique)

@@ -2,12 +2,13 @@
    Accessibilité vérifiée automatiquement par axe (WCAG 2.1 A et AA)
    sur la version compilée, au format iPhone : chaque onglet, et les
    états de l'onglet Matières (vide, feuille ouverte, erreur, liste,
-   message temporaire), en thème clair et sombre. Toute violation fait
+   message temporaire), l'Horaire (vues, fiche, formulaires, réglages)
+   et la modification d'une matière, en thème clair et sombre. Toute violation fait
    échouer la CI.
    ========================================================= */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade } from "./setup";
+import { addCourse, APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade } from "./setup";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page, label: string) {
@@ -139,6 +140,74 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.reload();
       await expect(page.getByRole("region", { name: "Rappel de sauvegarde" })).toBeVisible();
       await expectNoViolations(page, "rappel d'export");
+    });
+
+    test("Horaire : semaine (en cours, annulé, A/B inconnue), jour, fiche, formulaires, semaine A/B, réglages, matière", async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.clock.install({ time: new Date("2026-12-01T10:48:00+01:00") });
+      await completeCollegeSetup(page);
+      await page.getByRole("link", { name: "Horaire" }).click();
+      await expect(page.getByRole("heading", { name: "Ton horaire est vide" })).toBeVisible();
+      await expectNoViolations(page, "horaire vide");
+      await addCourse(page, { subject: "📐 Mathématiques", day: "mardi", from: "H3", to: "H4", room: "D305", teacher: "M. Rossi" });
+      await addCourse(page, { subject: "📖 Français", day: "mardi", from: "H1", to: "H2", week: "Semaine B" });
+      await addCourse(page, { subject: "🌍 Géographie", day: "lundi", from: "H5", to: "H5" });
+      await page.getByRole("button", { name: /^Géographie\b/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Annulé ce jour-là" }).click();
+      await expect(page.getByRole("dialog").getByText(/Cours annulé le/)).toBeVisible();
+      await page.getByRole("dialog").getByRole("button", { name: "Fermer", exact: true }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expectNoViolations(page, "vue semaine");
+
+      await page.getByRole("button", { name: "Jour", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "mardi 1 déc.", level: 2 })).toBeVisible();
+      await expectNoViolations(page, "vue jour");
+
+      await page.getByRole("button", { name: /^Mathématiques\b/ }).click();
+      await expect(page.getByRole("dialog", { name: "Mathématiques" })).toBeVisible();
+      await expectNoViolations(page, "fiche d'un cours");
+      await page.getByRole("button", { name: "Déplacé ce jour-là…" }).click();
+      await expect(page.getByRole("form", { name: /déplacé le/ })).toBeVisible();
+      await expectNoViolations(page, "feuille de déplacement");
+      await page.getByRole("form", { name: /déplacé le/ }).getByRole("button", { name: "Annuler" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Ajouter un cours" }).first().click();
+      const form = page.getByRole("form", { name: "Nouveau cours" });
+      await form.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(form.getByText("Choisis la matière.")).toBeVisible();
+      await expectNoViolations(page, "formulaire de cours avec erreurs");
+      await form.getByRole("button", { name: "Annuler" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectNoViolations(page, "feuille semaine A/B");
+      await page.getByRole("dialog").getByRole("button", { name: "Je ne sais pas" }).click();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+
+      await page.getByRole("link", { name: /Réglages de l.horaire/ }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Réglages de l'horaire");
+      await expectNoViolations(page, "réglages de l'horaire");
+      await page.getByRole("button", { name: "Modifier les plages" }).click();
+      await expect(page.getByRole("form", { name: "Plages horaires" })).toBeVisible();
+      await expectNoViolations(page, "feuille des plages");
+      await page.getByRole("form", { name: "Plages horaires" }).getByRole("button", { name: "Annuler" }).click();
+      await page.getByRole("button", { name: "Ajouter des vacances" }).click();
+      await expect(page.getByRole("form", { name: "Ajouter des vacances" })).toBeVisible();
+      await expectNoViolations(page, "feuille des vacances");
+      await page.getByRole("form", { name: "Ajouter des vacances" }).getByRole("button", { name: "Annuler" }).click();
+
+      await page.goto(`${APP}#/subjects`);
+      await page.getByRole("button", { name: "Modifier Mathématiques" }).click();
+      await expect(page.getByRole("dialog", { name: "Modifier la matière" })).toBeVisible();
+      await expectNoViolations(page, "modifier une matière");
+      await page.getByRole("button", { name: "Archiver la matière" }).click();
+      await expect(page.getByRole("alertdialog")).toBeVisible();
+      await expectNoViolations(page, "confirmation d'archivage");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Archiver" }).click();
+      await expect(page.getByRole("heading", { name: "Archivées (1)" })).toBeVisible();
+      await expectNoViolations(page, "matières archivées");
     });
   });
 }
