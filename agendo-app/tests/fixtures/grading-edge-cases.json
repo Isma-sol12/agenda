@@ -1,0 +1,585 @@
+{
+  "description": "Table versionnée des cas limites du moteur de moyennes. Valeurs en centièmes. 'exact' = fraction exacte, 'rounded' = valeur arrondie attendue. Calculée indépendamment (Python, fractions). À compléter à chaque bug trouvé.",
+  "cases": [
+    {
+      "id": "cas-4,25",
+      "description": "4,25 → 4,3 (document d'architecture)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "425/1",
+      "rounded": 430
+    },
+    {
+      "id": "cas-4,45",
+      "description": "4,45 → 4,5 (document d'architecture)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          450,
+          900
+        ],
+        [
+          400,
+          100
+        ]
+      ],
+      "exact": "445/1",
+      "rounded": 450
+    },
+    {
+      "id": "cas-4,95",
+      "description": "4,95 → 5,0 (document d'architecture)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          500,
+          900
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "495/1",
+      "rounded": 500
+    },
+    {
+      "id": "cas-3,95",
+      "description": "3,95 → 4,0 (document d'architecture)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          400,
+          900
+        ],
+        [
+          350,
+          100
+        ]
+      ],
+      "exact": "395/1",
+      "rounded": 400
+    },
+    {
+      "id": "cas-5,05",
+      "description": "5,05 → 5,1 (document d'architecture)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          500,
+          900
+        ],
+        [
+          550,
+          100
+        ]
+      ],
+      "exact": "505/1",
+      "rounded": 510
+    },
+    {
+      "id": "toFixed-4,35",
+      "description": "4,35 : (4.35).toFixed(1) donne 4,3 ; le moteur donne 4,4",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          450,
+          700
+        ],
+        [
+          400,
+          300
+        ]
+      ],
+      "exact": "435/1",
+      "rounded": 440
+    },
+    {
+      "id": "moyenne-4,1-4,0",
+      "description": "(4,1 + 4,0)/2 = 4,05 → 4,1",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          410,
+          100
+        ],
+        [
+          400,
+          100
+        ]
+      ],
+      "exact": "405/1",
+      "rounded": 410
+    },
+    {
+      "id": "moyenne-5,0-5,1",
+      "description": "(5,0 + 5,1)/2 = 5,05 → 5,1",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          500,
+          100
+        ],
+        [
+          510,
+          100
+        ]
+      ],
+      "exact": "505/1",
+      "rounded": 510
+    },
+    {
+      "id": "moyenne-4,5-4,4",
+      "description": "(4,5 + 4,4)/2 = 4,45 → 4,5",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          450,
+          100
+        ],
+        [
+          440,
+          100
+        ]
+      ],
+      "exact": "445/1",
+      "rounded": 450
+    },
+    {
+      "id": "moyenne-3,9-4,0",
+      "description": "(3,9 + 4,0)/2 = 3,95 → 4,0",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          390,
+          100
+        ],
+        [
+          400,
+          100
+        ]
+      ],
+      "exact": "395/1",
+      "rounded": 400
+    },
+    {
+      "id": "juste-sous-4,25",
+      "description": "4,2499… (fraction juste sous la moitié) → 4,2",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          425,
+          9999
+        ],
+        [
+          424,
+          1
+        ]
+      ],
+      "exact": "4249999/10000",
+      "rounded": 420
+    },
+    {
+      "id": "juste-sur-4,25",
+      "description": "4,2500…1 (fraction juste au-dessus) → 4,3",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          425,
+          9999
+        ],
+        [
+          426,
+          1
+        ]
+      ],
+      "exact": "4250001/10000",
+      "rounded": 430
+    },
+    {
+      "id": "juste-sous-3,95",
+      "description": "3,9499… → 3,9",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          395,
+          9999
+        ],
+        [
+          394,
+          1
+        ]
+      ],
+      "exact": "3949999/10000",
+      "rounded": 390
+    },
+    {
+      "id": "maquette-4,375",
+      "description": "5 (×2) · 4 · 3,5 = 4,375 → 4,4 (exemple des maquettes)",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          500,
+          200
+        ],
+        [
+          400,
+          100
+        ],
+        [
+          350,
+          100
+        ]
+      ],
+      "exact": "875/2",
+      "rounded": 440
+    },
+    {
+      "id": "une-note-6",
+      "description": "une seule note 6 → 6,0",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          600,
+          100
+        ]
+      ],
+      "exact": "600/1",
+      "rounded": 600
+    },
+    {
+      "id": "tout-a-1",
+      "description": "toutes les notes à 1 → 1,0",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          100,
+          100
+        ],
+        [
+          100,
+          300
+        ],
+        [
+          100,
+          50
+        ]
+      ],
+      "exact": "100/1",
+      "rounded": 100
+    },
+    {
+      "id": "coefficients-melanges",
+      "description": "coefficients ×0,5 ×1 ×2 ×3",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          600,
+          50
+        ],
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          200
+        ],
+        [
+          350,
+          300
+        ]
+      ],
+      "exact": "5300/13",
+      "rounded": 410
+    },
+    {
+      "id": "coefficient-tres-eleve",
+      "description": "coefficient ×10 000 contre ×0,01",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          600,
+          1000000
+        ],
+        [
+          100,
+          1
+        ]
+      ],
+      "exact": "600000100/1000001",
+      "rounded": 600
+    },
+    {
+      "id": "coefficients-extremes-egalite",
+      "description": "4 au coefficient maximal et 4,5 au même : pile 4,25",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          400,
+          1000000
+        ],
+        [
+          450,
+          1000000
+        ]
+      ],
+      "exact": "425/1",
+      "rounded": 430
+    },
+    {
+      "id": "tiers",
+      "description": "1/3 exact : 4 · 4 · 4,5 = 4,1666… → 4,2",
+      "rounding": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          400,
+          100
+        ],
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "1250/3",
+      "rounded": 420
+    },
+    {
+      "id": "halfEven-4,25",
+      "description": "4,25 en halfEven → 4,2",
+      "rounding": {
+        "step": 10,
+        "mode": "halfEven"
+      },
+      "grades": [
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "425/1",
+      "rounded": 420
+    },
+    {
+      "id": "halfEven-4,35",
+      "description": "4,35 en halfEven → 4,4",
+      "rounding": {
+        "step": 10,
+        "mode": "halfEven"
+      },
+      "grades": [
+        [
+          450,
+          700
+        ],
+        [
+          400,
+          300
+        ]
+      ],
+      "exact": "435/1",
+      "rounded": 440
+    },
+    {
+      "id": "halfDown-4,25",
+      "description": "4,25 en halfDown → 4,2",
+      "rounding": {
+        "step": 10,
+        "mode": "halfDown"
+      },
+      "grades": [
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "425/1",
+      "rounded": 420
+    },
+    {
+      "id": "down-4,29",
+      "description": "troncature : 4,29 → 4,2",
+      "rounding": {
+        "step": 10,
+        "mode": "down"
+      },
+      "grades": [
+        [
+          429,
+          100
+        ]
+      ],
+      "exact": "429/1",
+      "rounded": 420
+    },
+    {
+      "id": "up-4,21",
+      "description": "vers le haut : 4,21 → 4,3",
+      "rounding": {
+        "step": 10,
+        "mode": "up"
+      },
+      "grades": [
+        [
+          421,
+          100
+        ]
+      ],
+      "exact": "421/1",
+      "rounded": 430
+    },
+    {
+      "id": "up-exact",
+      "description": "vers le haut sur une valeur déjà ronde : 4,3 → 4,3",
+      "rounding": {
+        "step": 10,
+        "mode": "up"
+      },
+      "grades": [
+        [
+          430,
+          100
+        ]
+      ],
+      "exact": "430/1",
+      "rounded": 430
+    },
+    {
+      "id": "demi-point-4,25",
+      "description": "au demi-point : 4,25 → 4,5",
+      "rounding": {
+        "step": 50,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          400,
+          100
+        ],
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "425/1",
+      "rounded": 450
+    },
+    {
+      "id": "demi-point-4,24",
+      "description": "au demi-point : 4,2499… → 4,0",
+      "rounding": {
+        "step": 50,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          425,
+          9999
+        ],
+        [
+          424,
+          1
+        ]
+      ],
+      "exact": "4249999/10000",
+      "rounded": 400
+    },
+    {
+      "id": "entier-4,5",
+      "description": "à l'unité : 4,5 → 5",
+      "rounding": {
+        "step": 100,
+        "mode": "halfUp"
+      },
+      "grades": [
+        [
+          450,
+          100
+        ]
+      ],
+      "exact": "450/1",
+      "rounded": 500
+    }
+  ]
+}
