@@ -235,7 +235,8 @@ contrôles axe (thèmes clair et sombre).
   comparée juste après l'ouverture, avant toute écriture (`src/db/open.ts`, contrôle présent depuis le
   lot 2.5), puis le mode secours « version plus récente » s'ouvre (export brut possible, rien n'est
   effacé). Pas de retour en arrière : une base en version 2 n'est plus utilisable par une application en
-  version 1 (export brut seulement) ; Agendo n'a encore jamais été publié dans `main` ;
+  version 1 (export brut seulement). Aucune version publiée n'est concernée : `main` ne contient que le
+  socle du lot 1, sans base locale (ni Dexie ni IndexedDB) ; la base n'existe que depuis le lot 2, non fusionné ;
 - la copie de sécurité prise avant le passage en version 2, comme les copies faites en version 1, reste
   restaurable (`snapshotRestorable` : aucune version intermédiaire ne transforme les données ni la
   structure ; les données sont revalidées avant d'être remises).
