@@ -15,7 +15,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `schemas/subject.ts` | Matières et enseignants (archivage au lieu de suppression) |
 | `schemas/course.ts` | Cours de l'horaire et exceptions d'un jour (annulé, déplacé) |
 | `schemas/homework.ts` · `assessment.ts` · `grade.ts` | Devoirs ; évaluations et chapitres ; notes et objectifs |
-| `schemas/student.ts` · `settings.ts` | Profil de l'élève, horaires des périodes de la journée ; réglages |
+| `schemas/student.ts` · `settings.ts` | Profil de l'élève (prénom facultatif depuis 3.1), horaires des périodes de la journée ; réglages |
 | `schemas/grading.ts` | Forme des règles de calcul (`GradingRules`) : échelle, arrondis, agrégation — sans aucune valeur par défaut |
 | `schemas/backup.ts` | Format des fichiers de sauvegarde (`formatVersion`), journal des suppressions, limites contre les fichiers piégés |
 | `backup.ts` | Contrôle d'un contenu de sauvegarde (doublons bloquants, incohérences signalées), résumés |

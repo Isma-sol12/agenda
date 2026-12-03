@@ -8,6 +8,7 @@
    ligne compris ; la liste se met à jour seule après chaque écriture.
    ========================================================= */
 import { useMemo, useState, type CSSProperties } from "react";
+import { Link } from "react-router";
 import { useDatabase } from "../../app/database";
 import { RescueNotice } from "../../app/RescueNotice";
 import type { ReadyDatabase } from "../../db/open";
@@ -21,11 +22,18 @@ import { subjectChoices, subjectName } from "./subjects";
 import { useSubjects } from "./useSubjects";
 import styles from "./SubjectsPage.module.css";
 
+const SETTINGS_ICON = "⚙️";
+
 export function SubjectsPage() {
   const db = useDatabase();
   return (
     <section aria-labelledby="page-title">
-      <h1 id="page-title" className={styles.title}>{t("nav.subjects")}</h1>
+      <div className={styles.header}>
+        <h1 id="page-title" className={styles.title}>{t("nav.subjects")}</h1>
+        <Link to="/settings" className={styles.settingsLink} aria-label={t("settings.open")}>
+          <span aria-hidden="true">{SETTINGS_ICON}</span>
+        </Link>
+      </div>
       {db.status === "loading" && <LoadingState label={t("db.opening")} />}
       {db.status === "rescue" && <RescueNotice rescue={db} />}
       {db.status === "ready" && <SubjectsList db={db} />}

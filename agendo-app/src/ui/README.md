@@ -21,6 +21,8 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
 | `SectionHeader.tsx` | Titre de section en petites capitales, ton `danger`, action à droite | `.section` |
 | `TextField.tsx` | Champ ou zone de texte (`multiline`) avec étiquette, aide et erreur reliées (`aria-describedby`, `aria-invalid`) | `.lib`, `.champ` |
+| `SelectField.tsx` | Liste déroulante native (menu du téléphone), première ligne « Choisis… », aide et erreur reliées | `.champ` (canton, établissement) |
+| `ChoiceGroup.tsx` | Choix unique en cartes ou en pastilles : boutons radio natifs habillés (flèches du clavier), rien de choisi d'office | `.choix`, `.puce` (type d'école, année, périodes) |
 | `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |
 | `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) | `.voile`, `.feuille`, `.tirette` |
 | `ConfirmDialog.tsx` | Confirmation (`alertdialog`) ; focus sur « Annuler » ; boutons bloqués pendant l'action | `.feuille` |

@@ -10,8 +10,8 @@ import styles from "./TextField.module.css";
 
 interface FieldTexts {
   label: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
 }
 
 export type TextFieldProps = FieldTexts &

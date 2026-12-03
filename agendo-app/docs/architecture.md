@@ -468,7 +468,7 @@ Jamais de `eval`, jamais de HTML à partir des données.
 - Une `ErrorBoundary` par page : une erreur sur un écran n'empêche pas d'utiliser les autres.
 - **Mode secours** : si la base est illisible au démarrage, un écran propose de « Télécharger les données brutes » puis « Réinitialiser ». C'est la correction du problème T1 de l'audit.
 - Quota plein ou stockage refusé : message clair et invitation à exporter.
-- `navigator.storage.persist()` est demandé après l'onboarding.
+- `navigator.storage.persist()` est demandé après l'onboarding (fait depuis l'étape 3.1).
 
 ### 6.5 Sauvegarde et restauration
 - Export : un fichier `agendo-AAAA-MM-JJ.json` (`formatVersion`, `exportedAt`, toutes les tables). Les photos sont exclues par défaut ; une option permet un export complet en `.zip` (v1.1).

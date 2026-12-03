@@ -3,8 +3,7 @@
    sous /agenda/app/ : affichage, ressources, manifest, CSP et hors ligne.
    ========================================================= */
 import { expect, test } from "@playwright/test";
-
-const APP = "/agenda/app/";
+import { APP, completeQuickSetup } from "./setup";
 
 test("l'app s'affiche sous /agenda/app/ sans erreur ni ressource manquante", async ({ page }) => {
   const erreurs: string[] = [];
@@ -13,6 +12,8 @@ test("l'app s'affiche sous /agenda/app/ sans erreur ni ressource manquante", asy
   page.on("console", (m) => { if (m.type() === "error") erreurs.push(m.text()); });
   page.on("response", (r) => { if (r.status() >= 400) echecs.push(`${r.status()} ${r.url()}`); });
 
+  // Première visite : le premier lancement (étape 3.1), puis l'application
+  await completeQuickSetup(page);
   await page.goto(APP);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aujourd'hui");
   await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(5);
@@ -26,6 +27,7 @@ test("l'app s'affiche sous /agenda/app/ sans erreur ni ressource manquante", asy
 });
 
 test("la navigation par onglets fonctionne (routes #/…)", async ({ page }) => {
+  await completeQuickSetup(page);
   await page.goto(APP);
   await page.getByRole("link", { name: "Moyennes" }).click();
   await expect(page).toHaveURL(/#\/grades$/);
@@ -54,6 +56,7 @@ test("une politique de sécurité du contenu (CSP) est présente", async ({ page
 });
 
 test("l'app fonctionne hors ligne après une première visite", async ({ page, context }) => {
+  await completeQuickSetup(page);
   await page.goto(APP);
   // Attend que le service worker soit actif et contrôle la page
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
@@ -85,7 +88,9 @@ test("pas d'éclair sombre en mode clair : couleurs correctes avant tout JavaScr
 test("sur ordinateur, les onglets restent alignés sur la largeur du contenu", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const page = await context.newPage();
+  await completeQuickSetup(page);
   await page.goto(APP);
+  await expect(page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link")).toHaveCount(5);
   const liens = await page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link").all();
   const premier = await liens[0]?.boundingBox();
   const dernier = await liens[liens.length - 1]?.boundingBox();

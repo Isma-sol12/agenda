@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { openReady, seed, testEnv } from "../../../tests/fixtures/db";
 import { deleted, make } from "../../../tests/fixtures/domain";
 import { DatabaseProvider } from "../../app/database";
@@ -13,11 +14,13 @@ import { SubjectsPage } from "./SubjectsPage";
 
 function renderWith(opening: Promise<OpenResult>) {
   return render(
-    <DatabaseProvider opening={opening}>
-      <ToastProvider>
-        <SubjectsPage />
-      </ToastProvider>
-    </DatabaseProvider>,
+    <MemoryRouter>
+      <DatabaseProvider opening={opening}>
+        <ToastProvider>
+          <SubjectsPage />
+        </ToastProvider>
+      </DatabaseProvider>
+    </MemoryRouter>,
   );
 }
 

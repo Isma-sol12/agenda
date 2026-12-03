@@ -19,7 +19,8 @@ export const MAX_GRADE_LEVEL = 20;
 export const StudentProfileSchema = z
   .strictObject({
     ...syncShape,
-    firstName: textSchema(30),
+    /** Facultatif (étape 3.1) : l'élève peut ne pas donner son prénom. */
+    firstName: textSchema(30).optional(),
     /** Clé du profil de canton (ou « other »). */
     cantonKey: KeySchema,
     /** Clé du profil de type d'école (ou « other »). */

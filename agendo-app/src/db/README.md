@@ -11,7 +11,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `open.ts` | `openAgendoDatabase()` : base prête, ou **mode secours** (ne lève jamais d'erreur) |
 | `database.ts` | Classe Dexie, tables déclarées |
 | `schema.ts` | Tables, schéma Zod de chaque table synchronisée, formes des tables techniques |
-| `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `storageFull`…) |
+| `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `inUse`, `storageFull`…) |
 | `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
 | `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
 | `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()`, `onCommit` après chaque écriture validée |
@@ -37,6 +37,18 @@ Plusieurs opérations peuvent être groupées avec `transaction()`.
 Après validation de la transaction la plus externe (jamais avant, jamais en cas d'échec), les
 abonnés de `ReadyDatabase.subscribe()` sont prévenus une fois : l'interface relit alors les données
 (`src/app/live.ts`). Un abonné en erreur ne fait jamais passer une écriture réussie pour un échec.
+
+## Année et périodes en une fois (étape 3.1)
+
+`repositories/years.ts` : `savePlan(plan)` crée ou modifie une année ET toutes ses périodes dans une
+seule transaction ; l'intégrité est contrôlée sur l'état final (des dates décalées ensemble ne
+passent jamais par un chevauchement intermédiaire).
+- Une période existante garde son identifiant, donc ses notes, et son poids ; elle est renumérotée
+  dans l'ordre donné. Une nouvelle période reçoit un poids de 100.
+- Une période retirée est supprimée en douceur et journalisée. Si elle contient des notes, tout est
+  refusé avec le code `inUse` (les identifiants des périodes concernées sont dans `details`) : rien
+  n'est écrit.
+- Aucun changement réel : rien n'est écrit.
 
 ## Suppressions
 

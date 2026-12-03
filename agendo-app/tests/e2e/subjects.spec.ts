@@ -4,10 +4,11 @@
    Chaque test a son propre navigateur vierge (IndexedDB réelle).
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
+import { APP, completeQuickSetup } from "./setup";
 
-const APP = "/agenda/app/";
-
+/** Premier lancement terminé (sans matière), puis l'onglet Matières. */
 async function openSubjects(page: Page) {
+  await completeQuickSetup(page);
   await page.goto(`${APP}#/subjects`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
 }

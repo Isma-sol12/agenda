@@ -291,6 +291,9 @@ describe("StudentProfile", () => {
     expect(accepts(StudentProfileSchema, raw.profile({ onboardingDoneAt: later }))).toBe(true);
     expect(accepts(StudentProfileSchema, raw.profile({ schoolKey: undefined, customSchoolName: "Lycée X", cantonKey: "other" }))).toBe(true);
   });
+  it("prénom facultatif (étape 3.1)", () => {
+    expect(accepts(StudentProfileSchema, raw.profile({ firstName: undefined }))).toBe(true);
+  });
   it.each([
     ["ni établissement ni nom", { schoolKey: undefined }],
     ["prénom vide", { firstName: "" }],

@@ -6,13 +6,14 @@
      fermable (Échap, voile) pendant l'écriture.
    - Couleurs et icônes : boutons radio accessibles (nom annoncé).
    ========================================================= */
-import { useId, useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import type { Color, Icon } from "../../domain/schemas/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
 import { Sheet } from "../../ui/components/Sheet";
 import { TextField } from "../../ui/components/TextField";
-import { colorLabel, MAX_SUBJECT_NAME, type SubjectChoices, type SubjectFormValues } from "./subjects";
+import { AppearanceFields } from "./AppearanceFields";
+import { MAX_SUBJECT_NAME, type SubjectChoices, type SubjectFormValues } from "./subjects";
 import type { AddResult } from "./useSubjects";
 import styles from "./SubjectsPage.module.css";
 
@@ -24,7 +25,6 @@ interface Props {
 }
 
 export function AddSubjectForm({ choices, onSubmit, onCancel, onSaved }: Props) {
-  const id = useId();
   const [name, setName] = useState("");
   const [color, setColor] = useState<Color>(choices.colors[0] as Color);
   const [icon, setIcon] = useState<Icon>(choices.icons[0] as Icon);
@@ -57,28 +57,7 @@ export function AddSubjectForm({ choices, onSubmit, onCancel, onSaved }: Props) 
           autoFocus
         />
 
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.label}>{t("subjects.color")}</legend>
-          <div className={styles.swatches}>
-            {choices.colors.map((c, index) => (
-              <label key={c} className={styles.swatch} style={{ "--c": c } as CSSProperties}>
-                <input type="radio" name={`${id}-color`} value={c} checked={c === color} onChange={() => setColor(c)} aria-label={colorLabel(c, index)} />
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className={styles.fieldset}>
-          <legend className={styles.label}>{t("subjects.icon")}</legend>
-          <div className={styles.swatches}>
-            {choices.icons.map((i) => (
-              <label key={i} className={styles.iconChoice}>
-                <input type="radio" name={`${id}-icon`} value={i} checked={i === icon} onChange={() => setIcon(i)} aria-label={i} />
-                <span aria-hidden="true">{i}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <AppearanceFields choices={choices} color={color} icon={icon} onColor={setColor} onIcon={setIcon} />
 
         <div className={styles.actions}>
           <Button type="submit" block busy={saving} busyLabel={t("subjects.saving")}>{t("subjects.save")}</Button>
