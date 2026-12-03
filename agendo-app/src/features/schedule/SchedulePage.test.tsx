@@ -265,7 +265,8 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     expect(await db.repositories.courseExceptions.get(ids.cancelled.id)).toBeUndefined();
     await userEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((await course(MATHS_MONDAY)).getAttribute("aria-label")).not.toContain("Annulé");
+    // La vue se rafraîchit après la fermeture : on attend l'étiquette à jour
+    await waitFor(async () => expect((await course(MATHS_MONDAY)).getAttribute("aria-label")).not.toContain("Annulé"));
   });
 
   it("annulé un jour précis ; plages reconnues (H…) ; autres cours de la matière", async () => {
@@ -281,7 +282,7 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     const exceptions = await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id);
     expect(exceptions.map((e) => [e.date, e.kind])).toEqual([["2026-12-01", "cancelled"]]);
     await userEvent.click(within(sheet).getByRole("button", { name: "Fermer" }));
-    expect((await course(FRENCH_TUESDAY)).getAttribute("aria-label")).toContain("Annulé");
+    await waitFor(async () => expect((await course(FRENCH_TUESDAY)).getAttribute("aria-label")).toContain("Annulé"));
     // Le jeudi : plage H1 reconnue
     await userEvent.click(await course(/^Français\b.*, jeudi 3 déc\.$/));
     expect(await screen.findByRole("dialog", { name: "Français" })).toHaveTextContent("jeudi · H1 · Toutes les semaines");
@@ -521,7 +522,7 @@ describe("ajouter, modifier, supprimer un cours", () => {
     await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     await waitFor(async () => expect((await db.repositories.courses.get(ids.mathsCourse.id))?.weekday).toBe(1));
     expect((await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).map((e) => e.date).sort()).toEqual(["2026-11-30", "2026-12-07"]);
-    expect((await course(MATHS_MONDAY)).getAttribute("aria-label")).toContain("Annulé");
+    await waitFor(async () => expect((await course(MATHS_MONDAY)).getAttribute("aria-label")).toContain("Annulé"));
   });
 
   it("changement de jour : sans exception, enregistré directement ; refusé ou « Annuler » impossible : message clair", async () => {
