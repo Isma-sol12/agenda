@@ -158,25 +158,49 @@ describe("planDeletion", () => {
 
 describe("planCourseRelinks (« Annuler » la suppression d'un cours, D14)", () => {
   const AT = "2026-12-01T10:00:00.000Z";
-  /** État juste après la suppression du cours : le devoir détaché porte la date de la suppression. */
+  /** Appareil qui SUPPRIME le cours ; le cours avait été modifié avant par un AUTRE appareil. */
+  const DELETER = "appareil-qui-supprime";
+  const EDITOR = "appareil-qui-avait-modifie-le-cours";
+
+  /** État juste après la suppression du cours, tel que l'écrit le dépôt : même date, même appareil. */
   function afterDeletion() {
     const s = sampleDataset();
-    const homework = { ...s.homework, updatedAt: AT as never };
+    const deletedCourse = { ...s.course, rev: s.course.rev + 1, updatedAt: AT, deletedAt: AT, updatedBy: DELETER } as typeof s.course;
+    const homework = { ...s.homework, rev: s.homework.rev + 1, updatedAt: AT, updatedBy: DELETER } as typeof s.homework;
     Reflect.deleteProperty(homework, "courseId");
-    const data: Dataset = { ...s.data, homework: [homework] };
+    const data: Dataset = { ...s.data, courses: [deletedCourse], homework: [homework] };
     const trace: DetachTrace = { collection: "homework", recordId: homework.id, field: "courseId", at: AT };
-    return { s, data, homework, trace };
+    return { s, data, deletedCourse, homework, trace };
   }
 
-  it("devoir resté tel que la suppression l'a laissé : relié", () => {
-    const { s, data, homework, trace } = afterDeletion();
-    expect(planCourseRelinks(data, s.course, [trace])).toEqual({ relink: [homework.id], skipped: [] });
+  it("devoir resté tel que la suppression l'a laissé : relié (cours modifié AVANT par un autre appareil : sans effet)", () => {
+    const { data, deletedCourse, homework, trace } = afterDeletion();
+    expect(planCourseRelinks(data, deletedCourse, [trace])).toEqual({ relink: [homework.id], skipped: [] });
+  });
+
+  it("suppression non attestée : cours non supprimé, modifié après sa suppression, ou trace d'une autre suppression", () => {
+    const { data, deletedCourse, homework, trace } = afterDeletion();
+    const live = { ...deletedCourse } as typeof deletedCourse;
+    Reflect.deleteProperty(live, "deletedAt");
+    const reasons = (course: typeof deletedCourse, t = trace) => planCourseRelinks(data, course, [t]).skipped.map((x) => x.reason);
+    expect(reasons(live)).toEqual(["unverified"]);
+    // Révision du cours postérieure à la suppression : son updatedBy ne désigne plus l'appareil qui l'a supprimé
+    expect(reasons({ ...deletedCourse, updatedAt: "2026-12-01T10:00:00.001Z" as never, updatedBy: EDITOR as never })).toEqual(["unverified"]);
+    expect(reasons(deletedCourse, { ...trace, at: "2026-11-30T09:00:00.000Z" })).toEqual(["unverified"]);
+    expect(planCourseRelinks(data, live, [trace]).relink).not.toContain(homework.id);
+  });
+
+  it("autre appareil : même date que la suppression mais écrit ailleurs (future synchronisation) : jamais relié", () => {
+    const { data, deletedCourse, homework, trace } = afterDeletion();
+    // Le devoir porte l'appareil qui avait modifié le cours AVANT la suppression : ce n'est pas la suppression
+    const elsewhere = { ...data, homework: [{ ...homework, updatedBy: EDITOR } as typeof homework] };
+    expect(planCourseRelinks(elsewhere, deletedCourse, [trace]).skipped).toEqual([{ id: homework.id, reason: "otherDevice" }]);
   });
 
   it("jamais relié : absent, supprimé, modifié depuis, déjà relié, matière supprimée, archivée ou différente", () => {
-    const { s, data, homework, trace } = afterDeletion();
+    const { s, data, deletedCourse, homework, trace } = afterDeletion();
     const plan = (patch: Partial<Dataset>, h: Record<string, unknown> = {}) =>
-      planCourseRelinks({ ...data, ...patch, homework: patch.homework ?? [{ ...homework, ...h } as never] }, s.course, [trace]);
+      planCourseRelinks({ ...data, ...patch, homework: patch.homework ?? [{ ...homework, ...h } as never] }, deletedCourse, [trace]);
     expect(plan({ homework: [] }).skipped).toEqual([{ id: homework.id, reason: "missing" }]);
     expect(plan({}, { deletedAt: "2026-12-02T08:00:00.000Z" }).skipped[0]?.reason).toBe("deleted");
     // Toute écriture change la date de modification : texte, « fait », matière…
@@ -185,23 +209,24 @@ describe("planCourseRelinks (« Annuler » la suppression d'un cours, D14)", () 
     expect(plan({ subjects: data.subjects.filter((x) => x.id !== homework.subjectId) }).skipped[0]?.reason).toBe("subjectGone");
     expect(plan({ subjects: data.subjects.map((x) => (x.id === homework.subjectId ? deleted(x) : x)) }).skipped[0]?.reason).toBe("subjectGone");
     expect(plan({ subjects: data.subjects.map((x) => (x.id === homework.subjectId ? { ...x, archivedAt: AT as never } : x)) }).skipped[0]?.reason).toBe("subjectArchived");
-    expect(planCourseRelinks(data, { ...s.course, subjectId: s.french.id }, [trace]).skipped[0]?.reason).toBe("subjectMismatch");
+    expect(planCourseRelinks(data, { ...deletedCourse, subjectId: s.french.id }, [trace]).skipped[0]?.reason).toBe("subjectMismatch");
   });
 
   it("traces d'un autre champ ou d'une autre collection ignorées ; un devoir cité deux fois n'est traité qu'une fois", () => {
-    const { s, data, homework, trace } = afterDeletion();
+    const { s, data, deletedCourse, homework, trace } = afterDeletion();
     const others: DetachTrace[] = [
       { collection: "grades", recordId: s.grade.id, field: "assessmentId", at: AT },
       { collection: "homework", recordId: homework.id, field: "subjectId", at: AT },
       { collection: "homework", recordId: homework.id, at: AT },
     ];
-    expect(planCourseRelinks(data, s.course, [...others, trace, trace])).toEqual({ relink: [homework.id], skipped: [] });
-    expect(planCourseRelinks(data, s.course, [])).toEqual({ relink: [], skipped: [] });
+    expect(planCourseRelinks(data, deletedCourse, [...others, trace, trace])).toEqual({ relink: [homework.id], skipped: [] });
+    expect(planCourseRelinks(data, deletedCourse, [])).toEqual({ relink: [], skipped: [] });
   });
 
-  it("le résultat appliqué respecte toutes les relations", () => {
-    const { s, data, homework, trace } = afterDeletion();
-    const relinked = { ...data, homework: data.homework.map((h) => (planCourseRelinks(data, s.course, [trace]).relink.includes(h.id) ? { ...h, courseId: s.course.id } : h)) };
+  it("le résultat appliqué (cours restauré, lien rétabli) respecte toutes les relations", () => {
+    const { s, data, deletedCourse, homework, trace } = afterDeletion();
+    const ids = planCourseRelinks(data, deletedCourse, [trace]).relink;
+    const relinked = { ...data, courses: [s.course], homework: data.homework.map((h) => (ids.includes(h.id) ? { ...h, courseId: s.course.id } : h)) };
     expect(checkIntegrity(relinked)).toEqual([]);
     expect(relinked.homework[0]).toMatchObject({ id: homework.id, courseId: s.course.id });
   });

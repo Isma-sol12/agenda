@@ -403,10 +403,24 @@ avec « Annuler », en thèmes clair et sombre).
   suivante, dans cet onglet ou un autre (même base, même horloge), prend une date **strictement plus grande**
   (`nextStamp`). Si `updatedAt` diffère de la date du journal, le devoir a changé (texte, priorité, date,
   « fait », matière, suppression puis restauration…) : il est laissé tel quel.
+- **D14, contrôle de l'appareil (`updatedBy`)** : le cours est lu tel qu'il est **supprimé** (état d'avant la
+  restauration). La suppression n'est attestée que si sa dernière révision est la suppression elle-même
+  (`updatedAt === deletedAt ===` date du journal) : son `updatedBy` est alors l'appareil qui a supprimé, et non le
+  dernier appareil qui l'avait modifié avant. Le devoir doit porter ce même `updatedBy` ; sinon il est laissé tel
+  quel (`otherDevice`), et une suppression non attestée ne relie rien (`unverified`). Défaut trouvé et corrigé à
+  cette vérification : la restauration lisait le cours **après** l'avoir restauré, où `updatedBy` désigne
+  l'appareil qui restaure (une restauration sur un autre appareil, après import, aurait été refusée) ; un essai
+  par mutation confirme que les tests détectent ce défaut.
+- **Règle des dates** : toute écriture, migrations comprises, doit obtenir ses dates par `nextStamp()`
+  (documentée dans `db/README.md` et `db/context.ts`).
+- **Condition préalable à la synchronisation (recommandation B, validée pour plus tard)** : entre appareils, deux
+  horloges indépendantes peuvent donner la même date. Avant le lot de synchronisation, il faudra inscrire la
+  version (`rev`) du devoir dans l'entrée « detach » du journal (format de sauvegarde v3, migration) et la
+  comparer à la restauration. Non fait ici : format des sauvegardes inchangé, comme demandé.
 - **D14, règles** (`domain/deletion.ts`, `planCourseRelinks`, fonction pure) : relié seulement si le devoir
   existe, n'est pas supprimé, n'a pas changé, n'a pas de lien, et si sa matière existe, n'est pas archivée et
   est celle du cours. Sinon : laissé tel quel, avec une raison (`missing`, `deleted`, `modified`, `linked`,
-  `subjectGone`, `subjectArchived`, `subjectMismatch`). Sans entrée au journal (données importées sans
+  `subjectGone`, `subjectArchived`, `subjectMismatch`, `unverified`, `otherDevice`). Sans entrée au journal (données importées sans
   journal), aucun lien n'est inventé. Seule la dernière suppression du cours compte.
 - **D14, atomicité** : le plan est appliqué dans la transaction de la restauration du cours (`restore()` du
   dépôt) : cours, exceptions, liens et journal sont écrits ensemble, après contrôle d'intégrité ; un échec

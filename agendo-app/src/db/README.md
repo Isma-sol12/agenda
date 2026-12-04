@@ -63,10 +63,25 @@ passent jamais par un chevauchement intermédiaire).
   entrées « detach » du journal (devoir, champ, date de l'écriture ; l'ancienne valeur est le cours,
   racine de la suppression). Un devoir modifié depuis (sa date de modification n'est plus celle de
   la suppression : chaque écriture prend une date strictement croissante), supprimé, déjà relié, ou
-  dont la matière est supprimée, archivée ou différente n'est pas touché. Le tout dans **une**
+  dont la matière est supprimée, archivée ou différente n'est pas touché. Contrôle supplémentaire
+  de l'appareil : le cours est lu **tel qu'il est supprimé** (état d'avant la restauration) ; la
+  suppression n'est « attestée » que si sa dernière révision est la suppression elle-même
+  (`updatedAt === deletedAt ===` date du journal), donc son `updatedBy` désigne l'appareil qui a
+  **supprimé** (et non le dernier appareil qui l'avait modifié avant). Le devoir doit porter ce même
+  `updatedBy`. Sinon (`unverified`, `otherDevice`) : laissé tel quel. Le tout dans **une**
   transaction : un échec n'enregistre rien. Aucun nouveau champ ni type d'entrée au journal
   (« restore » avec `field`) : format des sauvegardes inchangé. Refusée si elle créerait une
   incohérence.
+- **Règle des dates (`nextStamp()`)** : **toute** écriture qui fixe une date (`createdAt`, `updatedAt`,
+  `deletedAt`, `at` du journal…), migrations futures comprises, doit l'obtenir par `nextStamp(ctx)`
+  dans la transaction `write()`. La date est strictement croissante sur la base, même dans la même
+  milliseconde, d'un onglet à l'autre (IndexedDB exécute une transaction lecture-écriture à la fois)
+  ou si l'horloge de l'appareil recule ; un import avance l'horloge au-delà des données importées.
+  La détection « modifié entre-temps » de la restauration repose sur cette règle : une écriture qui
+  la contournerait (date réutilisée ou fabriquée) pourrait passer pour « non modifiée ». Limite
+  connue : entre **appareils** (future synchronisation), deux horloges indépendantes peuvent produire
+  la même date ; le contrôle `updatedBy` le couvre en partie, et un contrôle de version (`rev` du
+  devoir inscrit au journal, format v3) est une **condition préalable** au lot de synchronisation.
 - **Effacement définitif** : seulement après `MIN_RETENTION_DAYS` (30 jours), journalisé pour
   que `changesSince()` le signale.
 

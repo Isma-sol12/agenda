@@ -251,8 +251,10 @@ export class SyncedRepository<K extends CollectionName> {
       }
       // Cours : liens des devoirs restés tels que la suppression les a laissés
       if (this.collection === "courses" && traces.length > 0) {
-        const course = (after.courses as SyncFields[]).find((c) => c.id === id) as unknown as Course;
-        for (const homeworkId of planCourseRelinks(after, course, traces).relink) {
+        // Le cours tel qu'il est SUPPRIMÉ (état d'avant la restauration) : son updatedBy est
+        // l'appareil qui l'a supprimé ; dans `after`, ce serait déjà l'appareil qui restaure
+        const deletedCourse = findIn(before, { collection: "courses", id }) as unknown as Course;
+        for (const homeworkId of planCourseRelinks(after, deletedCourse, traces).relink) {
           const ref: RecordRef = { collection: "homework", id: homeworkId };
           const next = validateRecord<SyncFields>("homework", revise(this.ctx, { ...findIn(after, ref), courseId: id } as SyncFields, stamp));
           after = withRecord(after, "homework", next as never);

@@ -56,7 +56,11 @@ export function read<T>(ctx: DbContext, fn: () => Promise<T>): Promise<T> {
   return ctx.db.transaction("r", ctx.db.tables, fn);
 }
 
-/** Prochain horodatage, strictement croissant. À appeler DANS une transaction write(). */
+/**
+ * Prochain horodatage, strictement croissant. À appeler DANS une transaction write().
+ * Règle : TOUTE écriture qui fixe une date (migrations futures comprises) passe par ici ;
+ * la détection des modifications (restauration des liens, D14) en dépend. Voir README.
+ */
 export async function nextStamp(ctx: DbContext): Promise<Timestamp> {
   const last = await ctx.db.meta.get("clock");
   let time = ctx.now().getTime();

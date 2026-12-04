@@ -126,7 +126,7 @@ export interface DetachTrace {
 }
 
 /** Raison pour laquelle un devoir ne retrouve PAS son lien. */
-export type RelinkSkip = "missing" | "deleted" | "modified" | "linked" | "subjectGone" | "subjectArchived" | "subjectMismatch";
+export type RelinkSkip = "unverified" | "missing" | "deleted" | "modified" | "otherDevice" | "linked" | "subjectGone" | "subjectArchived" | "subjectMismatch";
 
 export interface RelinkPlan {
   /** Devoirs qui retrouvent leur lien vers le cours. */
@@ -137,35 +137,51 @@ export interface RelinkPlan {
 
 /**
  * Décide, sans rien modifier, quels devoirs retrouvent leur lien quand la
- * suppression de `course` est annulée. Un devoir n'est relié que s'il est
- * resté exactement dans l'état laissé par la suppression :
- * - il existe et n'est pas supprimé ;
- * - il n'a pas été modifié depuis : sa date de modification est TOUJOURS
- *   celle de la suppression (chaque écriture prend une date nouvelle,
- *   strictement croissante : toute modification, même « fait », la change) ;
- * - il n'a pas de lien entre-temps ;
- * - sa matière existe, n'est pas archivée et est celle du cours.
+ * suppression d'un cours est annulée. `deletedCourse` : le cours TEL QU'IL
+ * EST SUPPRIMÉ (avant sa restauration).
+ *
+ * 1. La suppression doit être attestée : la dernière révision du cours est
+ *    la suppression elle-même (deletedAt = updatedAt = date de la trace).
+ *    Son `updatedBy` est alors l'appareil qui a SUPPRIMÉ le cours (et non
+ *    celui qui l'avait modifié avant). Sinon, aucun lien (« unverified »).
+ * 2. Un devoir n'est relié que s'il est resté exactement dans l'état laissé
+ *    par la suppression :
+ *    - il existe et n'est pas supprimé ;
+ *    - sa date de modification est TOUJOURS celle de la suppression : sur
+ *      un appareil, chaque écriture prend une date strictement croissante
+ *      (db/context.ts, nextStamp), même dans la même milliseconde ou si
+ *      l'horloge recule ;
+ *    - sa dernière écriture vient de l'appareil qui a supprimé le cours :
+ *      contrôle indépendant de l'heure (une écriture venue d'un autre
+ *      appareil avec la même date n'est jamais prise pour la suppression) ;
+ *    - il n'a pas de lien entre-temps ;
+ *    - sa matière existe, n'est pas archivée et est celle du cours.
  * Les traces qui ne concernent pas le champ `courseId` d'un devoir sont
  * ignorées.
  */
-export function planCourseRelinks(data: Dataset, course: Course, traces: readonly DetachTrace[]): RelinkPlan {
+export function planCourseRelinks(data: Dataset, deletedCourse: Course, traces: readonly DetachTrace[]): RelinkPlan {
   const plan: RelinkPlan = { relink: [], skipped: [] };
   const seen = new Set<string>();
+  const deletion = deletedCourse.deletedAt;
+  // La dernière révision du cours est-elle bien sa suppression ?
+  const attested = deletion !== undefined && deletedCourse.updatedAt === deletion;
   for (const trace of traces) {
     if (trace.collection !== "homework" || trace.field !== "courseId" || seen.has(trace.recordId)) continue;
     seen.add(trace.recordId);
     const id = trace.recordId as Id;
     const skip = (reason: RelinkSkip) => plan.skipped.push({ id, reason });
     const homework = data.homework.find((h) => h.id === id);
-    if (homework === undefined) skip("missing");
+    if (!attested || trace.at !== deletion) skip("unverified");
+    else if (homework === undefined) skip("missing");
     else if (!isLive(homework)) skip("deleted");
     else if (homework.updatedAt !== trace.at) skip("modified");
+    else if (homework.updatedBy !== deletedCourse.updatedBy) skip("otherDevice");
     else if (homework.courseId !== undefined) skip("linked");
     else {
       const subject = data.subjects.find((s) => s.id === homework.subjectId);
       if (subject === undefined || !isLive(subject)) skip("subjectGone");
       else if (subject.archivedAt !== undefined) skip("subjectArchived");
-      else if (homework.subjectId !== course.subjectId) skip("subjectMismatch");
+      else if (homework.subjectId !== deletedCourse.subjectId) skip("subjectMismatch");
       else plan.relink.push(id);
     }
   }
