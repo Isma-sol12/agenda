@@ -56,8 +56,17 @@ passent jamais par un chevauchement intermédiaire).
   (l'archivage est proposé pour une matière ou un enseignant).
 - **Journal** (`deletionLog`) : suppression, détachement, restauration, effacement définitif,
   regroupés par opération (`batchId`).
-- **Restauration** : la cible d'une cascade revient avec ce qui est parti avec elle ; les champs
-  détachés restent vides. Refusée si elle créerait une incohérence.
+- **Restauration** : la cible d'une cascade revient avec ce qui est parti avec elle. Les champs
+  détachés restent vides, sauf le lien devoir → cours quand on annule la suppression d'un cours
+  (étape 3.4.4, D14) : il est rétabli pour chaque devoir resté **exactement** tel que la
+  suppression l'a laissé (`domain/deletion.ts`, `planCourseRelinks`). Informations utilisées : les
+  entrées « detach » du journal (devoir, champ, date de l'écriture ; l'ancienne valeur est le cours,
+  racine de la suppression). Un devoir modifié depuis (sa date de modification n'est plus celle de
+  la suppression : chaque écriture prend une date strictement croissante), supprimé, déjà relié, ou
+  dont la matière est supprimée, archivée ou différente n'est pas touché. Le tout dans **une**
+  transaction : un échec n'enregistre rien. Aucun nouveau champ ni type d'entrée au journal
+  (« restore » avec `field`) : format des sauvegardes inchangé. Refusée si elle créerait une
+  incohérence.
 - **Effacement définitif** : seulement après `MIN_RETENTION_DAYS` (30 jours), journalisé pour
   que `changesSince()` le signale.
 

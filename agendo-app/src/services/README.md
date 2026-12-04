@@ -75,5 +75,5 @@ Aucune de ces fonctions ne lève d'erreur.
   (1 par défaut) ; les coefficients relèvent des dispositions internes et ne sont pas inventés.
 - Exclusion de la moyenne générale : si la liste d'exclusion du profil est **vérifiée**, elle seule
   décide ; sinon le choix de l'élève (`countsInGeneralAverage`) et la liste du profil s'appliquent.
-- Restauration : un devoir restauré ne récupère pas automatiquement son ancien cours.
+- Restauration : restaurer un devoir ne change pas son lien ; annuler la suppression d'un cours rétablit le lien des devoirs restés intacts (`db/README.md`, étape 3.4.4).
 - Réglages propres à l'appareil : hors de `changesSince()` (lus ici seulement pour la semaine A/B).

@@ -50,11 +50,25 @@ function courseFields(input: CourseInput, teacherId: Id | undefined) {
   };
 }
 
-/** Ajoute un cours (yearId : année affichée) ou modifie un cours existant. */
+/**
+ * Ajoute un cours (yearId : année affichée) ou modifie un cours existant.
+ * Changement de MATIÈRE d'un cours (décision D13) : dans la même
+ * transaction, les devoirs liés perdent leur lien (un devoir et son cours
+ * doivent être de la même matière) ; ils gardent leur matière et ne sont
+ * jamais supprimés. Le formulaire prévient l'élève avant.
+ */
 export function saveCourse(db: ScheduleDb, input: CourseInput, target: { yearId: Id } | { course: Course }): Promise<Course> {
   return db.transaction(async () => {
     const fields = courseFields(input, await resolveTeacher(db, input.teacherName));
-    if ("course" in target) return db.repositories.courses.update(target.course.id, fields, { expectedRev: target.course.rev });
+    if ("course" in target) {
+      const { course } = target;
+      if (input.subjectId !== course.subjectId) {
+        for (const h of await db.repositories.homework.list()) {
+          if (h.courseId === course.id) await db.repositories.homework.update(h.id, { courseId: undefined }, { expectedRev: h.rev });
+        }
+      }
+      return db.repositories.courses.update(course.id, fields, { expectedRev: course.rev });
+    }
     const draft = Object.fromEntries(Object.entries({ ...fields, yearId: target.yearId, source: "manual" }).filter(([, v]) => v !== undefined));
     return db.repositories.courses.create(draft as Parameters<typeof db.repositories.courses.create>[0]);
   });

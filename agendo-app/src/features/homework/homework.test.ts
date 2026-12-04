@@ -11,11 +11,13 @@ import {
   badgeCount,
   compareDone,
   comparePending,
+  courseHomework,
   filterFromParams,
   filterSubjects,
   filterToParams,
   formSubjects,
   homeworkSections,
+  linkedHomework,
   statusCounts,
   type HomeworkFilter,
 } from "./homework";
@@ -191,5 +193,57 @@ describe("filtres dans l'adresse", () => {
     const filter: HomeworkFilter = { status: "overdue", subjectId: id };
     expect(filterFromParams(filterToParams(filter))).toEqual(filter);
     expect(filterToParams({ status: "todo", subjectId: id }).toString()).toBe(`subject=${id}`);
+  });
+});
+
+describe("devoirs d'un cours (fiche du cours, D9)", () => {
+  const course = { id: uuid(500), subjectId: uuid(501) as Id };
+  const other = uuid(502);
+  const session = "2026-12-07" as LocalDate;
+  function data() {
+    const maths = make.subject({ id: course.subjectId }) as Subject;
+    const h = (o: Record<string, unknown>) => make.homework({ subjectId: maths.id, dueDate: "2026-12-10", ...o }) as Homework;
+    const hw = {
+      linked: h({ courseId: course.id, priority: 1 }),
+      // Lié ET à rendre le jour de la séance : une seule fois
+      linkedThatDay: h({ courseId: course.id, dueDate: session }),
+      thatDay: h({ dueDate: session, priority: 3 }),
+      thatDayOtherCourse: h({ dueDate: session, courseId: other }),
+      otherDay: h({ dueDate: "2026-12-08" }),
+      otherSubject: make.homework({ subjectId: uuid(503), dueDate: session }) as Homework,
+      linkedDone: h({ courseId: course.id, doneAt: "2026-12-06T08:00:00.000Z" }),
+      thatDayDone: h({ dueDate: session, doneAt: "2026-12-06T08:00:00.000Z" }),
+      linkedTrashed: deleted(h({ courseId: course.id })) as Homework,
+    };
+    return { data: { ...emptyDataset(), subjects: [maths], homework: Object.values(hw) } as Dataset, hw, maths };
+  }
+
+  it("liés au cours + à rendre le jour de la séance (sans autre cours) ; à faire seulement ; triés (priorité, puis date)", () => {
+    const { data: d, hw, maths } = data();
+    const items = courseHomework(d, course, session);
+    expect(items.map((i) => i.homework.id)).toEqual([hw.thatDay.id, hw.linkedThatDay.id, hw.linked.id]);
+    expect(items.every((i) => i.subject === maths)).toBe(true);
+  });
+
+  it("un devoir lié ET à rendre ce jour-là n'apparaît qu'une fois, même dans l'ordre inverse des listes", () => {
+    const { data: d, hw } = data();
+    const reversed = { ...d, homework: [...d.homework].reverse() };
+    for (const set of [d, reversed]) {
+      const list = courseHomework(set, course, session).map((i) => i.homework.id);
+      expect(list.filter((id) => id === hw.linkedThatDay.id)).toHaveLength(1);
+      expect(new Set(list).size).toBe(list.length);
+    }
+  });
+
+  it("autre séance : seuls les devoirs liés restent ; aucun devoir : liste vide", () => {
+    const { data: d, hw } = data();
+    expect(courseHomework(d, course, "2026-12-14" as LocalDate).map((i) => i.homework.id)).toEqual([hw.linkedThatDay.id, hw.linked.id]);
+    expect(courseHomework(emptyDataset(), course, session)).toEqual([]);
+  });
+
+  it("devoirs liés (faits compris, supprimés exclus) : ceux qui perdraient leur lien si la matière du cours change", () => {
+    const { data: d, hw } = data();
+    expect(linkedHomework(d, course.id).map((h) => h.id).sort()).toEqual([hw.linked.id, hw.linkedThatDay.id, hw.linkedDone.id].sort());
+    expect(linkedHomework(d, uuid(999))).toEqual([]);
   });
 });

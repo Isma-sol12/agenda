@@ -16,6 +16,7 @@
    ========================================================= */
 import type { Dataset } from "../../domain/dataset";
 import { IdSchema, type Id, type LocalDate } from "../../domain/schemas/common";
+import type { Course } from "../../domain/schemas/course";
 import type { Homework } from "../../domain/schemas/homework";
 import type { Subject } from "../../domain/schemas/subject";
 import { DUE_KINDS, dueKindOf, type DueKind, type HomeworkItem } from "../../services/queries/homework";
@@ -60,6 +61,26 @@ function itemsOf(data: Dataset, subjectId: Id | undefined): HomeworkItem[] {
   return live(data, "homework")
     .filter((h) => subjectId === undefined || h.subjectId === subjectId)
     .map((homework) => ({ homework, subject: subjects.get(homework.subjectId) }));
+}
+
+/* ---------- Devoirs et horaire (étape 3.4.4) ---------- */
+
+/**
+ * « Devoirs pour ce cours » (fiche d'un cours, décision D9) : devoirs À FAIRE
+ * liés à ce cours, plus ceux de la même matière à rendre le jour de la
+ * séance `sessionDate` qui ne sont liés à aucun cours. Un même devoir n'apparaît
+ * qu'UNE fois (un seul filtre sur la liste, sans fusion de deux listes).
+ * Ordre des devoirs à faire (priorité, puis date limite).
+ */
+export function courseHomework(data: Dataset, course: Pick<Course, "id" | "subjectId">, sessionDate: LocalDate): HomeworkItem[] {
+  return itemsOf(data, undefined)
+    .filter(({ homework: h }) => !isDone(h) && (h.courseId === course.id || (h.courseId === undefined && h.subjectId === course.subjectId && h.dueDate === sessionDate)))
+    .sort((a, b) => comparePending(a.homework, b.homework));
+}
+
+/** Devoirs actifs liés à un cours (faits compris) : ceux dont le lien serait retiré si sa matière change (D13). */
+export function linkedHomework(data: Dataset, courseId: Id): Homework[] {
+  return live(data, "homework").filter((h) => h.courseId === courseId);
 }
 
 /** Sections affichées pour un filtre (sections vides omises). */

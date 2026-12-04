@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | en cours : 3.4.1 et 3.4.2 validées ; 3.4.3 (feuille d'ajout et de modification, suppression annulable) terminée, en attente de validation |
+| 3.4 | Devoirs | en cours : 3.4.1, 3.4.2 et 3.4.3 validées ; 3.4.4a (liens devoirs–horaire : données et intégrité) terminée, en attente de validation |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -317,7 +317,7 @@ absent jusqu'à l'étape 3.5.
 **Nombre de tests** : 1 524 tests Vitest (1 491 avant, + 33) ; 53 tests e2e (46 + 7), dont 22 contrôles axe
 (thèmes clair et sombre).
 
-### 3.4.3 — Feuille d'ajout et de modification (en attente de validation)
+### 3.4.3 — Feuille d'ajout et de modification (validée, correction du message comprise)
 
 - **Ajouter** : bouton flottant « ＋ » (maquette `.fab`, nom lu « Ajouter un devoir ») au-dessus de la barre
   d'onglets, et bouton « Ajouter un devoir » dans l'état « Aucun devoir ». Pas de bouton si aucune matière ne
@@ -374,3 +374,54 @@ temporaire), dont 24 contrôles axe
 (feuille vide, erreurs, remplie, date passée, modification, confirmations d'abandon et de suppression, message
 avec « Annuler », en thèmes clair et sombre).
 
+
+
+### 3.4.4 — Liens entre les devoirs et l'horaire
+
+**Décisions validées** :
+- **D9** : la fiche d'un cours montre les devoirs **à faire** liés à ce cours et ceux de la même matière à
+  rendre le jour de la séance (sans lien vers un autre cours) ; **un devoir n'apparaît qu'une fois**, même
+  s'il remplit les deux conditions. Lien « Tous les devoirs de … » vers l'onglet Devoirs filtré.
+- **D10** : lignes de l'onglet Devoirs (case « Fait » avec « Annuler ») ; toucher un devoir le modifie.
+- **D11** : « Ajouter un devoir » depuis la fiche : matière préremplie, devoir lié au cours ; date à choisir ;
+  pas de bouton si la matière du cours est archivée.
+- **D12** : la feuille d'un devoir lié indique son cours ; changer de matière prévient que le lien sera retiré.
+- **D13** : changer la matière d'un cours prévient l'élève, puis retire les liens en une transaction ; les
+  devoirs sont gardés avec leur matière.
+- **D14** (avec garanties renforcées) : « Annuler » la suppression d'un cours rétablit les liens, prudemment.
+- **D15** : pas de mention « 📝 1 devoir » dans la vue jour.
+
+#### 3.4.4a — Données et intégrité, sans interface (en attente de validation)
+
+- **D14, comment les liens sont conservés** : rien de nouveau n'est stocké. La suppression d'un cours inscrit
+  déjà au journal (`deletionLog`, lot 2), pour chaque devoir détaché, une entrée « detach » : devoir, champ
+  `courseId`, opération (`batchId`), racine (le cours) et date de l'écriture. L'ancienne valeur est la racine :
+  la cascade ne vide que les champs qui citent le cours supprimé. Le journal est enregistré sur l'appareil et
+  voyage avec les sauvegardes (aller-retour testé).
+- **D14, comment un devoir modifié entre-temps est détecté** : en détachant le devoir, la suppression lui a
+  donné comme date de modification (`updatedAt`) exactement la date inscrite au journal. Chaque écriture
+  suivante, dans cet onglet ou un autre (même base, même horloge), prend une date **strictement plus grande**
+  (`nextStamp`). Si `updatedAt` diffère de la date du journal, le devoir a changé (texte, priorité, date,
+  « fait », matière, suppression puis restauration…) : il est laissé tel quel.
+- **D14, règles** (`domain/deletion.ts`, `planCourseRelinks`, fonction pure) : relié seulement si le devoir
+  existe, n'est pas supprimé, n'a pas changé, n'a pas de lien, et si sa matière existe, n'est pas archivée et
+  est celle du cours. Sinon : laissé tel quel, avec une raison (`missing`, `deleted`, `modified`, `linked`,
+  `subjectGone`, `subjectArchived`, `subjectMismatch`). Sans entrée au journal (données importées sans
+  journal), aucun lien n'est inventé. Seule la dernière suppression du cours compte.
+- **D14, atomicité** : le plan est appliqué dans la transaction de la restauration du cours (`restore()` du
+  dépôt) : cours, exceptions, liens et journal sont écrits ensemble, après contrôle d'intégrité ; un échec
+  (stockage plein, panne en écrivant le journal) annule tout. Deux « Annuler » simultanés (deux onglets) :
+  un seul réussit, l'autre reçoit « déjà actif ».
+- **Format** : aucune nouvelle version de la base ni des sauvegardes ; les liens rétablis sont journalisés
+  comme des entrées « restore » existantes, avec le champ (`field: "courseId"`), déjà prévu par le schéma.
+- **D13** : `saveCourse` retire, dans la même transaction que la modification, le lien des devoirs liés quand
+  la matière du cours change ; un refus (cours modifié entre-temps) ou un échec n'enregistre rien. Même matière :
+  le lien est gardé. (Auparavant, ce changement était refusé par le contrôle d'intégrité.)
+- **D9** : `courseHomework(data, course, sessionDate)` (un seul filtre sur la liste : aucun doublon possible) ;
+  `linkedHomework(data, courseId)` pour l'avertissement de D13.
+- **Tests du lot 2 adaptés** (4) : ils vérifiaient l'ancienne règle « le devoir détaché reste détaché » ; seule
+  cette attente change.
+
+**Nombre de tests** : 1 567 tests Vitest (1 546 avant, + 21) : 4 sur le plan pur, 10 sur le dépôt (dont
+modifications concurrentes depuis un autre onglet, « Annuler » simultané, deux échecs en pleine transaction),
+4 sur `courseHomework` / `linkedHomework`, 3 sur le changement de matière.

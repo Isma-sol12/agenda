@@ -23,7 +23,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `backup.ts` | Contrôle d'un contenu de sauvegarde (doublons bloquants, incohérences signalées), résumés |
 | `dataset.ts` | Forme du jeu de données complet (collections) |
 | `relations.ts` | Vérification des relations : références, doublons, cohérences entre collections |
-| `deletion.ts` | Plan de suppression : bloquer, archiver, supprimer en cascade ou détacher |
+| `deletion.ts` | Plan de suppression : bloquer, archiver, supprimer en cascade ou détacher ; liens à rétablir quand on annule la suppression d'un cours (`planCourseRelinks`, prudent : devoirs restés intacts seulement) |
 
 Règle : une valeur marquée (`LocalDate`, `Color`…) ne s'obtient **que par validation**.
 Toute donnée venue de l'extérieur passe donc par un schéma avant d'être utilisée.

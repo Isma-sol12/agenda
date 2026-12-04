@@ -88,9 +88,11 @@ describe("importBackup : aller-retour vers un autre appareil", () => {
     expect(targetState.log).toEqual(sourceState.log);
     expect(targetState.data.settings?.deviceId).not.toBe(DEVICE);
 
-    // Le cours supprimé revient avec son exception, comme sur l'appareil d'origine
+    // Le cours supprimé revient avec son exception, comme sur l'appareil d'origine ; le journal, venu avec la
+    // sauvegarde, permet aussi de rétablir le lien du devoir resté intact (étape 3.4.4, D14)
     const restored = await target.repositories.courses.restore(source.course.id);
-    expect(restored.map((r) => r.id)).toEqual([source.course.id, source.exception.id]);
+    expect(restored.map((r) => r.id)).toEqual([source.course.id, source.exception.id, source.homework.id]);
+    expect((await target.repositories.homework.get(source.homework.id))?.courseId).toBe(source.course.id);
     expect((await target.repositories.courseExceptions.get(source.exception.id))?.deletedAt).toBeUndefined();
 
     const reloaded = await stateOf(target);

@@ -1,7 +1,7 @@
 /* Tests de la planification des suppressions */
 import { describe, expect, it } from "vitest";
 import { deleted, make, sampleDataset, uuid } from "../../tests/fixtures/domain";
-import { planDeletion } from "./deletion";
+import { planCourseRelinks, planDeletion, type DetachTrace } from "./deletion";
 import { checkIntegrity } from "./relations";
 import type { Dataset, RecordRef } from "./dataset";
 import type { SyncFields } from "./schemas/sync";
@@ -153,5 +153,56 @@ describe("planDeletion", () => {
     const before = structuredClone(data);
     planDeletion(data, { collection: "courses", id: course.id });
     expect(data).toEqual(before);
+  });
+});
+
+describe("planCourseRelinks (« Annuler » la suppression d'un cours, D14)", () => {
+  const AT = "2026-12-01T10:00:00.000Z";
+  /** État juste après la suppression du cours : le devoir détaché porte la date de la suppression. */
+  function afterDeletion() {
+    const s = sampleDataset();
+    const homework = { ...s.homework, updatedAt: AT as never };
+    Reflect.deleteProperty(homework, "courseId");
+    const data: Dataset = { ...s.data, homework: [homework] };
+    const trace: DetachTrace = { collection: "homework", recordId: homework.id, field: "courseId", at: AT };
+    return { s, data, homework, trace };
+  }
+
+  it("devoir resté tel que la suppression l'a laissé : relié", () => {
+    const { s, data, homework, trace } = afterDeletion();
+    expect(planCourseRelinks(data, s.course, [trace])).toEqual({ relink: [homework.id], skipped: [] });
+  });
+
+  it("jamais relié : absent, supprimé, modifié depuis, déjà relié, matière supprimée, archivée ou différente", () => {
+    const { s, data, homework, trace } = afterDeletion();
+    const plan = (patch: Partial<Dataset>, h: Record<string, unknown> = {}) =>
+      planCourseRelinks({ ...data, ...patch, homework: patch.homework ?? [{ ...homework, ...h } as never] }, s.course, [trace]);
+    expect(plan({ homework: [] }).skipped).toEqual([{ id: homework.id, reason: "missing" }]);
+    expect(plan({}, { deletedAt: "2026-12-02T08:00:00.000Z" }).skipped[0]?.reason).toBe("deleted");
+    // Toute écriture change la date de modification : texte, « fait », matière…
+    expect(plan({}, { updatedAt: "2026-12-01T10:00:00.001Z", doneAt: "2026-12-01T10:00:00.001Z" }).skipped[0]?.reason).toBe("modified");
+    expect(plan({}, { courseId: uuid(77) }).skipped[0]?.reason).toBe("linked");
+    expect(plan({ subjects: data.subjects.filter((x) => x.id !== homework.subjectId) }).skipped[0]?.reason).toBe("subjectGone");
+    expect(plan({ subjects: data.subjects.map((x) => (x.id === homework.subjectId ? deleted(x) : x)) }).skipped[0]?.reason).toBe("subjectGone");
+    expect(plan({ subjects: data.subjects.map((x) => (x.id === homework.subjectId ? { ...x, archivedAt: AT as never } : x)) }).skipped[0]?.reason).toBe("subjectArchived");
+    expect(planCourseRelinks(data, { ...s.course, subjectId: s.french.id }, [trace]).skipped[0]?.reason).toBe("subjectMismatch");
+  });
+
+  it("traces d'un autre champ ou d'une autre collection ignorées ; un devoir cité deux fois n'est traité qu'une fois", () => {
+    const { s, data, homework, trace } = afterDeletion();
+    const others: DetachTrace[] = [
+      { collection: "grades", recordId: s.grade.id, field: "assessmentId", at: AT },
+      { collection: "homework", recordId: homework.id, field: "subjectId", at: AT },
+      { collection: "homework", recordId: homework.id, at: AT },
+    ];
+    expect(planCourseRelinks(data, s.course, [...others, trace, trace])).toEqual({ relink: [homework.id], skipped: [] });
+    expect(planCourseRelinks(data, s.course, [])).toEqual({ relink: [], skipped: [] });
+  });
+
+  it("le résultat appliqué respecte toutes les relations", () => {
+    const { s, data, homework, trace } = afterDeletion();
+    const relinked = { ...data, homework: data.homework.map((h) => (planCourseRelinks(data, s.course, [trace]).relink.includes(h.id) ? { ...h, courseId: s.course.id } : h)) };
+    expect(checkIntegrity(relinked)).toEqual([]);
+    expect(relinked.homework[0]).toMatchObject({ id: homework.id, courseId: s.course.id });
   });
 });

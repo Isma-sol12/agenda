@@ -82,6 +82,43 @@ describe("cours : ajouter, modifier, supprimer", () => {
     await restoreCourse(db, ids.mathsCourse.id);
     expect(await db.repositories.courses.get(ids.mathsCourse.id)).toBeDefined();
     expect(await db.repositories.courseExceptions.get(ids.cancelled.id)).toBeDefined();
+    // Le devoir, resté intact, retrouve son cours (D14)
+    expect((await db.repositories.homework.get(ids.linkedHomework.id))?.courseId).toBe(ids.mathsCourse.id);
+  });
+  it("changer la MATIÈRE d'un cours (D13) : devoirs liés gardés, avec leur matière, sans lien ; tout en une transaction", async () => {
+    const { db, ids } = await device();
+    const linkedDone = await db.repositories.homework.create({ subjectId: ids.maths.id, courseId: ids.mathsCourse.id, text: "Déjà fait", dueDate: d("2026-12-01"), priority: 2, doneAt: "2026-11-30T18:00:00.000Z" as never });
+    const before = must(await db.repositories.homework.get(ids.linkedHomework.id));
+    const course = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    const input: CourseInput = { subjectId: ids.french.id, weekday: course.weekday, start: course.start, end: course.end, week: course.week, room: "B204" };
+    const saved = await saveCourse(db, input, { course });
+    expect(saved.subjectId).toBe(ids.french.id);
+    for (const [id, original] of [[ids.linkedHomework.id, before], [linkedDone.id, linkedDone]] as const) {
+      const h = must(await db.repositories.homework.get(id));
+      expect(h.courseId).toBeUndefined();
+      expect({ ...h, courseId: original.courseId, rev: original.rev, updatedAt: original.updatedAt, updatedBy: original.updatedBy }).toEqual(original);
+    }
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+  });
+  it("même matière (heure, semaine, salle changées) : le lien est gardé", async () => {
+    const { db, ids } = await device();
+    const course = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    await saveCourse(db, { subjectId: ids.maths.id, weekday: course.weekday, start: tm("13:30"), end: tm("14:15"), week: "AB", room: "C101" }, { course });
+    expect((await db.repositories.homework.get(ids.linkedHomework.id))?.courseId).toBe(ids.mathsCourse.id);
+  });
+  it("changement de matière refusé (cours modifié entre-temps) ou échec d'écriture : les liens des devoirs restent intacts", async () => {
+    const { db, ids } = await device();
+    const course = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    const input: CourseInput = { subjectId: ids.french.id, weekday: course.weekday, start: course.start, end: course.end, week: course.week };
+    await db.repositories.courses.update(course.id, { room: "Ailleurs" }, { expectedRev: course.rev });
+    const before = await snapshot(db);
+    await expect(saveCourse(db, input, { course })).rejects.toMatchObject({ code: "conflict" });
+    expect(await snapshot(db)).toBe(before);
+    const fresh = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    vi.spyOn(db.ctx.db.table("courses"), "put").mockRejectedValueOnce(quota());
+    await expect(saveCourse(db, input, { course: fresh })).rejects.toBeInstanceOf(RepositoryError);
+    expect(await snapshot(db)).toBe(before);
+    vi.restoreAllMocks();
   });
 
   it("matière supprimée entre-temps : le cours est refusé, rien n'est écrit (relation garantie)", async () => {
