@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | en cours : 3.4.1, 3.4.2, 3.4.3 et 3.4.4a validées ; 3.4.4b (liens devoirs–horaire : interface) terminée, en attente de validation |
+| 3.4 | Devoirs | terminée, en attente de validation : 3.4.1 à 3.4.4 validées ; 3.4.5 (vérification finale) faite |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -443,7 +443,7 @@ milliseconde, horloge reculée d'une heure, import de sauvegarde avec horloge de
 par un autre appareil avant sa suppression, devoir réécrit par un autre appareil à la même date, cours révisé après
 sa suppression), 4 sur `courseHomework` / `linkedHomework`, 3 sur le changement de matière ; 60 e2e.
 
-#### 3.4.4b — Interface (en attente de validation)
+#### 3.4.4b — Interface (validée, complément « Annuler » compris)
 
 - **Fiche d'un cours** (`CourseHomework`, maquette 21-horaire écran 3) : section « Devoirs pour ce cours », avec
   « ＋ » à droite du titre, entre les informations du cours et les actions du jour. Liste = `courseHomework` (D9,
@@ -501,3 +501,41 @@ refus ; ajout lié, autre matière, abandon ; modification, changement de matiè
 « Annuler »), 1 sur le changement de jour et de matière ensemble. e2e : 3 scénarios au format téléphone
 (`course-homework.spec.ts` : vrais touchers sur « Annuler », zone tactile du « ＋ », pas de défilement horizontal,
 rechargement) ; axe : fiche avec devoirs, message, feuille d'un devoir lié, avertissements (clair et sombre).
+
+### 3.4.5 — Vérification finale de l'étape Devoirs (en attente de validation)
+
+Aucune nouvelle fonctionnalité. Nouveau scénario e2e `homework-final.spec.ts` (iPhone 13, heure de Genève),
+entièrement par l'interface, qui enchaîne les sous-étapes 3.4.1 à 3.4.4 pour détecter les régressions entre elles :
+
+- **Parcours complet** : deux cours ajoutés ; devoirs ajoutés depuis l'onglet Devoirs (« Prochain cours » tiré de
+  l'horaire, priorités haute et basse) et depuis la fiche d'un cours (lié, date « Autre ») ; groupes et pastille ;
+  date passée acceptée avec avertissement, classée « En retard » ; « Fait », « Annuler », puis fait ; filtres de
+  statut et de matière (adresse) ; feuille d'un devoir lié ; suppression puis « Annuler » (lien gardé) ;
+  rechargement. Puis **sauvegarde** : export (contenu du fichier comparé à la base), changements après l'export
+  (matière du cours changée : lien retiré ; devoir supprimé), restauration avec aperçu (« Devoirs 3 2 ») : devoirs,
+  liens, « fait », priorités et dates reviennent exactement, et la fiche montre de nouveau le devoir lié ; retour
+  aux données d'avant par la copie de sécurité, gardé après rechargement. Aucune erreur JavaScript.
+- **Hors ligne** (application servie par le service worker, réseau coupé) : fiche d'un cours, deux devoirs liés
+  ajoutés, « Fait » ; suppression du cours puis « Annuler » (liens revenus) ; matière changée puis « Annuler »
+  (« Liens rétablis : 2 ») ; tout est gardé après rechargement hors ligne.
+- **Affichage sur téléphone** (vérification ponctuelle, non gardée comme test) : texte de 500 caractères et mot de
+  plus de 100 lettres sans espace dans l'onglet Devoirs, la fiche et la feuille : aucun défilement horizontal (seule
+  la rangée des pastilles de matière défile, comme prévu) ; texte agrandi à 200 % : la fiche se replie correctement.
+- **Accessibilité** : axe (WCAG 2.1 A et AA), thèmes clair et sombre, déjà en place pour chaque écran des devoirs
+  (liste, filtres, « Faits », message, feuille vide, avec erreurs, remplie, date passée, modification,
+  confirmations, fiche avec devoirs et message, feuille d'un devoir lié, avertissements, message « Liens retirés »
+  et résultat de « Annuler ») : aucune violation.
+- **Périmètre** : aucun fichier modifié hors de `agendo-app/` et `app/` pendant l'étape 3.4 (ancienne application
+  et maquettes intactes) ; format de la base et des sauvegardes inchangé.
+
+**Problèmes détectés** : aucun défaut de l'application. Deux points vus en écrivant le scénario, sans correction du
+code :
+- Deux choix de filtre enchaînés en quelques millisecondes : le second part de l'état d'avant le premier (React Router
+  applique le changement d'adresse à l'image suivante, `startTransition`). Seul un automate peut aller aussi vite ;
+  le scénario attend que le premier choix soit affiché, comme un élève.
+- « Annuler la restauration » n'est proposé que tant que la page Sauvegarde reste ouverte (comportement validé en
+  3.2) ; après l'avoir quittée, on revient en arrière par la copie de sécurité, qui est gardée.
+
+**Bilan des tests de l'étape 3.4** : 1 605 tests Vitest (1 424 à la fin de 3.3, + 181), 81 fichiers, couverture
+complète respectée ; 67 tests e2e (46 à la fin de 3.3, + 21), 9 fichiers ; `npm audit` sans vulnérabilité ; build
+reproductible.
