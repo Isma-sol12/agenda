@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | en cours : 3.4.1 validée ; 3.4.2 (page de liste, pastille) terminée, en attente de validation |
+| 3.4 | Devoirs | en cours : 3.4.1 et 3.4.2 validées ; 3.4.3 (feuille d'ajout et de modification, suppression annulable) terminée, en attente de validation |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -289,7 +289,7 @@ e2e, axe, documentation, build, CI, captures.
 
 **Nombre de tests** : 1 491 tests Vitest (1 424 avant, + 67) ; 46 tests e2e inchangés (aucune interface).
 
-### 3.4.2 — Page Devoirs, liste (en attente de validation)
+### 3.4.2 — Page Devoirs, liste (validée)
 
 - **Écran `#/homework`** (remplace la page provisoire) : titre « Devoirs », pastilles de filtre « À faire »,
   « En retard · n », « Faits », « Tous » et liste « Matière » (toutes, puis les matières ; archivées avec des
@@ -298,7 +298,7 @@ e2e, axe, documentation, build, CI, captures.
   Plus tard ; « Faits » du plus récent au plus ancien.
 - **Ligne** (maquette) : case « Fait » native de 44 px à la couleur de la matière, description (3 lignes au
   plus, retours à la ligne gardés), matière (« (archivée) » si besoin), priorité écrite (« ! » = haute,
-  « Basse »), date limite (année affichée si elle diffère). Toucher la ligne elle-même : 3.4.3.
+  « Basse »), date limite (année affichée si elle diffère). Toucher la description : modification (3.4.3).
 - **« Fait » / « Remis à faire »** : message « « Fiche de lecture ch. 3 » : fait. » avec « Annuler » (état
   d'avant exact) ; case désactivée pendant l'écriture ; erreurs claires (stockage plein, modifié ailleurs).
 - **États** : ouverture, mode secours, chargement, erreur avec « Réessayer », aucune matière (lien vers
@@ -316,4 +316,52 @@ absent jusqu'à l'étape 3.5.
 
 **Nombre de tests** : 1 524 tests Vitest (1 491 avant, + 33) ; 53 tests e2e (46 + 7), dont 22 contrôles axe
 (thèmes clair et sombre).
+
+### 3.4.3 — Feuille d'ajout et de modification (en attente de validation)
+
+- **Ajouter** : bouton flottant « ＋ » (maquette `.fab`, nom lu « Ajouter un devoir ») au-dessus de la barre
+  d'onglets, et bouton « Ajouter un devoir » dans l'état « Aucun devoir ». Pas de bouton si aucune matière ne
+  peut être proposée (toutes archivées) ; l'état « Aucune matière » renvoie toujours vers Matières.
+- **Feuille « Nouveau devoir »** (maquette, bloc « Ajout rapide ») :
+  - **Matière** : pastilles colorées sur une ligne qui défile (boutons radio natifs ; choisie = bordure,
+    lueur et coche, pas seulement la couleur). Liste filtrée sur une matière : elle est déjà choisie et le
+    curseur est directement dans « À faire ». Une matière archivée n'est jamais proposée pour un nouveau
+    devoir (D6).
+  - **À faire** : zone de texte de 3 lignes, retours à la ligne gardés ; compteur « n / 500 caractères » dès
+    400 ; un texte trop long n'est jamais tronqué en silence (erreur, texte gardé).
+  - **Pour le** : « Prochain cours » (avec jour, date et heure, seulement si l'horaire connaît un cours de
+    cette matière ; il suit la matière si on la change ensuite, et disparaît s'il n'y en a pas), « Demain »,
+    « 📅 Autre » qui ouvre un champ JJ.MM.AAAA. Rien n'est choisi d'office (D5). Date passée : acceptée, avec
+    l'avertissement « le devoir sera classé « En retard » ».
+  - **Priorité** : Haute (« ! »), Normale (choisie par défaut), Basse (D1).
+- **Modifier** : toucher la description d'un devoir (bouton « Modifier : … », séparé de la case « Fait »)
+  ouvre « Modifier le devoir » avec les valeurs existantes : matière choisie et montrée (focus dessus, même
+  loin dans la ligne ; « (archivée) » si besoin), texte, priorité, carte de date correspondante (sinon
+  « Autre » avec la date). L'état « fait » et le lien au cours sont gardés (lien retiré seulement si la
+  matière change, sinon l'écriture serait refusée).
+- **Supprimer** : « Supprimer le devoir » dans la feuille de modification → confirmation « Supprimer ce
+  devoir ? » (focus sur « Annuler ») → message « « … » supprimé. » avec « Annuler » qui le rend tel qu'il
+  était (corbeille, rien n'est effacé).
+- **Jamais de perte de saisie** :
+  - erreurs écrites à côté des champs (« Choisis une matière. », « Écris ce qu'il y a à faire. », « Choisis
+    une date limite valide. »), qui disparaissent dès que la saisie est corrigée ;
+  - échec d'écriture (stockage plein, base indisponible) : message dans la feuille, saisie gardée, rien
+    d'enregistré ; « Ajouter le devoir » réessaie ;
+  - devoir modifié ou supprimé entre-temps (autre onglet) : refus clair, rien n'est écrasé (`expectedRev`) ;
+  - pendant l'enregistrement : champs désactivés, feuille non fermable, un seul envoi ;
+  - fermer (Échap, voile, « Annuler ») une feuille dont la saisie a changé : confirmation « Abandonner ce
+    devoir ? » / « Abandonner les modifications ? » ; « Annuler » rend la saisie intacte. Sans changement, la
+    feuille se ferme directement.
+- **Hors ligne** : ajout et modification fonctionnent et restent après rechargement (e2e).
+
+**Écarts assumés par rapport à la maquette** : trois priorités au lieu de deux (D1, « ! Haute » remplace
+« ❗ Importante ») ; bouton « Annuler » sous « Ajouter le devoir » ; coche sur la matière choisie
+(repère non coloré). Le message temporaire passe quelques secondes par-dessus le bouton « ＋ ».
+
+**Aucune nouvelle version de la base ni du format de sauvegarde** : les écritures passent par les dépôts
+existants (lot 2).
+
+**Nombre de tests** : 1 546 tests Vitest (1 524 avant, + 22) ; 58 tests e2e (53 + 5), dont 24 contrôles axe
+(feuille vide, erreurs, remplie, date passée, modification, confirmations d'abandon et de suppression, message
+avec « Annuler », en thèmes clair et sombre).
 

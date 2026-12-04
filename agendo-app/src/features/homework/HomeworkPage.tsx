@@ -9,12 +9,13 @@
      (l'état d'avant revient exactement).
    - La liste suit la date du téléphone (minuit compris) et se relit
      après chaque écriture, dans cet onglet ou un autre.
-   Ajouter, modifier et supprimer un devoir : étape 3.4.3.
+   - Ajouter (bouton « ＋ »), modifier (toucher un devoir) et supprimer
+     (dans la feuille, avec confirmation puis « Annuler ») : étape 3.4.3.
    ========================================================= */
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDatabase } from "../../app/database";
-import { useToday } from "../../app/clock";
+import { useNow, useToday } from "../../app/clock";
 import { RescueNotice } from "../../app/RescueNotice";
 import type { ReadyDatabase } from "../../db/open";
 import type { Dataset } from "../../domain/dataset";
@@ -28,12 +29,13 @@ import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States
 import { useToast } from "../../ui/components/Toast";
 import { weekdayLabel } from "../schedule/schedule";
 import { subjectName } from "../subjects/subjects";
-import { setHomeworkDone, undoDone, type DoneChange } from "./actions";
+import { restoreHomework, setHomeworkDone, undoDone, type DoneChange } from "./actions";
 import {
   DEFAULT_FILTER,
   HOMEWORK_STATUSES,
   filterFromParams,
   filterSubjects,
+  formSubjects,
   filterToParams,
   homeworkSections,
   statusCounts,
@@ -43,6 +45,7 @@ import {
 } from "./homework";
 import { homeworkErrorMessage } from "./homework-form";
 import { excerpt } from "./homework-text";
+import { HomeworkForm, type SavedKind } from "./HomeworkForm";
 import { HomeworkRow } from "./HomeworkRow";
 import { useHomework } from "./useHomework";
 import styles from "./Homework.module.css";
@@ -68,9 +71,12 @@ function sectionTitle(kind: SectionKind, today: LocalDate): string {
 
 function HomeworkContent({ db }: { db: ReadyDatabase }) {
   const { state, retry } = useHomework(db);
+  const now = useNow();
   const today = useToday();
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState<ReadonlySet<Id>>(new Set());
+  // Feuille ouverte : nouveau devoir, ou modification (le devoir tel qu'il a été lu : jamais écrasé s'il change entre-temps)
+  const [panel, setPanel] = useState<{ kind: "add" } | { kind: "edit"; homework: Homework }>();
   const toast = useToast();
 
   if (state.status === "loading") return <LoadingState label={t("homework.loading")} />;
@@ -115,10 +121,63 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
     });
   }
 
+  function saved(homework: Homework, kind: SavedKind) {
+    setPanel(undefined);
+    toast.show(t(kind === "added" ? "homework.toast.added" : "homework.toast.updated", { text: excerpt(homework.text) }));
+  }
+
+  function deleted(homework: Homework) {
+    setPanel(undefined);
+    toast.show(t("homework.toast.deleted", { text: excerpt(homework.text) }), {
+      action: {
+        label: t("common.undo"),
+        onAction: async () => {
+          try {
+            await restoreHomework(db, homework.id);
+          } catch (error) {
+            toast.show(homeworkErrorMessage(error));
+          }
+        },
+      },
+    });
+  }
+
+  // Nouveau devoir depuis une liste filtrée sur une matière : cette matière est déjà choisie (si elle est proposée)
+  const choices = formSubjects(data);
+  const preset = choices.some((s) => s.id === filter.subjectId) ? filter.subjectId : undefined;
+  const sheet =
+    panel === undefined ? null : (
+      <HomeworkForm
+        db={db}
+        data={data}
+        now={now}
+        {...(panel.kind === "edit" ? { homework: panel.homework } : preset === undefined ? {} : { subjectId: preset })}
+        onClose={() => setPanel(undefined)}
+        onSaved={saved}
+        onDeleted={deleted}
+      />
+    );
+  const add = () => setPanel({ kind: "add" });
+
   if (!hasHomework && subjects.length === 0) {
     return <EmptyState title={t("homework.noSubjects.title")} text={t("homework.noSubjects.text")} action={<Link className={styles.textLink} to="/subjects">{t("homework.noSubjects.action")}</Link>} />;
   }
-  if (!hasHomework) return <EmptyState title={t("homework.empty.title")} text={t("homework.empty.text")} />;
+  if (!hasHomework) {
+    return (
+      <>
+        <EmptyState
+          title={t("homework.empty.title")}
+          text={t("homework.empty.text")}
+          action={
+            <div className={styles.resetRow}>
+              <Button onClick={add}>{t("homework.add")}</Button>
+            </div>
+          }
+        />
+        {sheet}
+      </>
+    );
+  }
 
   return (
     <>
@@ -165,12 +224,29 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
             </h2>
             <ul className={styles.list}>
               {section.items.map((item) => (
-                <HomeworkRow key={item.homework.id} item={item} today={today} busy={busy.has(item.homework.id)} onToggle={(done) => void toggle(item.homework, done)} />
+                <HomeworkRow
+                  key={item.homework.id}
+                  item={item}
+                  today={today}
+                  busy={busy.has(item.homework.id)}
+                  onToggle={(done) => void toggle(item.homework, done)}
+                  onEdit={() => setPanel({ kind: "edit", homework: item.homework })}
+                />
               ))}
             </ul>
           </section>
         ))
       )}
+      {/* Toutes les matières archivées ou supprimées : rien à proposer pour un nouveau devoir */}
+      {choices.length > 0 && (
+        <>
+          <div className={styles.fabSpace} />
+          <button type="button" className={styles.fab} aria-label={t("homework.add")} onClick={add}>
+            <span aria-hidden="true">{t("homework.addIcon")}</span>
+          </button>
+        </>
+      )}
+      {sheet}
     </>
   );
 }

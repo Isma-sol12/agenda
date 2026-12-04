@@ -11,10 +11,10 @@ import { HomeworkRow } from "./HomeworkRow";
 const today = "2026-12-03" as LocalDate;
 const homework = (o: Record<string, unknown> = {}) => make.homework({ text: "Lire", dueDate: "2026-12-07", ...o }) as Homework;
 
-function renderRow(item: { homework: Homework; subject: Subject | undefined }, onToggle = vi.fn(), busy = false) {
+function renderRow(item: { homework: Homework; subject: Subject | undefined }, onToggle = vi.fn(), busy = false, onEdit = vi.fn()) {
   render(
     <ul>
-      <HomeworkRow item={item} today={today} busy={busy} onToggle={onToggle} />
+      <HomeworkRow item={item} today={today} busy={busy} onToggle={onToggle} onEdit={onEdit} />
     </ul>,
   );
   return onToggle;
@@ -39,5 +39,13 @@ describe("HomeworkRow", () => {
   it("pendant l'écriture : case désactivée", () => {
     renderRow({ homework: homework(), subject: make.subject() as Subject }, vi.fn(), true);
     expect(screen.getByRole("checkbox")).toBeDisabled();
+  });
+  it("toucher la description : modification (la case « Fait » reste à part)", async () => {
+    const onEdit = vi.fn();
+    const onToggle = renderRow({ homework: homework({ text: "Lire\nle chapitre 3" }), subject: undefined }, vi.fn(), false, onEdit);
+    const button = screen.getByRole("button", { name: /^Modifier : Lire/ });
+    await userEvent.click(button);
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
   });
 });

@@ -56,3 +56,65 @@
 .row.late .when, .row.late .when b { color: var(--color-danger); }
 
 .resetRow { display: flex; justify-content: center; margin-top: 8px; }
+
+/* Toucher le texte d'une ligne : modifier le devoir (la case « Fait » reste à part) */
+.edit { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.edit:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Bouton flottant « ＋ » (maquette .fab), au-dessus de la barre d'onglets */
+.fab {
+  position: fixed; z-index: 25; bottom: calc(var(--tabbar-height) + 18px + env(safe-area-inset-bottom));
+  right: max(16px, calc((100vw - var(--content-max-width)) / 2 + 16px));
+  width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center;
+  font-size: 30px; line-height: 1; color: #fff; background: var(--gradient-brand); box-shadow: 0 12px 30px rgba(255, 92, 168, 0.45); cursor: pointer;
+}
+.fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+/* Place laissée sous la liste : le bouton ne cache jamais le dernier devoir */
+.fabSpace { height: 72px; }
+
+/* Feuille d'ajout et de modification (maquette : bloc « Ajout rapide ») */
+.form { display: grid; gap: 4px; }
+.fieldset { border: 0; min-width: 0; margin-top: 12px; padding: 0; }
+.legend { display: block; padding: 0; margin: 0 4px 6px; font-size: 12px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.error { margin: 6px 4px 0; font-size: 14px; font-weight: 600; color: var(--color-danger); }
+.notice {
+  margin-top: 8px; padding: 10px 12px; border-radius: 14px; font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 60%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-solid));
+}
+.actions { display: grid; gap: 10px; margin-top: 16px; }
+
+/* Pastilles de matière (.puces-matieres) : radios natifs, la couleur ne sert que de repère */
+.subjectPills { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px 4px; }
+.subjectPill {
+  position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 8px 12px; border-radius: 14px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; color: var(--color-text);
+  background: color-mix(in srgb, var(--c) 14%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.subjectPill:has(input:checked) { background: color-mix(in srgb, var(--c) 35%, transparent); border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+/* Le choix ne repose pas sur la couleur seule : bordure épaisse + coche */
+/* Texte de remplacement vide : la coche n'est pas lue (le bouton radio dit déjà « coché ») */
+.subjectPill:has(input:checked)::after { content: "✓"; content: "✓" / ""; font-weight: 800; }
+
+/* Dates rapides (.dates-rapides) */
+.dueCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 7px; }
+.dueCard {
+  position: relative; display: block; min-height: var(--tap-min); padding: 9px 4px; border-radius: 14px; text-align: center; cursor: pointer;
+  font-size: 14px; font-weight: 700; background: var(--color-surface); border: 1.5px solid var(--color-border);
+}
+.dueCard small { display: block; font-size: 12px; font-weight: 500; color: var(--color-text-muted); }
+.dueCard:has(input:checked) { border-color: transparent; background: linear-gradient(var(--color-surface-solid), var(--color-surface-solid)) padding-box, var(--gradient-brand) border-box; }
+.dueCard:has(input:checked) small { color: var(--color-text); }
+
+/* Priorité (.priorite) */
+.priorities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.priority {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tap-min); padding: 10px 4px; border-radius: 14px;
+  font-size: 14px; font-weight: 700; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.priority:has(input:checked) { background: var(--gradient-brand); color: #fff; border-color: transparent; }
+
+/* Radios natifs invisibles qui couvrent la pastille ou la carte (clavier, lecteurs d'écran) */
+.subjectPill input, .dueCard input, .priority input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.subjectPill:has(input:focus-visible), .dueCard:has(input:focus-visible), .priority:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.subjectPill:has(input:disabled), .dueCard:has(input:disabled), .priority:has(input:disabled) { cursor: progress; }

@@ -82,6 +82,57 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoViolations(page, "Devoirs : filtre sans résultat");
     });
 
+    test("Devoirs : feuille d'ajout (vide, erreurs, remplie, date passée), modification, confirmations", async ({ page }) => {
+      await page.clock.install({ time: new Date("2026-12-03T10:00:00+01:00") });
+      await completeCollegeSetup(page);
+      await page.goto(`${APP}#/schedule`);
+      await addCourse(page, { subject: "📐 Mathématiques", day: "lundi", from: "H1", to: "H1" });
+      await insertHomework(page, [{ subject: "francais", text: "Fiche de lecture ch. 3", dueDate: "2026-12-03", priority: 3 }]);
+      await page.goto(`${APP}#/homework`);
+      await page.reload();
+      await expect(page.getByRole("heading", { level: 2, name: "Aujourd'hui" })).toBeVisible();
+      await expectNoViolations(page, "Devoirs : bouton d'ajout");
+
+      await page.getByRole("button", { name: "Ajouter un devoir" }).click();
+      const add = page.getByRole("dialog", { name: "Nouveau devoir" });
+      await expect(add).toBeVisible();
+      await expectNoViolations(page, "feuille Nouveau devoir");
+
+      await add.getByRole("button", { name: "Ajouter le devoir" }).click();
+      await expect(add.getByText("Choisis une matière.")).toBeVisible();
+      await expectNoViolations(page, "feuille : erreurs");
+
+      for (const name of [/Mathématiques/, /Français/, /Histoire/]) {
+        await add.getByRole("radio", { name }).click();
+        await expectNoViolations(page, `feuille : matière choisie ${String(name)}`);
+      }
+      await add.getByRole("radio", { name: /Mathématiques/ }).click();
+      await add.getByRole("textbox", { name: "À faire" }).fill("x".repeat(450));
+      await add.getByRole("radio", { name: /^Prochain cours/ }).click();
+      await add.getByRole("radio", { name: "Haute" }).click();
+      await expectNoViolations(page, "feuille remplie, compteur, prochain cours, priorité haute");
+
+      await add.getByRole("radio", { name: /Autre/ }).click();
+      await add.getByRole("textbox", { name: "Date limite" }).fill("01.12.2026");
+      await expect(add.getByRole("status")).toContainText("déjà passée");
+      await expectNoViolations(page, "feuille : date passée");
+
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("alertdialog", { name: "Abandonner ce devoir ?" })).toBeVisible();
+      await expectNoViolations(page, "confirmation d'abandon");
+      await page.getByRole("button", { name: "Abandonner" }).click();
+
+      await page.getByRole("button", { name: /^Modifier : Fiche de lecture/ }).click();
+      await expect(page.getByRole("dialog", { name: "Modifier le devoir" })).toBeVisible();
+      await expectNoViolations(page, "feuille Modifier le devoir");
+      await page.getByRole("button", { name: "Supprimer le devoir" }).click();
+      await expect(page.getByRole("alertdialog", { name: "Supprimer ce devoir ?" })).toBeVisible();
+      await expectNoViolations(page, "confirmation de suppression");
+      await page.getByRole("button", { name: "Supprimer", exact: true }).click();
+      await expect(page.getByRole("status")).toContainText("supprimé.");
+      await expectNoViolations(page, "message de suppression avec Annuler");
+    });
+
     test("premier lancement : chaque étape, erreurs, carte des règles, matières, personnalisation", async ({ page }) => {
       await page.goto(APP);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment t'appelles-tu ?");

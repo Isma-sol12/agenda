@@ -3,15 +3,21 @@
    Genève : cinq groupes, pastille de l'onglet, « Fait » et « Annuler »,
    rechargement, filtres gardés dans l'adresse, hors ligne, passage de
    minuit, deux onglets ouverts en même temps.
+   Feuille d'ajout et de modification (étape 3.4.3) : ajout réel par
+   l'interface avec « Prochain cours » tiré de l'horaire, modification,
+   suppression puis « Annuler », abandon confirmé, hors ligne.
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
-import { APP, completeCollegeSetup, insertHomework, readStore } from "./setup";
+import { addCourse, APP, completeCollegeSetup, insertHomework, readStore } from "./setup";
 
 test.use({ timezoneId: "Europe/Zurich" });
 
 interface StoredHomework {
   text: string;
+  dueDate: string;
+  priority: number;
   doneAt?: string;
+  deletedAt?: string;
 }
 
 /** Jeudi 3 décembre 2026 : un devoir par groupe, plus un devoir déjà fait. */
@@ -111,4 +117,101 @@ test("deux onglets : « Fait » dans l'un, l'autre se met à jour seul", async (
   await box(page, "Essay « My hero »").click();
   await expect(other.getByText("Essay « My hero »", { exact: true })).toHaveCount(0);
   await other.close();
+});
+
+/* ---------- Feuille d'ajout et de modification (3.4.3) ---------- */
+
+const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
+
+test("ajout par la feuille : matière, texte sur deux lignes, « Prochain cours » de l'horaire, priorité haute ; gardé après rechargement", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-12-03T10:00:00+01:00") });
+  await completeCollegeSetup(page);
+  await page.goto(`${APP}#/schedule`);
+  await addCourse(page, { subject: "📐 Mathématiques", day: "lundi", from: "H1", to: "H1" });
+  await page.getByRole("link", { name: /^Devoirs/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Aucun devoir" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Ajouter un devoir" }).click();
+  const form = sheet(page, "Nouveau devoir");
+  await form.getByRole("radio", { name: /Mathématiques/ }).click();
+  await form.getByRole("textbox", { name: "À faire" }).fill("Série 3\nexercices 1 à 8");
+  const next = form.getByRole("radio", { name: /^Prochain cours/ });
+  await expect(next).toHaveAccessibleName("Prochain cours Lu 7 déc. · 8h15");
+  await next.click();
+  await form.getByRole("radio", { name: "Haute" }).click();
+  await form.getByRole("button", { name: "Ajouter le devoir" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.getByRole("status")).toContainText("« Série 3 » ajouté.");
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 2, name: "Plus tard" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "Série 3" })).toContainText("Priorité haute");
+  const stored = await readStore<StoredHomework>(page, "homework");
+  expect(stored).toHaveLength(1);
+  expect(stored[0]).toMatchObject({ text: "Série 3\nexercices 1 à 8", dueDate: "2026-12-07", priority: 3 });
+});
+
+test("modification (valeurs reprises), suppression confirmée puis « Annuler » ; abandon d'une saisie confirmé", async ({ page }) => {
+  await openWithHomework(page);
+  await page.getByRole("button", { name: /^Modifier : Exposé sur la Révolution/ }).click();
+  const edit = sheet(page, "Modifier le devoir");
+  await expect(edit.getByRole("textbox", { name: "À faire" })).toHaveValue("Exposé sur la Révolution");
+  await expect(edit.getByRole("radio", { name: /Histoire/ })).toBeChecked();
+  await expect(edit.getByRole("radio", { name: "Basse" })).toBeChecked();
+  await expect(edit.getByRole("radio", { name: /Autre/ })).toBeChecked();
+  await expect(edit.getByRole("textbox", { name: "Date limite" })).toHaveValue("14.12.2026");
+  await edit.getByRole("textbox", { name: "Date limite" }).fill("16.12.2026");
+  await edit.getByRole("radio", { name: "Normale" }).click();
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toContainText("« Exposé sur la Révolution » modifié.");
+  let stored = await readStore<StoredHomework>(page, "homework");
+  expect(stored.find((h) => h.text === "Exposé sur la Révolution")).toMatchObject({ dueDate: "2026-12-16", priority: 2 });
+
+  await page.getByRole("button", { name: /^Modifier : Exposé sur la Révolution/ }).click();
+  await sheet(page, "Modifier le devoir").getByRole("button", { name: "Supprimer le devoir" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Supprimer ce devoir ?" });
+  await confirm.getByRole("button", { name: "Supprimer" }).click();
+  await expect(page.getByRole("status")).toContainText("« Exposé sur la Révolution » supprimé.");
+  await expect(page.getByText("Exposé sur la Révolution", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Annuler" }).click();
+  await expect(page.getByText("Exposé sur la Révolution", { exact: true })).toBeVisible();
+  stored = await readStore<StoredHomework>(page, "homework");
+  expect(stored.find((h) => h.text === "Exposé sur la Révolution")?.deletedAt).toBeUndefined();
+
+  // Saisie commencée puis Échap : confirmation, rien n'est créé
+  await page.getByRole("button", { name: "Ajouter un devoir" }).click();
+  const add = sheet(page, "Nouveau devoir");
+  await add.getByRole("radio", { name: /Français/ }).click();
+  await add.getByRole("textbox", { name: "À faire" }).fill("Brouillon");
+  await page.keyboard.press("Escape");
+  await page.getByRole("alertdialog", { name: "Abandonner ce devoir ?" }).getByRole("button", { name: "Abandonner" }).click();
+  await expect(add).toHaveCount(0);
+  stored = await readStore<StoredHomework>(page, "homework");
+  expect(stored.some((h) => h.text === "Brouillon")).toBe(false);
+});
+
+test("hors ligne : ajouter et modifier un devoir, gardés sur l'appareil", async ({ page, context }) => {
+  await openWithHomework(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Ajouter un devoir" }).click();
+  const add = sheet(page, "Nouveau devoir");
+  await add.getByRole("radio", { name: /Français/ }).click();
+  await add.getByRole("textbox", { name: "À faire" }).fill("Ajouté hors ligne");
+  await add.getByRole("radio", { name: /^Demain/ }).click();
+  await add.getByRole("button", { name: "Ajouter le devoir" }).click();
+  await expect(page.getByText("Ajouté hors ligne", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^Modifier : Essay/ }).click();
+  await sheet(page, "Modifier le devoir").getByRole("radio", { name: "Haute" }).click();
+  await sheet(page, "Modifier le devoir").getByRole("button", { name: "Enregistrer" }).click();
+  await expect(page.getByRole("status")).toContainText("modifié.");
+  await page.reload();
+  await expect(page.getByText("Ajouté hors ligne", { exact: true })).toBeVisible();
+  const stored = await readStore<StoredHomework>(page, "homework");
+  expect(stored.find((h) => h.text === "Ajouté hors ligne")).toMatchObject({ dueDate: "2026-12-04", priority: 2 });
+  expect(stored.find((h) => h.text === "Essay « My hero »")?.priority).toBe(3);
+  await context.setOffline(false);
 });
