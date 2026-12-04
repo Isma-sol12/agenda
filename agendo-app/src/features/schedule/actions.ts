@@ -10,6 +10,7 @@ import type { ReadyDatabase } from "../../db/open";
 import type { Holiday } from "../../domain/schemas/academic";
 import type { Course, CourseException } from "../../domain/schemas/course";
 import type { Id, LocalDate, WeekLetter } from "../../domain/schemas/common";
+import type { Homework } from "../../domain/schemas/homework";
 import type { LessonSlot, LessonSlotSet } from "../../domain/schemas/student";
 import { isoWeekday } from "../../domain/dates";
 import { compareText } from "../../utils/compare";
@@ -51,31 +52,64 @@ function courseFields(input: CourseInput, teacherId: Id | undefined) {
 }
 
 /**
- * Ajoute un cours (yearId : année affichée) ou modifie un cours existant.
- * Changement de MATIÈRE d'un cours (décision D13) : dans la même
- * transaction, les devoirs liés perdent leur lien (un devoir et son cours
- * doivent être de la même matière) ; ils gardent leur matière et ne sont
- * jamais supprimés. Le formulaire prévient l'élève avant.
+ * Ajoute un cours (yearId : année affichée) ou modifie un cours existant
+ * (voir `editCourse`, qui renvoie aussi de quoi annuler).
  */
 export function saveCourse(db: ScheduleDb, input: CourseInput, target: { yearId: Id } | { course: Course }): Promise<Course> {
+  if ("course" in target) return editCourse(db, input, target.course).then((change) => change.course);
   return db.transaction(async () => {
     const fields = courseFields(input, await resolveTeacher(db, input.teacherName));
-    if ("course" in target) {
-      const { course } = target;
-      await unlinkOnSubjectChange(db, course, input);
-      return db.repositories.courses.update(course.id, fields, { expectedRev: course.rev });
-    }
     const draft = Object.fromEntries(Object.entries({ ...fields, yearId: target.yearId, source: "manual" }).filter(([, v]) => v !== undefined));
     return db.repositories.courses.create(draft as Parameters<typeof db.repositories.courses.create>[0]);
   });
 }
 
-/** D13 : si la matière du cours change, ses devoirs liés perdent leur lien (à appeler DANS la transaction). */
-async function unlinkOnSubjectChange(db: ScheduleDb, course: Course, input: CourseInput): Promise<void> {
-  if (input.subjectId === course.subjectId) return;
+/**
+ * Ce qu'il faut pour annuler une modification de cours : l'état exact
+ * d'avant, les exceptions retirées (changement de jour) et les devoirs
+ * dont le lien a été retiré (changement de matière), TELS QUE le retrait
+ * les a laissés : leur version (`rev`) permet de savoir s'ils ont changé.
+ */
+export interface CourseChange {
+  course: Course;
+  previous: Course;
+  removed: CourseException[];
+  unlinked: Homework[];
+  createdTeacherId?: Id;
+}
+
+/** La modification a retiré quelque chose (exceptions ou liens) : « Annuler » est proposé. */
+export const isUndoable = (change: CourseChange) => change.removed.length > 0 || change.unlinked.length > 0;
+
+/**
+ * Modifie un cours, en UNE transaction. Changement de MATIÈRE (décision
+ * D13) : les devoirs liés perdent leur lien (un devoir et son cours sont
+ * de la même matière) ; ils gardent leur matière et ne sont jamais
+ * supprimés. Le formulaire prévient l'élève avant ; « Annuler » ensuite :
+ * `undoCourseChange`.
+ */
+export function editCourse(db: ScheduleDb, input: CourseInput, course: Course): Promise<CourseChange> {
+  return db.transaction(async () => {
+    const unlinked = await unlinkOnSubjectChange(db, course, input);
+    return finishEdit(db, input, course, [], unlinked);
+  });
+}
+
+/** D13 : si la matière du cours change, ses devoirs liés perdent leur lien (DANS la transaction) ; renvoie les devoirs après retrait. */
+async function unlinkOnSubjectChange(db: ScheduleDb, course: Course, input: CourseInput): Promise<Homework[]> {
+  if (input.subjectId === course.subjectId) return [];
+  const unlinked: Homework[] = [];
   for (const h of await db.repositories.homework.list()) {
-    if (h.courseId === course.id) await db.repositories.homework.update(h.id, { courseId: undefined }, { expectedRev: h.rev });
+    if (h.courseId === course.id) unlinked.push(await db.repositories.homework.update(h.id, { courseId: undefined }, { expectedRev: h.rev }));
   }
+  return unlinked;
+}
+
+/** Fin commune d'une modification : enseignant (créé si besoin), puis le cours (`expectedRev`). */
+async function finishEdit(db: ScheduleDb, input: CourseInput, course: Course, removed: CourseException[], unlinked: Homework[]): Promise<CourseChange> {
+  const teacher = await findOrCreateTeacher(db, input.teacherName);
+  const saved = await db.repositories.courses.update(course.id, courseFields(input, teacher.id), { expectedRev: course.rev });
+  return { course: saved, previous: course, removed, unlinked, ...(teacher.created && teacher.id !== undefined ? { createdTeacherId: teacher.id } : {}) };
 }
 
 /* ---------- Changement du jour habituel d'un cours ---------- */
@@ -87,21 +121,13 @@ export function exceptionsOffDay(exceptions: readonly CourseException[], course:
     .sort((a, b) => compareText(a.date, b.date));
 }
 
-/** Ce qu'il faut pour annuler un changement de jour : l'état exact d'avant. */
-export interface DayChange {
-  course: Course;
-  previous: Course;
-  removed: CourseException[];
-  createdTeacherId?: Id;
-}
-
 /**
  * Change le jour habituel d'un cours APRÈS confirmation explicite de
  * l'élève : en UNE transaction, les exceptions présentées (`confirmed`)
  * sont mises à la corbeille, puis le cours est modifié. Si d'autres
  * exceptions sont apparues entre-temps, rien n'est fait (conflit).
  */
-export function saveCourseChangingDay(db: ScheduleDb, input: CourseInput, course: Course, confirmed: readonly CourseException[]): Promise<DayChange> {
+export function saveCourseChangingDay(db: ScheduleDb, input: CourseInput, course: Course, confirmed: readonly CourseException[]): Promise<CourseChange> {
   return db.transaction(async () => {
     const now = exceptionsOffDay(await db.repositories.courseExceptions.listByCourse(course.id), course, input.weekday);
     const expected = new Set(confirmed.map((e) => `${e.id}:${e.rev}`));
@@ -110,25 +136,48 @@ export function saveCourseChangingDay(db: ScheduleDb, input: CourseInput, course
     }
     for (const e of now) await db.repositories.courseExceptions.remove(e.id);
     // Jour ET matière changés ensemble : liens des devoirs retirés aussi (D13)
-    await unlinkOnSubjectChange(db, course, input);
-    const teacher = await findOrCreateTeacher(db, input.teacherName);
-    const saved = await db.repositories.courses.update(course.id, courseFields(input, teacher.id), { expectedRev: course.rev });
-    return { course: saved, previous: course, removed: now, ...(teacher.created && teacher.id !== undefined ? { createdTeacherId: teacher.id } : {}) };
+    const unlinked = await unlinkOnSubjectChange(db, course, input);
+    return finishEdit(db, input, course, now, unlinked);
   });
 }
 
+/** Résultat d'un « Annuler » : liens rétablis, et devoirs laissés tels quels (modifiés entre-temps). */
+export interface CourseUndo {
+  relinked: Id[];
+  skipped: Id[];
+}
+
 /**
- * « Annuler » un changement de jour, en UNE transaction : le cours reprend
- * exactement ses champs d'avant, puis ses exceptions reviennent ; un
- * enseignant créé à cette occasion repart à la corbeille.
+ * « Annuler » une modification de cours, en UNE transaction (tout ou rien) :
+ * 1. le cours reprend exactement ses champs d'avant (matière comprise) ;
+ *    s'il a changé entre-temps (`expectedRev`), rien n'est fait (conflit) ;
+ * 2. ses exceptions retirées reviennent ; un enseignant créé à cette
+ *    occasion repart à la corbeille ;
+ * 3. chaque devoir détaché retrouve son lien SEULEMENT s'il est resté
+ *    exactement tel que le retrait l'a laissé : même version (`rev`).
+ *    Toute écriture ultérieure (texte, « fait », suppression, restauration,
+ *    dans cet onglet ou un autre, même dans la même milliseconde) augmente
+ *    `rev` : le devoir est alors laissé tel quel, jamais écrasé.
+ * Le contrôle d'intégrité des dépôts s'applique à chaque écriture.
  */
-export function undoDayChange(db: ScheduleDb, change: DayChange): Promise<void> {
+export function undoCourseChange(db: ScheduleDb, change: CourseChange): Promise<CourseUndo> {
   return db.transaction(async () => {
     const keys = new Set([...Object.keys(change.course), ...Object.keys(change.previous)].filter((k) => !(SYNC_KEYS as readonly string[]).includes(k)));
     const patch = Object.fromEntries([...keys].map((k) => [k, (change.previous as unknown as Record<string, unknown>)[k]]));
     await db.repositories.courses.update(change.course.id, patch as Parameters<typeof db.repositories.courses.update>[1], { expectedRev: change.course.rev });
     for (const e of change.removed) await db.repositories.courseExceptions.restore(e.id);
     if (change.createdTeacherId !== undefined) await db.repositories.teachers.remove(change.createdTeacherId);
+    const result: CourseUndo = { relinked: [], skipped: [] };
+    for (const h of change.unlinked) {
+      const current = await db.repositories.homework.getIncludingDeleted(h.id);
+      if (current?.rev === h.rev) {
+        await db.repositories.homework.update(h.id, { courseId: change.course.id }, { expectedRev: h.rev });
+        result.relinked.push(h.id);
+      } else {
+        result.skipped.push(h.id);
+      }
+    }
+    return result;
   });
 }
 

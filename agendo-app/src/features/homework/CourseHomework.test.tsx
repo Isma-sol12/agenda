@@ -3,7 +3,8 @@
    (fake-indexeddb) et une année réaliste : « Devoirs pour ce cours » dans
    la fiche (D9, sans doublon), lignes de l'onglet Devoirs (D10), ajout
    lié au cours (D11), feuille d'un devoir lié (D12), changement de
-   matière d'un cours (D13), suppression du cours puis « Annuler » (D14).
+   matière d'un cours (D13) puis « Annuler » (liens rétablis, complet ou
+   partiel), suppression du cours puis « Annuler » (D14).
    ========================================================= */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
@@ -291,11 +292,76 @@ describe("cours : changement de matière (D13) et suppression (D14)", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     dialog = await screen.findByRole("alertdialog");
     await userEvent.click(within(dialog).getByRole("button", { name: "Changer la matière" }));
-    expect(await screen.findByText("Cours de Français modifié.")).toBeInTheDocument();
+    expect(await screen.findByText("Cours de Français modifié. Liens retirés : 1.")).toBeInTheDocument();
     const homework = must(await db.repositories.homework.get(ids.linkedHomework.id));
     expect(homework).toMatchObject({ subjectId: ids.maths.id, text: "Exercices 4 à 7 p. 52" });
     expect(homework).not.toHaveProperty("courseId");
     expect(checkIntegrity(await db.readDataset())).toEqual([]);
+    // « Annuler » : la matière ET le lien reviennent ; résultat annoncé
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText("Modification annulée. Liens rétablis : 1.")).toBeInTheDocument();
+    expect(must(await db.repositories.courses.get(ids.mathsCourse.id)).subjectId).toBe(ids.maths.id);
+    expect(must(await db.repositories.homework.get(ids.linkedHomework.id)).courseId).toBe(ids.mathsCourse.id);
+    const { section } = await openDetail(MATHS_MONDAY);
+    expect(texts(section)).toEqual(["Exercices 4 à 7 p. 52"]);
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+  });
+
+  /** Change la matière du cours de maths (lundi) en français, par l'interface. */
+  async function changeMathsToFrench(frenchId: string) {
+    await openDetail(MATHS_MONDAY);
+    await userEvent.click(screen.getByRole("button", { name: "Modifier le cours" }));
+    const form = await screen.findByRole("form", { name: "Modifier le cours" });
+    await userEvent.selectOptions(within(form).getByRole("combobox", { name: "Matière" }), frenchId);
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Changer la matière" }));
+  }
+
+  it("« Annuler » partiel : un devoir modifié entre-temps reste tel quel, sans lien ; le résultat le dit", async () => {
+    const { db, ids } = await device();
+    const second = await addHomework(db, { subjectId: ids.maths.id, text: "Deuxième", dueDate: d("2026-12-14"), priority: 2 }, ids.mathsCourse.id);
+    renderPage(db);
+    await changeMathsToFrench(ids.french.id);
+    expect(await screen.findByText("Cours de Français modifié. Liens retirés : 2.")).toBeInTheDocument();
+    const current = must(await db.repositories.homework.get(second.id));
+    const edited = await db.repositories.homework.update(second.id, { text: "Deuxième, corrigé" }, { expectedRev: current.rev });
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText("Modification annulée. Liens rétablis : 1. Devoirs modifiés entre-temps, laissés tels quels sans lien : 1.")).toBeInTheDocument();
+    expect(await db.repositories.homework.get(second.id)).toEqual(edited);
+    expect(must(await db.repositories.homework.get(ids.linkedHomework.id)).courseId).toBe(ids.mathsCourse.id);
+    expect(must(await db.repositories.courses.get(ids.mathsCourse.id)).subjectId).toBe(ids.maths.id);
+  });
+
+  it("« Annuler » refusé (stockage plein) : message clair, rien n'est écrit", async () => {
+    const { db, ids } = await device();
+    renderPage(db);
+    await changeMathsToFrench(ids.french.id);
+    await screen.findByText("Cours de Français modifié. Liens retirés : 1.");
+    vi.spyOn(db.ctx.db.table("homework"), "put").mockRejectedValueOnce(quota());
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText(/L'espace de stockage est plein/)).toBeInTheDocument();
+    expect(must(await db.repositories.courses.get(ids.mathsCourse.id)).subjectId).toBe(ids.french.id);
+    expect(must(await db.repositories.homework.get(ids.linkedHomework.id))).not.toHaveProperty("courseId");
+  });
+
+  it("jour ET matière changés ensemble : message des deux ; « Annuler » rend tout, liens compris", async () => {
+    const { db, ids } = await device();
+    renderPage(db);
+    await openDetail(MATHS_MONDAY);
+    await userEvent.click(screen.getByRole("button", { name: "Modifier le cours" }));
+    const form = await screen.findByRole("form", { name: "Modifier le cours" });
+    await userEvent.selectOptions(within(form).getByRole("combobox", { name: "Matière" }), ids.french.id);
+    await userEvent.click(within(form).getByRole("radio", { name: "jeudi" }));
+    await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog", { name: /Changer la matière/ })).getByRole("button", { name: "Changer la matière" }));
+    await userEvent.click(within(await screen.findByRole("alertdialog", { name: /Changer le jour/ })).getByRole("button", { name: "Changer le jour" }));
+    expect(await screen.findByText("Cours de Français modifié. Retirés de l'ancien jour : 1. Liens retirés : 1.")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
+    expect(await screen.findByText("Modification annulée. Liens rétablis : 1.")).toBeInTheDocument();
+    const course = must(await db.repositories.courses.get(ids.mathsCourse.id));
+    expect([course.weekday, course.subjectId]).toEqual([1, ids.maths.id]);
+    expect(await db.repositories.courseExceptions.listByCourse(ids.mathsCourse.id)).toHaveLength(1);
+    expect(must(await db.repositories.homework.get(ids.linkedHomework.id)).courseId).toBe(ids.mathsCourse.id);
   });
 
   it("changement de matière confirmé mais refusé (stockage plein) : message dans le formulaire, rien n'est écrit", async () => {
@@ -323,6 +389,8 @@ describe("cours : changement de matière (D13) et suppression (D14)", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText("Cours de Mathématiques modifié.")).toBeInTheDocument();
     expect(screen.queryByRole("alertdialog")).toBeNull();
+    // Aucun lien retiré : pas de « Annuler » (comportement d'avant inchangé)
+    expect(screen.queryByRole("button", { name: "Annuler" })).toBeNull();
   });
 
   it("supprimer le cours puis « Annuler » : le devoir reste, puis retrouve son lien et revient dans la fiche", async () => {

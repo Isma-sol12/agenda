@@ -5,7 +5,8 @@
    (dans la fiche, touchable : rien ne le recouvre),
    rechargement, modification et suppression (« Annuler ») depuis la fiche,
    feuille d'un devoir lié depuis l'onglet Devoirs,
-   changement de matière d'un cours (avertissement), suppression du cours
+   changement de matière d'un cours (avertissement, « Annuler » qui rétablit
+   les liens), suppression du cours
    puis « Annuler » (le lien revient).
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
@@ -174,7 +175,23 @@ test("cours : changement de matière prévenu puis confirmé (liens retirés) ; 
   const dialog = page.getByRole("alertdialog", { name: "Changer la matière du cours de Mathématiques ?" });
   await expect(dialog).toContainText("Devoirs liés à ce cours : 1.");
   await dialog.getByRole("button", { name: "Changer la matière" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Cours de Français modifié." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Cours de Français modifié. Liens retirés : 1." })).toBeVisible();
+  expect((await live(page)).find((h) => h.text === "Exercices 4 à 7")?.courseId).toBeUndefined();
+  // « Annuler » (vrai toucher) : matière ET lien reviennent, gardés après rechargement
+  await page.getByRole("button", { name: "Annuler" }).tap();
+  await expect(page.getByRole("status").filter({ hasText: "Modification annulée. Liens rétablis : 1." })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: MATHS })).toBeVisible();
+  expect((await live(page)).find((h) => h.text === "Exercices 4 à 7")?.courseId).toBe(course?.id);
+  ({ sheet, section } = await openDetail(page));
+  await expect(section.getByRole("listitem")).toHaveCount(2);
+
+  // De nouveau, sans annuler : les liens restent retirés, les devoirs gardés
+  await sheet.getByRole("button", { name: "Modifier le cours" }).click();
+  await edit.getByRole("combobox", { name: "Matière" }).selectOption({ label: "📖 Français" });
+  await edit.getByRole("button", { name: "Enregistrer" }).click();
+  await dialog.getByRole("button", { name: "Changer la matière" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Cours de Français modifié. Liens retirés : 1." })).toBeVisible();
   const kept = (await live(page)).find((h) => h.text === "Exercices 4 à 7");
   expect(kept?.courseId).toBeUndefined();
   expect(kept?.subjectId).toBe(course?.subjectId);

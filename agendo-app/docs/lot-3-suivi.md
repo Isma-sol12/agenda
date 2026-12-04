@@ -465,13 +465,36 @@ sa suppression), 4 sur `courseHomework` / `linkedHomework`, 3 sur le changement 
   (« Devoirs liés à ce cours : N. Ils restent dans tes devoirs, en …, mais ne seront plus liés à ce cours… ») ;
   « Annuler » revient au formulaire sans rien écrire. Sans devoir lié : aucun avertissement. Complément de données :
   `saveCourseChangingDay` (jour ET matière changés ensemble) retire aussi les liens, dans sa transaction ; sans
-  cela, ce cas était refusé par le contrôle d'intégrité. Son « Annuler » rend le cours ; les devoirs restent sans
-  lien (rien n'est relié sans la vérification de D14).
+  cela, ce cas était refusé par le contrôle d'intégrité.
+- **Complément demandé à la relecture : « Annuler » rétablit aussi les liens** (`CourseChange`, `undoCourseChange`).
+  - Une modification qui retire des liens (matière changée) ou des exceptions (jour changé) renvoie un
+    `CourseChange` : le cours d'avant, les exceptions retirées, et chaque devoir détaché TEL QUE le retrait l'a
+    laissé (avec sa version `rev`). Gardé en mémoire le temps du message, comme l'ancien changement de jour : le
+    journal des suppressions n'est pas utilisé (une entrée « detach » hors suppression serait relue par une
+    restauration ultérieure du devoir comme sa dernière suppression).
+  - « Annuler », en UNE transaction : le cours reprend ses champs d'avant (matière comprise ; refusé s'il a changé
+    entre-temps), ses exceptions reviennent, un enseignant créé repart à la corbeille, puis chaque devoir retrouve
+    son lien seulement s'il a encore la même version. Toute écriture (texte, « fait », suppression, restauration,
+    autre onglet, même milliseconde, réécriture à la même date) change `rev` : le devoir est laissé tel quel.
+    Un échec à n'importe quelle étape n'écrit rien.
+  - Messages : « Cours de … modifié. Liens retirés : N. » (avec « Retirés de l'ancien jour : N. » si le jour change
+    aussi), avec « Annuler » ; puis « Modification annulée. Liens rétablis : N. », ou, si des devoirs ont changé,
+    « … Devoirs modifiés entre-temps, laissés tels quels sans lien : N. ». Aucun lien retiré : message d'avant, sans
+    « Annuler » ; changement de jour seul : comportement d'avant.
+  - Format de la base et des sauvegardes inchangé.
 - **D14** : inchangé (3.4.4a) ; vérifié par l'interface : supprimer le cours puis « Annuler » ramène le devoir dans la
   fiche, lien compris.
 - **D15** : rien dans la vue jour.
 
-**Tests** : 1 594 tests Vitest (1 576 avant, + 18) : 17 sur l'interface (`CourseHomework.test.tsx` : D9 sans
+**Tests du complément** : 1 605 tests Vitest au total (+ 11) : 9 sur les actions, qui remplacent l'ancien test « jour et
+matière, liens non rétablis » (matière seule, rien à annuler,
+jour et matière avec enseignant créé ; devoirs modifiés, faits, supprimés, supprimés puis restaurés ; autre onglet ;
+même milliseconde et réécriture à la même date ; cours modifié ou supprimé entre-temps ; échec sur le cours, échec
+au deuxième lien après un premier lien écrit, échec en remettant une exception), 3 sur l'interface (« Annuler »
+partiel, refusé, jour et matière ensemble) et 2 tests existants complétés ; e2e : « Annuler » par un vrai toucher puis
+rechargement ; axe : message avec « Annuler » et résultat.
+
+**Tests de 3.4.4b** : 1 594 tests Vitest (1 576 avant, + 18) : 17 sur l'interface (`CourseHomework.test.tsx` : D9 sans
 doublon ni devoir fait, d'une autre matière ou lié à un autre cours ; matière archivée ; « Fait », « Annuler »,
 refus ; ajout lié, autre matière, abandon ; modification, changement de matière d'un devoir, suppression et
 « Annuler » ; onglet Devoirs ; D13 avec « Annuler », refus et cours sans devoir ; suppression du cours puis

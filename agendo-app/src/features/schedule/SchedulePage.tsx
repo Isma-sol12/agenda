@@ -37,7 +37,7 @@ import type { CourseHomeworkNotice } from "../homework/CourseHomework";
 import { excerpt } from "../homework/homework-text";
 import { HomeworkForm, type SavedKind } from "../homework/HomeworkForm";
 import { subjectName } from "../subjects/subjects";
-import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoDayChange } from "./actions";
+import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoCourseChange, type CourseChange, type CourseUndo } from "./actions";
 import { CourseDetail } from "./CourseDetail";
 import { CourseForm } from "./CourseForm";
 import { scheduleErrorMessage } from "./course-form";
@@ -295,12 +295,14 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
               toast.show(t(panel.course === undefined ? "course.added" : "course.updated", { name }));
               return;
             }
-            toast.show(t("course.dayChange.done", { name, count: change.removed.length }), {
+            toast.show(changeMessage(name, change), {
               action: {
                 label: t("common.undo"),
                 onAction: async () => {
                   try {
-                    await undoDayChange(db, change);
+                    const undone = await undoCourseChange(db, change);
+                    // Liens en jeu : résultat toujours annoncé (complet ou partiel)
+                    if (change.unlinked.length > 0) toast.show(undoMessage(undone));
                   } catch (error) {
                     toast.show(scheduleErrorMessage(error));
                   }
@@ -338,6 +340,20 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
       {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
     </>
   );
+}
+
+/** Message après une modification annulable : exceptions retirées (jour), liens retirés (matière), ou les deux. */
+export function changeMessage(name: string, change: CourseChange): string {
+  const links = change.unlinked.length;
+  if (links === 0) return t("course.dayChange.done", { name, count: change.removed.length });
+  if (change.removed.length === 0) return t("course.subjectChange.done", { name, links });
+  return t("course.subjectChange.doneWithDay", { name, count: change.removed.length, links });
+}
+
+/** Résultat d'« Annuler » quand des liens étaient en jeu : tous rétablis, ou certains laissés (devoirs modifiés entre-temps). */
+export function undoMessage(undone: CourseUndo): string {
+  if (undone.skipped.length === 0) return t("course.subjectChange.undone", { links: undone.relinked.length });
+  return t("course.subjectChange.undonePartly", { links: undone.relinked.length, skipped: undone.skipped.length });
 }
 
 type HomeworkPanel = Extract<Panel, { kind: "homework" }>;

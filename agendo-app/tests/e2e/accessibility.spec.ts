@@ -327,6 +327,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       await edit.getByRole("button", { name: "Enregistrer" }).click();
       await expect(page.getByRole("alertdialog", { name: /Changer la matière/ })).toBeVisible();
       await expectNoViolations(page, "avertissement : changement de matière du cours");
+      await page.getByRole("alertdialog").getByRole("button", { name: "Changer la matière" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Liens retirés : 1." })).toBeVisible();
+      await expectNoViolations(page, "message : liens retirés, avec Annuler");
+      await page.getByRole("button", { name: "Annuler" }).click();
+      await expect(page.getByRole("status").filter({ hasText: "Modification annulée. Liens rétablis : 1." })).toBeVisible();
+      await expectNoViolations(page, "message : résultat de l'annulation");
     });
 
     test("Horaire, compléments : déplacement vers un autre jour (vacances, conflit), semaine A/B datée, reprise, changement de jour", async ({ page }) => {

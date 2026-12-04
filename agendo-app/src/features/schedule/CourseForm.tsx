@@ -15,7 +15,8 @@
    Changer la MATIÈRE d'un cours qui a des devoirs liés (étape 3.4.4,
    D13) : l'élève est prévenu d'abord ; s'il confirme, les liens sont
    retirés dans la même transaction que la modification (devoirs gardés,
-   avec leur matière).
+   avec leur matière) ; « Annuler » du message les rétablit (sauf un devoir
+   modifié entre-temps, jamais écrasé).
    ========================================================= */
 import { useId, useState, type FormEvent } from "react";
 import type { ReadyDatabase } from "../../db/open";
@@ -33,7 +34,7 @@ import { TextField } from "../../ui/components/TextField";
 import { TimeField } from "../../ui/components/TimeField";
 import { linkedHomework } from "../homework/homework";
 import { subjectName } from "../subjects/subjects";
-import { exceptionsOffDay, saveCourse, saveCourseChangingDay, type DayChange } from "./actions";
+import { editCourse, exceptionsOffDay, isUndoable, saveCourse, saveCourseChangingDay, type CourseChange } from "./actions";
 import { checkCourse, initialCourseValues, MAX_ROOM, MAX_TEACHER, overlappingCourses, scheduleErrorMessage, subjectDefaults, type CourseErrors, type CourseFormValues, type CourseInput, type TimeMode } from "./course-form";
 import { exceptionSummary, patternLabel, weekdayLabel, WEEKDAYS } from "./schedule";
 import type { ScheduleData } from "./useSchedule";
@@ -45,8 +46,8 @@ interface Props {
   course?: Course;
   weekday?: number;
   onClose: () => void;
-  /** `change` : le jour habituel a changé et des exceptions ont été retirées (annulable). */
-  onSaved: (course: Course, change?: DayChange) => void;
+  /** `change` : la modification a retiré des exceptions (jour) ou des liens de devoirs (matière) ; annulable. */
+  onSaved: (course: Course, change?: CourseChange) => void;
 }
 
 const PATTERNS: WeekPattern[] = ["AB", "A", "B"];
@@ -108,8 +109,13 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
     }
     setSaving(true);
     try {
-      const saved = await saveCourse(db, input, course === undefined ? { yearId: yearId as NonNullable<typeof yearId> } : { course });
-      onSaved(saved);
+      if (course === undefined) {
+        onSaved(await saveCourse(db, input, { yearId: yearId as NonNullable<typeof yearId> }));
+      } else {
+        const change = await editCourse(db, input, course);
+        if (isUndoable(change)) onSaved(change.course, change);
+        else onSaved(change.course);
+      }
     } catch (error) {
       setFailure(scheduleErrorMessage(error));
       setSaving(false);
