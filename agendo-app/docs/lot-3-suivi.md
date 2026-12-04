@@ -436,6 +436,9 @@ avec « Annuler », en thèmes clair et sombre).
 - **Tests du lot 2 adaptés** (4) : ils vérifiaient l'ancienne règle « le devoir détaché reste détaché » ; seule
   cette attente change.
 
-**Nombre de tests** : 1 567 tests Vitest (1 546 avant, + 21) : 4 sur le plan pur, 10 sur le dépôt (dont
-modifications concurrentes depuis un autre onglet, « Annuler » simultané, deux échecs en pleine transaction),
-4 sur `courseHomework` / `linkedHomework`, 3 sur le changement de matière.
+**Nombre de tests** : 1 576 tests Vitest (1 546 avant, + 30) : 6 sur le plan pur (dont suppression non attestée
+et autre appareil), 17 sur le dépôt (dont modifications concurrentes depuis un autre onglet, « Annuler » simultané,
+deux échecs en pleine transaction ; et 7 tests explicites : même milliseconde, autre onglet dans la même
+milliseconde, horloge reculée d'une heure, import de sauvegarde avec horloge de l'appareil en retard, cours modifié
+par un autre appareil avant sa suppression, devoir réécrit par un autre appareil à la même date, cours révisé après
+sa suppression), 4 sur `courseHomework` / `linkedHomework`, 3 sur le changement de matière ; 60 e2e.
