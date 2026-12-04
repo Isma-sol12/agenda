@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | en cours : 3.4.1, 3.4.2 et 3.4.3 validées ; 3.4.4a (liens devoirs–horaire : données et intégrité) terminée, en attente de validation |
+| 3.4 | Devoirs | en cours : 3.4.1, 3.4.2, 3.4.3 et 3.4.4a validées ; 3.4.4b (liens devoirs–horaire : interface) terminée, en attente de validation |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -391,7 +391,7 @@ avec « Annuler », en thèmes clair et sombre).
 - **D14** (avec garanties renforcées) : « Annuler » la suppression d'un cours rétablit les liens, prudemment.
 - **D15** : pas de mention « 📝 1 devoir » dans la vue jour.
 
-#### 3.4.4a — Données et intégrité, sans interface (en attente de validation)
+#### 3.4.4a — Données et intégrité, sans interface (validée)
 
 - **D14, comment les liens sont conservés** : rien de nouveau n'est stocké. La suppression d'un cours inscrit
   déjà au journal (`deletionLog`, lot 2), pour chaque devoir détaché, une entrée « detach » : devoir, champ
@@ -442,3 +442,39 @@ deux échecs en pleine transaction ; et 7 tests explicites : même milliseconde,
 milliseconde, horloge reculée d'une heure, import de sauvegarde avec horloge de l'appareil en retard, cours modifié
 par un autre appareil avant sa suppression, devoir réécrit par un autre appareil à la même date, cours révisé après
 sa suppression), 4 sur `courseHomework` / `linkedHomework`, 3 sur le changement de matière ; 60 e2e.
+
+#### 3.4.4b — Interface (en attente de validation)
+
+- **Fiche d'un cours** (`CourseHomework`, maquette 21-horaire écran 3) : section « Devoirs pour ce cours », avec
+  « ＋ » à droite du titre, entre les informations du cours et les actions du jour. Liste = `courseHomework` (D9,
+  un seul filtre : un devoir lié ET à rendre ce jour-là n'apparaît qu'une fois) ; message « Aucun devoir à faire
+  pour ce cours. » sinon ; lien « Tous les devoirs de … » vers l'onglet Devoirs filtré sur la matière.
+- **D10** : lignes `HomeworkRow` inchangées ; la case marque « fait » (la fiche ne montre que des devoirs à
+  faire) ; toucher un devoir ouvre « Modifier le devoir » ; fermer, enregistrer ou supprimer ramène à la fiche.
+- **Messages dans la fiche** : le message temporaire de l'app reste derrière une feuille ouverte (et la feuille
+  rend le reste de la page inerte) ; son « Annuler » n'aurait pas pu être touché (défaut trouvé par l'e2e). Les
+  messages « fait », « ajouté », « modifié », « supprimé » et leur « Annuler » s'affichent donc dans la fiche,
+  comme l'état du jour (« annulé ce jour-là »). Composants partagés (feuille, message temporaire) inchangés.
+- **D11** : « ＋ » ouvre « Nouveau devoir » avec la matière du cours choisie et « Lié au cours du mardi 10h10. » ;
+  la date reste à choisir. Pas de « ＋ » si la matière est archivée (les devoirs restent affichés). Une autre
+  matière choisie : avertissement, devoir enregistré sans lien (jamais de lien vers un cours d'une autre matière).
+- **D12** : la feuille d'un devoir lié (depuis la fiche ou l'onglet Devoirs) indique son cours ; choisir une autre
+  matière affiche « … le devoir ne sera plus lié à ce cours. » ; revenir à la matière du cours retire
+  l'avertissement. Enregistrement : `updateHomework` (lien retiré, `expectedRev`, contrôle d'intégrité du dépôt).
+- **D13** : changer la matière d'un cours qui a des devoirs liés (faits compris) ouvre d'abord une confirmation
+  (« Devoirs liés à ce cours : N. Ils restent dans tes devoirs, en …, mais ne seront plus liés à ce cours… ») ;
+  « Annuler » revient au formulaire sans rien écrire. Sans devoir lié : aucun avertissement. Complément de données :
+  `saveCourseChangingDay` (jour ET matière changés ensemble) retire aussi les liens, dans sa transaction ; sans
+  cela, ce cas était refusé par le contrôle d'intégrité. Son « Annuler » rend le cours ; les devoirs restent sans
+  lien (rien n'est relié sans la vérification de D14).
+- **D14** : inchangé (3.4.4a) ; vérifié par l'interface : supprimer le cours puis « Annuler » ramène le devoir dans la
+  fiche, lien compris.
+- **D15** : rien dans la vue jour.
+
+**Tests** : 1 594 tests Vitest (1 576 avant, + 18) : 17 sur l'interface (`CourseHomework.test.tsx` : D9 sans
+doublon ni devoir fait, d'une autre matière ou lié à un autre cours ; matière archivée ; « Fait », « Annuler »,
+refus ; ajout lié, autre matière, abandon ; modification, changement de matière d'un devoir, suppression et
+« Annuler » ; onglet Devoirs ; D13 avec « Annuler », refus et cours sans devoir ; suppression du cours puis
+« Annuler »), 1 sur le changement de jour et de matière ensemble. e2e : 3 scénarios au format téléphone
+(`course-homework.spec.ts` : vrais touchers sur « Annuler », zone tactile du « ＋ », pas de défilement horizontal,
+rechargement) ; axe : fiche avec devoirs, message, feuille d'un devoir lié, avertissements (clair et sombre).

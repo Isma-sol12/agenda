@@ -19,6 +19,11 @@
      une saisie modifiée.
    - Supprimer (modification seulement) : confirmation, puis « Annuler »
      dans le message (géré par la page).
+   - Lien avec un cours (étape 3.4.4) : depuis la fiche d'un cours, la
+     matière est déjà choisie et le nouveau devoir est lié à ce cours (D11).
+     La feuille d'un devoir lié indique son cours ; choisir une autre
+     matière prévient que le lien sera retiré (D12) — le dépôt refuse de
+     toute façon un lien vers un cours d'une autre matière.
    ========================================================= */
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import type { ReadyDatabase } from "../../db/open";
@@ -27,6 +32,7 @@ import { isoWeekday, localDateOf } from "../../domain/dates";
 import { formatShortTime } from "../../domain/display-time";
 import { localTimeOf } from "../../domain/times";
 import type { Id, LocalDate } from "../../domain/schemas/common";
+import type { Course } from "../../domain/schemas/course";
 import type { Homework } from "../../domain/schemas/homework";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
@@ -34,6 +40,7 @@ import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
 import { DateField } from "../../ui/components/DateField";
 import { Sheet } from "../../ui/components/Sheet";
 import { TextField } from "../../ui/components/TextField";
+import { live } from "../../services/queries/common";
 import { shortDate, weekdayLabel } from "../schedule/schedule";
 import { subjectName } from "../subjects/subjects";
 import { addHomework, deleteHomework, updateHomework } from "./actions";
@@ -68,6 +75,8 @@ interface Props {
   homework?: Homework;
   /** Matière déjà choisie pour un nouveau devoir. */
   subjectId?: Id;
+  /** Nouveau devoir donné dans ce cours (fiche du cours) : matière choisie, devoir lié au cours. */
+  course?: Course;
   now: Date;
   onClose: () => void;
   onSaved: (saved: Homework, kind: SavedKind) => void;
@@ -85,9 +94,15 @@ function dayLabel(date: LocalDate): string {
   return `${weekdayLabel(isoWeekday(date))} ${shortDate(date)}`;
 }
 
-export function HomeworkForm({ db, data, homework, subjectId, now, onClose, onSaved, onDeleted }: Props) {
+/** « mardi 10h10 » : le cours auquel un devoir est lié. */
+export function courseLabel(course: Pick<Course, "weekday" | "start">): string {
+  return `${weekdayLabel(course.weekday, "long")} ${formatShortTime(course.start)}`;
+}
+
+export function HomeworkForm({ db, data, homework, subjectId, course, now, onClose, onSaved, onDeleted }: Props) {
   const clock = { date: localDateOf(now), time: localTimeOf(now) };
-  const [initial] = useState<HomeworkFormValues>(() => initialHomeworkValues({ ...(homework === undefined ? {} : { homework }), ...(subjectId === undefined ? {} : { subjectId }) }));
+  const preset = course?.subjectId ?? subjectId;
+  const [initial] = useState<HomeworkFormValues>(() => initialHomeworkValues({ ...(homework === undefined ? {} : { homework }), ...(preset === undefined ? {} : { subjectId: preset }) }));
   const [values, setValues] = useState<HomeworkFormValues>(initial);
   const [mode, setMode] = useState<DueMode | undefined>(() => modeOf(initial.dueDate, dueSuggestions(data, initial.subjectId, clock)));
   // « Prochain cours » choisi par l'élève : la date suit la matière choisie ensuite
@@ -115,6 +130,9 @@ export function HomeworkForm({ db, data, homework, subjectId, now, onClose, onSa
   const errors = submitted && !check.ok ? check.errors : {};
   const dirty = values.subjectId !== initial.subjectId || values.text !== initial.text || values.dueDate !== initial.dueDate || values.priority !== initial.priority;
   const length = values.text.length;
+  // Cours lié : celui du devoir modifié, ou celui de la fiche d'où vient un nouveau devoir
+  const linked = editing ? live(data, "courses").find((c) => c.id === homework.courseId) : course;
+  const keepsLink = linked !== undefined && values.subjectId === linked.subjectId;
 
   function chooseSubject(id: string) {
     if (!followsCourse) {
@@ -147,7 +165,9 @@ export function HomeworkForm({ db, data, homework, subjectId, now, onClose, onSa
     if (!check.ok) return;
     setSaving(true);
     try {
-      const saved = homework === undefined ? await addHomework(db, check.input) : await updateHomework(db, homework, check.input);
+      // Nouveau devoir lié seulement s'il garde la matière du cours (D11, D12)
+      const courseId = course !== undefined && check.input.subjectId === course.subjectId ? course.id : undefined;
+      const saved = homework === undefined ? await addHomework(db, check.input, courseId) : await updateHomework(db, homework, check.input);
       onSaved(saved, editing ? "updated" : "added");
     } catch (error) {
       setFailure(homeworkErrorMessage(error));
@@ -216,6 +236,11 @@ export function HomeworkForm({ db, data, homework, subjectId, now, onClose, onSa
             ))}
           </div>
           {errors.subjectId !== undefined && <p id="homework-subject-error" role="alert" className={styles.error}>{errors.subjectId}</p>}
+          {linked !== undefined && (
+            <p className={keepsLink ? styles.courseLink : styles.notice} role="status">
+              {keepsLink ? t("homework.form.course", { course: courseLabel(linked) }) : t("homework.form.courseUnlink", { course: courseLabel(linked) })}
+            </p>
+          )}
         </fieldset>
 
         <TextField

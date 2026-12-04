@@ -62,16 +62,20 @@ export function saveCourse(db: ScheduleDb, input: CourseInput, target: { yearId:
     const fields = courseFields(input, await resolveTeacher(db, input.teacherName));
     if ("course" in target) {
       const { course } = target;
-      if (input.subjectId !== course.subjectId) {
-        for (const h of await db.repositories.homework.list()) {
-          if (h.courseId === course.id) await db.repositories.homework.update(h.id, { courseId: undefined }, { expectedRev: h.rev });
-        }
-      }
+      await unlinkOnSubjectChange(db, course, input);
       return db.repositories.courses.update(course.id, fields, { expectedRev: course.rev });
     }
     const draft = Object.fromEntries(Object.entries({ ...fields, yearId: target.yearId, source: "manual" }).filter(([, v]) => v !== undefined));
     return db.repositories.courses.create(draft as Parameters<typeof db.repositories.courses.create>[0]);
   });
+}
+
+/** D13 : si la matière du cours change, ses devoirs liés perdent leur lien (à appeler DANS la transaction). */
+async function unlinkOnSubjectChange(db: ScheduleDb, course: Course, input: CourseInput): Promise<void> {
+  if (input.subjectId === course.subjectId) return;
+  for (const h of await db.repositories.homework.list()) {
+    if (h.courseId === course.id) await db.repositories.homework.update(h.id, { courseId: undefined }, { expectedRev: h.rev });
+  }
 }
 
 /* ---------- Changement du jour habituel d'un cours ---------- */
@@ -105,6 +109,8 @@ export function saveCourseChangingDay(db: ScheduleDb, input: CourseInput, course
       throw new RepositoryError("conflict", "Exceptions modifiées entre-temps");
     }
     for (const e of now) await db.repositories.courseExceptions.remove(e.id);
+    // Jour ET matière changés ensemble : liens des devoirs retirés aussi (D13)
+    await unlinkOnSubjectChange(db, course, input);
     const teacher = await findOrCreateTeacher(db, input.teacherName);
     const saved = await db.repositories.courses.update(course.id, courseFields(input, teacher.id), { expectedRev: course.rev });
     return { course: saved, previous: course, removed: now, ...(teacher.created && teacher.id !== undefined ? { createdTeacherId: teacher.id } : {}) };

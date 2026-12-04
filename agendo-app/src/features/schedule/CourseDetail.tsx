@@ -5,12 +5,13 @@
    plages (H3–H4), semaine A/B, autres cours de la matière. Actions de
    CE jour-là (annulé, déplacé le même jour ou vers un autre jour,
    rétablir — depuis le jour d'origine comme depuis le nouveau jour),
-   puis modifier ou supprimer le cours. Les devoirs et évaluations liés viendront avec les étapes 3.4
-   et 3.5.
+   puis modifier ou supprimer le cours. « Devoirs pour ce cours » (étape 3.4.4,
+   CourseHomework) ; les évaluations viendront avec l'étape 3.5.
    ========================================================= */
 import { useState, type CSSProperties } from "react";
 import type { ReadyDatabase } from "../../db/open";
 import type { LocalDate } from "../../domain/schemas/common";
+import type { Homework } from "../../domain/schemas/homework";
 import { formatDisplayDate } from "../../domain/display-date";
 import { formatShortTime, formatTimeRange } from "../../domain/display-time";
 import type { ScheduledCourse } from "../../services/queries/schedule";
@@ -19,6 +20,7 @@ import { t } from "../../i18n";
 import { compareText } from "../../utils/compare";
 import { Button } from "../../ui/components/Button";
 import { Sheet } from "../../ui/components/Sheet";
+import { CourseHomework, type CourseHomeworkNotice } from "../homework/CourseHomework";
 import { subjectName } from "../subjects/subjects";
 import { clearException, setException } from "./actions";
 import { scheduleErrorMessage } from "./course-form";
@@ -32,13 +34,19 @@ interface Props {
   schedule: ScheduleData;
   item: ScheduledCourse;
   date: LocalDate;
+  today: LocalDate;
+  /** Message sur un devoir ajouté, modifié ou supprimé depuis la fiche. */
+  homeworkNotice?: CourseHomeworkNotice | undefined;
   onClose: () => void;
   onEdit: () => void;
   onMove: () => void;
   onDelete: () => void;
+  /** Nouveau devoir lié à ce cours (D11). */
+  onAddHomework: () => void;
+  onEditHomework: (homework: Homework) => void;
 }
 
-export function CourseDetail({ db, schedule, item, date, onClose, onEdit, onMove, onDelete }: Props) {
+export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, onClose, onEdit, onMove, onDelete, onAddHomework, onEditHomework }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState<string>();
@@ -111,6 +119,8 @@ export function CourseDetail({ db, schedule, item, date, onClose, onEdit, onMove
         </dl>
 
         {item.weekUncertain && <p className={styles.notice}>{t("course.uncertain", { letter: course.week })}</p>}
+
+        <CourseHomework db={db} data={schedule.data} course={course} subject={subject} sessionDate={session} today={today} notice={homeworkNotice} onAdd={onAddHomework} onEdit={onEditHomework} />
 
         <h3 className={styles.sectionTitle}>{t("course.onDay", { date: formatDisplayDate(date) })}</h3>
         <p className={styles.dayState} role="status">

@@ -352,6 +352,22 @@ describe("changement du jour habituel d'un cours qui a des exceptions", () => {
     expect(course.rev).toBeGreaterThan(ids.mathsCourse.rev); // seuls les champs de suivi avancent
   });
 
+  it("jour ET matière changés ensemble (D13) : liens des devoirs retirés dans la même transaction ; « Annuler » rend le cours, les devoirs restent sans lien", async () => {
+    const { db, ids, input } = await withExceptions();
+    const linked = must(await db.repositories.homework.get(ids.linkedHomework.id));
+    const confirmed = exceptionsOffDay((await db.readDataset()).courseExceptions, ids.mathsCourse, 4);
+    const change = await saveCourseChangingDay(db, { ...input, subjectId: ids.french.id }, ids.mathsCourse, confirmed);
+    expect(change.course.subjectId).toBe(ids.french.id);
+    const h = must(await db.repositories.homework.get(linked.id));
+    expect(h.courseId).toBeUndefined();
+    expect(h.subjectId).toBe(linked.subjectId);
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+    await undoDayChange(db, change);
+    expect(must(await db.repositories.courses.get(ids.mathsCourse.id)).subjectId).toBe(ids.maths.id);
+    expect(must(await db.repositories.homework.get(linked.id)).courseId).toBeUndefined();
+    expect(checkIntegrity(await db.readDataset())).toEqual([]);
+  });
+
   it("nouvel enseignant saisi en même temps : remis à la corbeille par « Annuler »", async () => {
     const { db, ids, input } = await withExceptions();
     const before = await business(db);

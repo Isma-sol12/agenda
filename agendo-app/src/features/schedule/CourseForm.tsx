@@ -12,6 +12,10 @@
    déplacements : ils sont d'abord PRÉSENTÉS un par un, et rien ne change
    sans confirmation explicite (jamais de suppression automatique) ; le
    changement est ensuite annulable (« Annuler » du message).
+   Changer la MATIÈRE d'un cours qui a des devoirs liés (étape 3.4.4,
+   D13) : l'élève est prévenu d'abord ; s'il confirme, les liens sont
+   retirés dans la même transaction que la modification (devoirs gardés,
+   avec leur matière).
    ========================================================= */
 import { useId, useState, type FormEvent } from "react";
 import type { ReadyDatabase } from "../../db/open";
@@ -27,6 +31,7 @@ import { SelectField } from "../../ui/components/SelectField";
 import { Sheet } from "../../ui/components/Sheet";
 import { TextField } from "../../ui/components/TextField";
 import { TimeField } from "../../ui/components/TimeField";
+import { linkedHomework } from "../homework/homework";
 import { subjectName } from "../subjects/subjects";
 import { exceptionsOffDay, saveCourse, saveCourseChangingDay, type DayChange } from "./actions";
 import { checkCourse, initialCourseValues, MAX_ROOM, MAX_TEACHER, overlappingCourses, scheduleErrorMessage, subjectDefaults, type CourseErrors, type CourseFormValues, type CourseInput, type TimeMode } from "./course-form";
@@ -57,6 +62,8 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
   const [saving, setSaving] = useState(false);
   // Changement de jour : exceptions à présenter avant toute modification
   const [pending, setPending] = useState<{ input: CourseInput; exceptions: CourseException[] }>();
+  // Changement de matière d'un cours avec des devoirs liés : à confirmer avant tout (D13)
+  const [subjectChange, setSubjectChange] = useState<{ input: CourseInput; count: number }>();
   const set = (patch: Partial<CourseFormValues>) => setValues((v) => ({ ...v, ...patch }));
   const title = course === undefined ? t("course.new") : t("course.editTitle");
 
@@ -79,16 +86,29 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
       return;
     }
     setErrors({});
-    if (course !== undefined && check.input.weekday !== course.weekday) {
-      const exceptions = exceptionsOffDay(live(schedule.data, "courseExceptions"), course, check.input.weekday);
+    if (course !== undefined && check.input.subjectId !== course.subjectId) {
+      const count = linkedHomework(schedule.data, course.id).length;
+      if (count > 0) {
+        setSubjectChange({ input: check.input, count });
+        return;
+      }
+    }
+    await save(check.input);
+  }
+
+  /** Enregistre (après la confirmation du changement de matière, s'il y en a eu une). */
+  async function save(input: CourseInput) {
+    setSubjectChange(undefined);
+    if (course !== undefined && input.weekday !== course.weekday) {
+      const exceptions = exceptionsOffDay(live(schedule.data, "courseExceptions"), course, input.weekday);
       if (exceptions.length > 0) {
-        setPending({ input: check.input, exceptions });
+        setPending({ input, exceptions });
         return;
       }
     }
     setSaving(true);
     try {
-      const saved = await saveCourse(db, check.input, course === undefined ? { yearId: yearId as NonNullable<typeof yearId> } : { course });
+      const saved = await saveCourse(db, input, course === undefined ? { yearId: yearId as NonNullable<typeof yearId> } : { course });
       onSaved(saved);
     } catch (error) {
       setFailure(scheduleErrorMessage(error));
@@ -104,6 +124,20 @@ export function CourseForm({ db, schedule, course, weekday, onClose, onSaved }: 
       setPending(undefined);
       setFailure(scheduleErrorMessage(error));
     }
+  }
+
+  if (subjectChange !== undefined && course !== undefined) {
+    const next = subjects.find((s) => s.id === subjectChange.input.subjectId);
+    return (
+      <ConfirmDialog
+        open
+        title={t("course.subjectChange.title", { name: subjectName(current as NonNullable<typeof current>) })}
+        message={t("course.subjectChange.text", { count: subjectChange.count, from: subjectName(current as NonNullable<typeof current>), to: subjectName(next as NonNullable<typeof next>) })}
+        confirmLabel={t("course.subjectChange.confirm")}
+        onConfirm={() => save(subjectChange.input)}
+        onCancel={() => setSubjectChange(undefined)}
+      />
+    );
   }
 
   if (pending !== undefined && course !== undefined) {

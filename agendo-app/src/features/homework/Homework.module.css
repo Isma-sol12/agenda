@@ -118,3 +118,26 @@
 .subjectPill input, .dueCard input, .priority input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .subjectPill:has(input:focus-visible), .dueCard:has(input:focus-visible), .priority:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .subjectPill:has(input:disabled), .dueCard:has(input:disabled), .priority:has(input:disabled) { cursor: progress; }
+
+/* « Devoirs pour ce cours » dans la fiche d'un cours (maquette 21-horaire, écran 3 : titre de section et « ＋ » à droite) */
+.courseHomework { display: grid; gap: 6px; }
+.courseHomeworkHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.courseHomeworkTitle { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); }
+.courseHomeworkAdd {
+  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: 50%;
+  background: none; color: var(--color-accent); font-size: 20px; font-weight: 700; cursor: pointer;
+}
+.courseHomeworkAdd:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.courseHomeworkEmpty { font-size: 15px; color: var(--color-text-muted); }
+.courseHomework .textLink { justify-self: start; }
+/* Feuille d'un devoir lié à un cours : rappel discret du cours (D12) */
+.courseLink { margin-top: 6px; font-size: 13px; color: var(--color-text-muted); }
+/* Message dans la fiche du cours (devoir fait, ajouté, modifié, supprimé), avec « Annuler » */
+.courseNoticeRegion:empty { display: none; }
+.courseNotice {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 600;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.courseNotice span { flex: 1; }
+.courseNoticeAction { flex: none; min-height: var(--tap-min); padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--color-accent); font-weight: 800; cursor: pointer; }
+.courseNoticeAction:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

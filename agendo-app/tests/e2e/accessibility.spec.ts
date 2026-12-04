@@ -3,7 +3,8 @@
    sur la version compilée, au format iPhone : chaque onglet, et les
    états de l'onglet Matières (vide, feuille ouverte, erreur, liste,
    message temporaire), l'Horaire (vues, fiche, formulaires, réglages),
-   les Devoirs (groupes, pastille, filtres, message)
+   les Devoirs (groupes, pastille, filtres, message), les devoirs dans la
+   fiche d'un cours (message, feuille d'un devoir lié, avertissements)
    et la modification d'une matière, en thème clair et sombre. Toute violation fait
    échouer la CI.
    ========================================================= */
@@ -289,6 +290,43 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.getByRole("alertdialog").getByRole("button", { name: "Archiver" }).click();
       await expect(page.getByRole("heading", { name: "Archivées (1)" })).toBeVisible();
       await expectNoViolations(page, "matières archivées");
+    });
+
+    test("Horaire et devoirs (3.4.4) : fiche avec ses devoirs et un message, feuille d'un devoir lié, avertissements", async ({ page }) => {
+      await page.clock.install({ time: new Date("2026-12-01T08:00:00+01:00") });
+      await completeCollegeSetup(page);
+      await insertHomework(page, [
+        { subject: "maths", text: "Série 3, ex. 1 à 8", dueDate: "2026-12-01", priority: 3 },
+        { subject: "maths", text: "Relire le chapitre 4", dueDate: "2026-12-04", priority: 1 },
+      ]);
+      await page.goto(`${APP}#/schedule`);
+      await page.reload();
+      await addCourse(page, { subject: "📐 Mathématiques", day: "mardi", from: "H3", to: "H4" });
+      await page.getByRole("button", { name: /^Mathématiques\b.*, mardi 1 déc\.$/ }).click();
+      const section = page.getByRole("dialog", { name: "Mathématiques" }).getByRole("region", { name: "Devoirs pour ce cours" });
+      await expect(section.getByRole("listitem")).toHaveCount(1);
+      await expectNoViolations(page, "fiche d'un cours avec ses devoirs");
+      await section.getByRole("checkbox", { name: "Fait : Série 3, ex. 1 à 8" }).click();
+      await expect(section.getByRole("button", { name: "Annuler" })).toBeVisible();
+      await expectNoViolations(page, "fiche : message avec Annuler, aucun devoir");
+      await section.getByRole("button", { name: "Ajouter un devoir pour ce cours" }).click();
+      const sheet = page.getByRole("dialog", { name: "Nouveau devoir" });
+      await expect(sheet.getByText(/^Lié au cours du mardi /)).toBeVisible();
+      await expectNoViolations(page, "feuille d'un devoir lié au cours");
+      await sheet.getByRole("radio", { name: /Français/ }).click();
+      await expect(sheet.getByText(/ne sera plus lié à ce cours/)).toBeVisible();
+      await expectNoViolations(page, "feuille : avertissement, lien retiré");
+      await sheet.getByRole("radio", { name: /Mathématiques/ }).click();
+      await sheet.getByRole("textbox", { name: "À faire" }).fill("Fiche 12");
+      await sheet.getByRole("radio", { name: /^Demain/ }).click();
+      await sheet.getByRole("button", { name: "Ajouter le devoir" }).click();
+      await expect(section.getByText("« Fiche 12 » ajouté.")).toBeVisible();
+      await page.getByRole("dialog", { name: "Mathématiques" }).getByRole("button", { name: "Modifier le cours" }).click();
+      const edit = page.getByRole("form", { name: "Modifier le cours" });
+      await edit.getByRole("combobox", { name: "Matière" }).selectOption({ label: "📖 Français" });
+      await edit.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(page.getByRole("alertdialog", { name: /Changer la matière/ })).toBeVisible();
+      await expectNoViolations(page, "avertissement : changement de matière du cours");
     });
 
     test("Horaire, compléments : déplacement vers un autre jour (vacances, conflit), semaine A/B datée, reprise, changement de jour", async ({ page }) => {

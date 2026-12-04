@@ -4,7 +4,9 @@
    Vue semaine (hauteur proportionnelle à la durée) et vue jour (cours
    détaillés, pauses, ligne « maintenant »). On change de semaine ou de
    jour avec les flèches ou en balayant. Toucher un cours ouvre sa fiche
-   (annulé ou déplacé ce jour-là, modifier, supprimer).
+   (annulé ou déplacé ce jour-là, modifier, supprimer) et ses devoirs
+   (étape 3.4.4) : la feuille d'un devoir, ouverte depuis la fiche, y
+   ramène une fois fermée, avec son message (et « Annuler ») dans la fiche.
    - Le jour affiché SUIT la date du téléphone tant que l'élève n'a pas
      navigué : à minuit, l'horaire passe seul au jour suivant.
    - Semaine A/B inconnue : les cours A et B sont tous affichés et
@@ -20,6 +22,7 @@ import type { ReadyDatabase } from "../../db/open";
 import { addDays } from "../../domain/dates";
 import type { LocalDate, WeekLetter } from "../../domain/schemas/common";
 import type { Course } from "../../domain/schemas/course";
+import type { Homework } from "../../domain/schemas/homework";
 import type { Subject } from "../../domain/schemas/subject";
 import { localTimeOf } from "../../domain/times";
 import type { ScheduledCourse } from "../../services/queries/schedule";
@@ -29,6 +32,10 @@ import { Button } from "../../ui/components/Button";
 import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
+import { restoreHomework } from "../homework/actions";
+import type { CourseHomeworkNotice } from "../homework/CourseHomework";
+import { excerpt } from "../homework/homework-text";
+import { HomeworkForm, type SavedKind } from "../homework/HomeworkForm";
 import { subjectName } from "../subjects/subjects";
 import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoDayChange } from "./actions";
 import { CourseDetail } from "./CourseDetail";
@@ -85,7 +92,9 @@ function Header({ onAdd }: { onAdd?: (() => void) | undefined }) {
 export type View = "week" | "day";
 
 type Panel =
-  | { kind: "detail"; item: ScheduledCourse; date: LocalDate }
+  | { kind: "detail"; item: ScheduledCourse; date: LocalDate; notice?: CourseHomeworkNotice }
+  /** Feuille d'un devoir ouverte depuis la fiche (nouveau devoir lié au cours, ou modification) ; on revient ensuite à la fiche. */
+  | { kind: "homework"; item: ScheduledCourse; date: LocalDate; homework?: Homework }
   | { kind: "form"; course?: Course; weekday?: number | undefined }
   | { kind: "move"; item: ScheduledCourse; date: LocalDate }
   | { kind: "delete"; course: Course }
@@ -159,6 +168,14 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
         },
       },
     });
+  }
+
+  function homeworkSaved(from: HomeworkPanel, homework: Homework, kind: SavedKind) {
+    setPanel(detailOf(from, { message: t(kind === "added" ? "homework.toast.added" : "homework.toast.updated", { text: excerpt(homework.text) }) }));
+  }
+
+  function homeworkDeleted(from: HomeworkPanel, homework: Homework) {
+    setPanel(detailOf(from, { message: t("homework.toast.deleted", { text: excerpt(homework.text) }), undo: () => restoreHomework(db, homework.id) }));
   }
 
   async function remove(course: Course) {
@@ -243,10 +260,25 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           schedule={schedule}
           item={panel.item}
           date={panel.date}
+          today={today}
+          homeworkNotice={panel.notice}
           onClose={close}
+          onAddHomework={() => setPanel({ kind: "homework", item: panel.item, date: panel.date })}
+          onEditHomework={(homework) => setPanel({ kind: "homework", item: panel.item, date: panel.date, homework })}
           onEdit={() => setPanel({ kind: "form", course: panel.item.course })}
           onMove={() => setPanel({ kind: "move", item: panel.item, date: sessionDateOf(panel.item, panel.date) })}
           onDelete={() => setPanel({ kind: "delete", course: panel.item.course })}
+        />
+      )}
+      {panel?.kind === "homework" && (
+        <HomeworkForm
+          db={db}
+          data={schedule.data}
+          now={now}
+          {...(panel.homework === undefined ? { course: panel.item.course } : { homework: panel.homework })}
+          onClose={() => setPanel(detailOf(panel))}
+          onSaved={(homework, kind) => homeworkSaved(panel, homework, kind)}
+          onDeleted={(homework) => homeworkDeleted(panel, homework)}
         />
       )}
       {panel?.kind === "form" && (
@@ -306,6 +338,13 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
       {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
     </>
   );
+}
+
+type HomeworkPanel = Extract<Panel, { kind: "homework" }>;
+
+/** Retour à la fiche du cours d'où vient la feuille d'un devoir (avec un message, s'il y en a un). */
+function detailOf(panel: HomeworkPanel, notice?: CourseHomeworkNotice): Panel {
+  return { kind: "detail", item: panel.item, date: panel.date, ...(notice === undefined ? {} : { notice }) };
 }
 
 function subjectOf(schedule: ScheduleData, course: Course): Subject {
