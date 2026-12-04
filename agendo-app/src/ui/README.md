@@ -28,7 +28,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |
 | `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) ; toujours au-dessus du message temporaire | `.voile`, `.feuille`, `.tirette` |
 | `ConfirmDialog.tsx` | Confirmation (`alertdialog`) ; focus sur « Annuler » ; boutons bloqués pendant l'action | `.feuille` |
-| `Toast.tsx` | `ToastProvider` / `useToast()` : message temporaire (5 s, 8 s avec « Annuler »), une zone d'annonce unique | — |
+| `Toast.tsx` | `ToastProvider` / `useToast()` : message temporaire (5 s, 8 s avec « Annuler »), une zone d'annonce unique ; placé juste au-dessus de la barre d'onglets, ou au-dessus du bouton flottant s'il y en a un (attribut `data-floating-action`, tailles `--fab-size` et `--fab-gap`) : il ne masque jamais l'un ni l'autre | — |
 
 ## Règles d'accessibilité
 

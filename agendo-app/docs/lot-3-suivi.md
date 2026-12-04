@@ -356,12 +356,21 @@ absent jusqu'à l'étape 3.5.
 
 **Écarts assumés par rapport à la maquette** : trois priorités au lieu de deux (D1, « ! Haute » remplace
 « ❗ Importante ») ; bouton « Annuler » sous « Ajouter le devoir » ; coche sur la matière choisie
-(repère non coloré). Le message temporaire passe quelques secondes par-dessus le bouton « ＋ ».
+(repère non coloré).
+
+**Correction demandée à la relecture : le message temporaire ne masque plus le bouton « ＋ »** (ni la barre
+d'onglets). Quand un bouton flottant est affiché (attribut `data-floating-action`), le message se place
+au-dessus de lui (règle CSS `body:has([data-floating-action])` dans `Toast.module.css`, tailles partagées
+`--fab-size` et `--fab-gap` dans `tokens.css`) ; sans bouton flottant, il reste juste au-dessus de la barre.
+Le bouton, sa position et la barre ne changent pas. Test e2e en thèmes clair et sombre : positions mesurées
+(aucun chevauchement avec le bouton ni la barre), bouton et onglet utilisables pendant le message, et
+placement sans bouton flottant (onglet Horaire) ; le test échoue si la règle est retirée.
 
 **Aucune nouvelle version de la base ni du format de sauvegarde** : les écritures passent par les dépôts
 existants (lot 2).
 
-**Nombre de tests** : 1 546 tests Vitest (1 524 avant, + 22) ; 58 tests e2e (53 + 5), dont 24 contrôles axe
+**Nombre de tests** : 1 546 tests Vitest (1 524 avant, + 22) ; 60 tests e2e (53 + 7, dont les 2 du message
+temporaire), dont 24 contrôles axe
 (feuille vide, erreurs, remplie, date passée, modification, confirmations d'abandon et de suppression, message
 avec « Annuler », en thèmes clair et sombre).
 

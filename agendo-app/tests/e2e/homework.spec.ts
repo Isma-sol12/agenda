@@ -215,3 +215,50 @@ test("hors ligne : ajouter et modifier un devoir, gardés sur l'appareil", async
   expect(stored.find((h) => h.text === "Essay « My hero »")?.priority).toBe(3);
   await context.setOffline(false);
 });
+
+/* ---------- Message temporaire : ne masque ni le bouton « ＋ » ni la barre d'onglets ---------- */
+
+interface Box { x: number; y: number; width: number; height: number }
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`thème ${colorScheme === "light" ? "clair" : "sombre"} : le message passe au-dessus du bouton « ＋ » et de la barre d'onglets, tous deux utilisables`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await openWithHomework(page);
+    const fab = page.getByRole("button", { name: "Ajouter un devoir" });
+    const nav = page.getByRole("navigation");
+    const toast = page.getByRole("status").locator("> div");
+
+    await box(page, "Fiche de lecture ch. 3").click();
+    await expect(toast).toContainText("fait.");
+    // Mesure une fois l'animation d'apparition terminée
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    const [t, f, n] = [must(await toast.boundingBox()), must(await fab.boundingBox()), must(await nav.boundingBox())];
+    expect(overlaps(t, f), "message sur le bouton « ＋ »").toBe(false);
+    expect(overlaps(t, n), "message sur la barre d'onglets").toBe(false);
+    expect(t.y + t.height).toBeLessThanOrEqual(f.y);
+    // Le point le plus haut du bouton et un onglet restent touchables pendant le message
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), { x: f.x + f.width / 2, y: f.y + 2 })).toBe("Ajouter un devoir");
+    await fab.click();
+    await expect(page.getByRole("dialog", { name: "Nouveau devoir" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(toast).toBeVisible();
+    await page.getByRole("link", { name: "Horaire" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaire");
+
+    // Sans bouton flottant (autre onglet) : le message reste juste au-dessus de la barre, sans la couvrir
+    await page.getByRole("link", { name: /^Devoirs/ }).click();
+    await box(page, "Exercices p. 52").click();
+    await expect(toast).toContainText("fait.");
+    await page.getByRole("link", { name: "Horaire" }).click();
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+    const [t2, n2] = [must(await toast.boundingBox()), must(await nav.boundingBox())];
+    expect(overlaps(t2, n2), "message sur la barre d'onglets (sans bouton « ＋ »)").toBe(false);
+    expect(n2.y - (t2.y + t2.height)).toBeLessThan(30);
+  });
+}
+
+function must<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error("élément absent");
+  return value;
+}

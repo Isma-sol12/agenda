@@ -241,7 +241,7 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
       {choices.length > 0 && (
         <>
           <div className={styles.fabSpace} />
-          <button type="button" className={styles.fab} aria-label={t("homework.add")} onClick={add}>
+          <button type="button" className={styles.fab} aria-label={t("homework.add")} onClick={add} data-floating-action="">
             <span aria-hidden="true">{t("homework.addIcon")}</span>
           </button>
         </>

@@ -63,9 +63,9 @@
 
 /* Bouton flottant « ＋ » (maquette .fab), au-dessus de la barre d'onglets */
 .fab {
-  position: fixed; z-index: 25; bottom: calc(var(--tabbar-height) + 18px + env(safe-area-inset-bottom));
+  position: fixed; z-index: 25; bottom: calc(var(--tabbar-height) + var(--fab-gap) + env(safe-area-inset-bottom));
   right: max(16px, calc((100vw - var(--content-max-width)) / 2 + 16px));
-  width: 58px; height: 58px; border-radius: 20px; border: 0; display: grid; place-items: center;
+  width: var(--fab-size); height: var(--fab-size); border-radius: 20px; border: 0; display: grid; place-items: center;
   font-size: 30px; line-height: 1; color: #fff; background: var(--gradient-brand); box-shadow: 0 12px 30px rgba(255, 92, 168, 0.45); cursor: pointer;
 }
 .fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
