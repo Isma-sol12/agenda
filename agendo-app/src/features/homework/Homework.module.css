@@ -3,7 +3,7 @@
    le texte garde la couleur du thème (contraste). Les états ne reposent jamais sur la
    couleur seule : « En retard » est un titre, la priorité est écrite (« ! », « Basse »). */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.title { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.title { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .textLink { display: inline-block; padding: 10px 4px; color: var(--color-accent); font-weight: 700; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 

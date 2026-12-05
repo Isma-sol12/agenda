@@ -10,6 +10,8 @@
 html, body, #root { height: 100%; }
 body {
   font-family: var(--font-family);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   background: var(--color-bg);
   color: var(--color-text);
   -webkit-font-smoothing: antialiased;

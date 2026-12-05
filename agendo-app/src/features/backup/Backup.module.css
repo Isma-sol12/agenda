@@ -1,7 +1,7 @@
 /* Sauvegarde (étape 3.2) : cartes Néon, aperçu, rappel.
    Les avertissements gardent la couleur du texte (contraste) et se signalent par une bordure. */
 .back { display: inline-flex; gap: 6px; align-items: center; min-height: var(--tap-min); color: var(--color-accent); font-weight: 700; }
-.pageTitle { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.pageTitle { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .stack { display: grid; gap: 12px; margin-top: 14px; }
 .cardTitle { display: flex; gap: 8px; align-items: center; font-size: 17px; font-weight: 700; }
 .icon { font-size: 20px; }

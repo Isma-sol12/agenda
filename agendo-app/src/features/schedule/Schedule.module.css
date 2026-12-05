@@ -3,7 +3,7 @@
    le texte garde la couleur du thème (contraste). Les états ne reposent jamais
    sur la couleur seule : « Annulé », « Déplacé », « En cours », « A? » sont écrits. */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.title { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.title { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .headerActions { display: flex; gap: 8px; }
 .round {
   flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: 50%;

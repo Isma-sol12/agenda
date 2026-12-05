@@ -1,7 +1,9 @@
 # ui
 
-Design system **Néon** : jetons, styles de base et composants réutilisables, repris des maquettes
-(`agendo/20b-aujourdhui-v2.html`, `agendo/22-devoirs.html`, `agendo/24-matieres.html`).
+Design system **« Encre et ardoise »** (refonte en cours, voir `docs/refonte-suivi.md`) : jetons, styles de
+base et composants réutilisables. Il remplace progressivement le système « Néon » des maquettes
+(`agendo/20b-aujourdhui-v2.html`, `agendo/22-devoirs.html`, `agendo/24-matieres.html`), qui restent archivées
+sans changement.
 Aucune logique métier ici ; aucun texte en dur (les libellés viennent de l'i18n ou des props).
 Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`).
 
@@ -9,7 +11,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 
 | Fichier | Rôle |
 |---|---|
-| `tokens.css` | Couleurs, rayons, espacements, thèmes sombre et clair (mêmes valeurs que les maquettes) |
+| `tokens.css` | Couleurs « Encre et ardoise », échelle typographique, rayons, espacements, thèmes sombre et clair |
 | `global.css` | Police locale Outfit, styles de base, focus visible, mouvements réduits |
 
 ## Composants (`components/`)
