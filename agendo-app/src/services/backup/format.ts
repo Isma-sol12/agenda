@@ -23,8 +23,35 @@ export const MAX_REPORTED_ISSUES = 20;
 
 /** Migration d'un format n vers n + 1 (données brutes, validées ensuite). */
 export type FormatMigration = (raw: Record<string, unknown>) => Record<string, unknown>;
-/** Migrations publiées, par version de départ. Le format 1 est le premier : aucune pour l'instant. */
-export const FORMAT_MIGRATIONS: Readonly<Record<number, FormatMigration>> = {};
+
+/** Une migration refuse un fichier qui ne respecte pas SA version (ex. champ apparu plus tard). */
+export class FormatMigrationError extends Error {
+  constructor(readonly issues: Array<{ path: string; message: string }>) {
+    super("fichier non conforme à sa version");
+  }
+}
+
+const recordsOf = (value: unknown): Array<Record<string, unknown>> => (Array.isArray(value) ? value.filter(isRecord) : []);
+
+/**
+ * 1 → 2 : rien à transformer (les champs du format 2 sont facultatifs),
+ * mais un fichier qui se dit « 1 » ne peut pas contenir un champ du format 2.
+ */
+export function migrateFormat1To2(raw: Record<string, unknown>): Record<string, unknown> {
+  const content = isRecord(raw["content"]) ? raw["content"] : {};
+  const issues: Array<{ path: string; message: string }> = [];
+  recordsOf(content["courseExceptions"]).forEach((e, i) => {
+    if ("newDate" in e) issues.push({ path: `content.courseExceptions.${String(i)}.newDate`, message: "champ du format 2 dans un fichier de format 1" });
+  });
+  if (isRecord(content["settings"]) && "weekLetterCorrections" in content["settings"]) {
+    issues.push({ path: "content.settings.weekLetterCorrections", message: "champ du format 2 dans un fichier de format 1" });
+  }
+  if (issues.length > 0) throw new FormatMigrationError(issues);
+  return raw;
+}
+
+/** Migrations publiées, par version de départ. */
+export const FORMAT_MIGRATIONS: Readonly<Record<number, FormatMigration>> = { 1: migrateFormat1To2 };
 
 export type ParseError =
   | { code: "tooLarge"; bytes: number; max: number }
@@ -84,7 +111,12 @@ export function migrateFormat(
   for (let v = version; v < current; v++) {
     const migration = migrations[v];
     if (migration === undefined) return { ok: false, error: { code: "migrationMissing", from: v } };
-    value = { ...migration(value), formatVersion: v + 1 };
+    try {
+      value = { ...migration(value), formatVersion: v + 1 };
+    } catch (error) {
+      if (!(error instanceof FormatMigrationError)) throw error;
+      return { ok: false, error: { code: "invalidContent", issues: error.issues.slice(0, MAX_REPORTED_ISSUES), total: error.issues.length } };
+    }
   }
   return { ok: true, value, from: version };
 }

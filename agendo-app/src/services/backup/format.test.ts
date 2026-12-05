@@ -52,7 +52,7 @@ describe("parseBackupText : refus, sans jamais lever d'erreur", () => {
   });
   it("version de format plus récente que l'app, ou invalide", () => {
     const { file } = sampleBackup();
-    expect(parseBackupText(text({ ...file, formatVersion: 2 }))).toEqual({ ok: false, error: { code: "newerFormat", formatVersion: 2 } });
+    expect(parseBackupText(text({ ...file, formatVersion: 3 }))).toEqual({ ok: false, error: { code: "newerFormat", formatVersion: 3 } });
     for (const formatVersion of [0, -1, 1.5, "1", null]) expect(codeOf(text({ ...file, formatVersion }))).toBe("invalidFormatVersion");
     const noVersion: Record<string, unknown> = { ...file };
     Reflect.deleteProperty(noVersion, "formatVersion");
@@ -170,5 +170,42 @@ describe("fichiers", () => {
   });
   it("backupFileName", () => {
     expect(backupFileName("2026-12-03" as LocalDate)).toBe("agendo-2026-12-03.json");
+  });
+});
+
+describe("format 2 (étape 3.3) : compatibilité avec les fichiers du format 1", () => {
+  const v1 = (content: unknown) => text({ ...sampleBackup().file, formatVersion: 1, content });
+
+  it("un fichier du format 1 (sans les nouveaux champs) est toujours lu, puis traité comme un format 2", () => {
+    const { file, content } = sampleBackup();
+    const result = parseBackupText(v1(content));
+    expect(result).toEqual({ ok: true, backup: { ...file, formatVersion: 2 }, integrityIssues: [], sourceFormatVersion: 1 });
+  });
+
+  it("un fichier qui se dit « format 1 » mais contient un champ du format 2 est refusé (jamais accepté en silence)", () => {
+    const { content } = sampleBackup();
+    const exception = { ...make.courseException({ kind: "moved", newStart: "13:00", newEnd: "13:45" }), newDate: "2026-12-03" };
+    const withMove = parseBackupText(v1({ ...content, courseExceptions: [exception] }));
+    expect(withMove).toEqual({ ok: false, error: { code: "invalidContent", total: 1, issues: [{ path: "content.courseExceptions.0.newDate", message: "champ du format 2 dans un fichier de format 1" }] } });
+    const withCorrections = parseBackupText(v1({ ...content, settings: { ...content.settings, weekLetterCorrections: [{ from: "2027-01-04", letter: "B" }] } }));
+    expect(withCorrections).toMatchObject({ ok: false, error: { code: "invalidContent", issues: [{ path: "content.settings.weekLetterCorrections" }] } });
+    // Contenu sans collections ni réglages : la migration ne lève rien, le schéma refuse ensuite
+    expect(codeOf(text({ format: "agendo-backup", formatVersion: 1, content: "x" }))).toBe("invalidContent");
+  });
+
+  it("format 2 : cours déplacé vers un autre jour et corrections A/B lus et gardés tels quels", () => {
+    const { content } = sampleBackup();
+    const exception = { ...make.courseException({ kind: "moved" , newRoom: "B1" }), newDate: "2026-12-03" } as never;
+    const settings = { ...content.settings, weekLetterCorrections: [{ from: "2027-01-04", letter: "B" }] } as never;
+    const result = parseBackupText(text(fileOf({ ...content, courseExceptions: [exception], settings })));
+    expect(result.ok && result.backup.content.courseExceptions[0]).toMatchObject({ newDate: "2026-12-03" });
+    expect(result.ok && result.backup.content.settings?.weekLetterCorrections).toEqual([{ from: "2027-01-04", letter: "B" }]);
+  });
+
+  it("une erreur inattendue d'une migration n'est pas déguisée en refus de contenu", () => {
+    const boom = () => {
+      throw new TypeError("bug");
+    };
+    expect(() => migrateFormat({ formatVersion: 1 }, { 1: boom }, 2)).toThrow("bug");
   });
 });

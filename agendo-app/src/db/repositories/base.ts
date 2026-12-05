@@ -13,9 +13,10 @@
    celui-ci et ajoutent leurs lectures par index.
    ========================================================= */
 import type { CollectionName, CollectionTypes, Dataset, RecordRef } from "../../domain/dataset";
-import { planDeletion, type Detachment } from "../../domain/deletion";
+import { planCourseRelinks, planDeletion, type DetachTrace, type Detachment } from "../../domain/deletion";
 import { newId } from "../../domain/ids";
 import type { Id, Timestamp } from "../../domain/schemas/common";
+import type { Course } from "../../domain/schemas/course";
 import { isLive, type SyncFields } from "../../domain/schemas/sync";
 import { nextStamp, read, write, type DbContext } from "../context";
 import { guardIntegrity, loadDataset, parseStored, readValid, withRecord } from "../dataset-io";
@@ -208,8 +209,12 @@ export class SyncedRepository<K extends CollectionName> {
 
   /**
    * Annule une suppression douce. Si l'enregistrement était la CIBLE d'une
-   * suppression en cascade, ce qui a été supprimé avec lui revient aussi
-   * (les champs détachés, eux, restent vides). Refusé si cela créerait
+   * suppression en cascade, ce qui a été supprimé avec lui revient aussi.
+   * Les champs détachés restent vides, sauf le lien d'un devoir vers un
+   * COURS dont on annule la suppression : il est rétabli si le devoir est
+   * resté exactement tel que la suppression l'a laissé
+   * (domain/deletion.ts, planCourseRelinks). Tout se fait dans UNE
+   * transaction : un échec n'enregistre rien. Refusé si cela créerait
    * une incohérence (par exemple un devoir dont la matière est supprimée).
    */
   restore(id: Id): Promise<Array<CollectionTypes[K]>> {
@@ -220,10 +225,12 @@ export class SyncedRepository<K extends CollectionName> {
       const entries = await this.ctx.db.deletionLog.where("[collection+recordId]").equals([this.collection, id]).toArray();
       const last = entries.filter((e) => e.kind === "softDelete" && e.at === target.deletedAt)[0];
       const refs: RecordRef[] = [{ collection: this.collection, id }];
+      const traces: DetachTrace[] = [];
       if (last !== undefined && last.rootId === id) {
         const batch = await this.ctx.db.deletionLog.where("batchId").equals(last.batchId).toArray();
         for (const e of batch) {
           if (e.kind === "softDelete" && e.recordId !== id) refs.push({ collection: e.collection as CollectionName, id: e.recordId as Id });
+          if (e.kind === "detach" && e.rootId === id) traces.push(e);
         }
       }
       const before = await loadDataset(this.ctx.db);
@@ -242,9 +249,22 @@ export class SyncedRepository<K extends CollectionName> {
         restored.push([ref, next]);
         await this.ctx.db.deletionLog.add({ id: newId(), batchId, kind: "restore", collection: ref.collection, recordId: ref.id, rootId: id, at: stamp });
       }
+      // Cours : liens des devoirs restés tels que la suppression les a laissés
+      if (this.collection === "courses" && traces.length > 0) {
+        // Le cours tel qu'il est SUPPRIMÉ (état d'avant la restauration) : son updatedBy est
+        // l'appareil qui l'a supprimé ; dans `after`, ce serait déjà l'appareil qui restaure
+        const deletedCourse = findIn(before, { collection: "courses", id }) as unknown as Course;
+        for (const homeworkId of planCourseRelinks(after, deletedCourse, traces).relink) {
+          const ref: RecordRef = { collection: "homework", id: homeworkId };
+          const next = validateRecord<SyncFields>("homework", revise(this.ctx, { ...findIn(after, ref), courseId: id } as SyncFields, stamp));
+          after = withRecord(after, "homework", next as never);
+          restored.push([ref, next]);
+          await this.ctx.db.deletionLog.add({ id: newId(), batchId, kind: "restore", collection: "homework", recordId: homeworkId, rootId: id, field: "courseId", at: stamp });
+        }
+      }
       guardIntegrity(before, after);
       for (const [ref, record] of restored) await this.ctx.db.table(ref.collection).put(record);
-      // La cible en premier, puis ce qui revient avec elle
+      // La cible en premier, puis ce qui revient avec elle (devoirs reliés compris)
       return restored.map(([, record]) => record) as Array<CollectionTypes[K]>;
     });
   }

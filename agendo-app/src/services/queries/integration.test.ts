@@ -37,11 +37,11 @@ describe("de la base aux requêtes", () => {
     expect(daySchedule(data, "2026-09-07" as LocalDate)).toMatchObject({ kind: "school", courses: [] });
     expect(homeworkByDueDate(data, "2026-09-07" as LocalDate)[0]?.items[0]?.homework.courseId).toBeUndefined();
 
-    // Restauration du cours : de retour dans l'horaire, mais le devoir ne récupère PAS son ancien cours
+    // Restauration du cours : de retour dans l'horaire ; le devoir, resté intact, retrouve son cours (étape 3.4.4, D14)
     await repos.courses.restore(course.id);
     data = await app.readDataset();
     expect(daySchedule(data, "2026-09-07" as LocalDate)).toMatchObject({ kind: "school", courses: [{ course: { id: course.id } }] });
-    expect(homeworkByDueDate(data, "2026-09-07" as LocalDate)[0]?.items[0]?.homework.courseId).toBeUndefined();
+    expect(homeworkByDueDate(data, "2026-09-07" as LocalDate)[0]?.items[0]?.homework.courseId).toBe(course.id);
 
     // Persistance : même résultat après fermeture et réouverture
     app.close();

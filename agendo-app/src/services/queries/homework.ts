@@ -2,17 +2,20 @@
    Devoirs par échéance
 
    Groupes dans l'ordre des dates : en retard, aujourd'hui, demain,
-   plus tard. Dans un groupe : priorité haute d'abord, puis ordre de
+   cette semaine (jusqu'au dimanche de la semaine en cours), plus tard. Dans un groupe : priorité haute d'abord, puis ordre de
    création. Les devoirs faits sont exclus, sauf demande explicite.
    ========================================================= */
 import type { Dataset } from "../../domain/dataset";
-import { addDays } from "../../domain/dates";
+import { addDays, mondayOf } from "../../domain/dates";
 import type { LocalDate } from "../../domain/schemas/common";
 import type { Homework } from "../../domain/schemas/homework";
 import type { Subject } from "../../domain/schemas/subject";
 import { compareText, live, liveById } from "./common";
 
-export type DueKind = "overdue" | "today" | "tomorrow" | "later";
+export type DueKind = "overdue" | "today" | "tomorrow" | "thisWeek" | "later";
+
+/** Ordre d'affichage des groupes. */
+export const DUE_KINDS: readonly DueKind[] = ["overdue", "today", "tomorrow", "thisWeek", "later"];
 
 export interface HomeworkItem {
   homework: Homework;
@@ -31,10 +34,16 @@ export interface HomeworkQueryOptions {
   includeDone?: boolean;
 }
 
-function kindOf(dueDate: LocalDate, today: LocalDate): DueKind {
+/**
+ * Groupe d'une date limite. « Cette semaine » : après demain et au plus
+ * tard le dimanche de la semaine en cours (vide le samedi et le dimanche :
+ * demain est alors déjà le dernier jour de la semaine, ou la suivante).
+ */
+export function dueKindOf(dueDate: LocalDate, today: LocalDate): DueKind {
   if (dueDate < today) return "overdue";
   if (dueDate === today) return "today";
-  return dueDate === addDays(today, 1) ? "tomorrow" : "later";
+  if (dueDate === addDays(today, 1)) return "tomorrow";
+  return dueDate <= addDays(mondayOf(today), 6) ? "thisWeek" : "later";
 }
 
 /** Devoirs actifs groupés par date d'échéance. */
@@ -49,7 +58,7 @@ export function homeworkByDueDate(data: Dataset, today: LocalDate, options: Home
     .sort(([a], [b]) => compareText(a, b))
     .map(([dueDate, items]) => ({
       dueDate,
-      kind: kindOf(dueDate, today),
+      kind: dueKindOf(dueDate, today),
       items: items.sort(
         (a, b) =>
           b.homework.priority - a.homework.priority ||

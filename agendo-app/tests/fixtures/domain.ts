@@ -129,3 +129,9 @@ export function sampleDataset() {
 export function deleted<T extends object>(record: T): T {
   return { ...record, deletedAt: "2026-12-01T10:00:00.000Z" };
 }
+
+/** Valeur attendue présente dans un test (remplace l'assertion non nulle « ! », interdite par le lint). */
+export function must<T>(value: T | undefined | null): T {
+  if (value === undefined || value === null) throw new Error("valeur attendue absente");
+  return value;
+}

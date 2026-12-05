@@ -40,7 +40,7 @@ describe("exportBackup", () => {
     env.clock.set("2026-12-03T10:00:00.000Z");
     const before = await stateOf(app);
     const { backup, integrityIssues, quarantinedCount } = await app.exportBackup();
-    expect(backup).toMatchObject({ format: "agendo-backup", formatVersion: 1, exportedAt: "2026-12-03T10:00:00.000Z" });
+    expect(backup).toMatchObject({ format: "agendo-backup", formatVersion: 2, exportedAt: "2026-12-03T10:00:00.000Z" });
     expect(backup.content.courses.find((c) => c.id === course.id)?.deletedAt).toBeDefined();
     expect(backup.content.courseExceptions.find((e) => e.id === exception.id)?.deletedAt).toBeDefined();
     expect(backup.content.deletionLog).toHaveLength(before.log.length);
@@ -88,9 +88,11 @@ describe("importBackup : aller-retour vers un autre appareil", () => {
     expect(targetState.log).toEqual(sourceState.log);
     expect(targetState.data.settings?.deviceId).not.toBe(DEVICE);
 
-    // Le cours supprimé revient avec son exception, comme sur l'appareil d'origine
+    // Le cours supprimé revient avec son exception, comme sur l'appareil d'origine ; le journal, venu avec la
+    // sauvegarde, permet aussi de rétablir le lien du devoir resté intact (étape 3.4.4, D14)
     const restored = await target.repositories.courses.restore(source.course.id);
-    expect(restored.map((r) => r.id)).toEqual([source.course.id, source.exception.id]);
+    expect(restored.map((r) => r.id)).toEqual([source.course.id, source.exception.id, source.homework.id]);
+    expect((await target.repositories.homework.get(source.homework.id))?.courseId).toBe(source.course.id);
     expect((await target.repositories.courseExceptions.get(source.exception.id))?.deletedAt).toBeUndefined();
 
     const reloaded = await stateOf(target);
@@ -116,7 +118,7 @@ describe("importBackup : remplacement et copie de sécurité", () => {
     expect(after.settings).toMatchObject({ language: "fr", currentYearId: year.id, deviceId: app.ctx.deviceId });
 
     const [snapshot] = await app.listSnapshots();
-    expect(snapshot).toMatchObject({ id: snapshotId, reason: "beforeImport", fromVersion: 1, toVersion: 1, restorable: true });
+    expect(snapshot).toMatchObject({ id: snapshotId, reason: "beforeImport", fromVersion: 2, toVersion: 2, restorable: true });
     expect(snapshot?.counts.years).toEqual({ live: 1, deleted: 0 });
 
     // Annuler l'import : on retrouve exactement l'état d'avant

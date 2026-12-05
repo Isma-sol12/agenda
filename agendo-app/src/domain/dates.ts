@@ -95,17 +95,57 @@ export function mondayOf(date: LocalDate): LocalDate {
 
 /* ---------- Semaines A/B ---------- */
 
+/** Correction datée : à partir du lundi `from`, la semaine est `letter` (puis A et B alternent). */
+export interface WeekLetterCorrection {
+  from: LocalDate;
+  letter: WeekLetter;
+}
+
 /**
- * Lettre de la semaine qui contient `date`, sachant que la semaine
- * contenant `weekAReference` est une semaine A.
+ * Alternance A/B de l'élève : une référence (n'importe quel jour d'une
+ * semaine A) et des corrections datées (reprise après des vacances).
+ * Une correction ne change JAMAIS les semaines qui la précèdent.
+ */
+export interface WeekAlternation {
+  reference?: LocalDate | undefined;
+  corrections?: readonly WeekLetterCorrection[] | undefined;
+}
+
+/** Référence seule (ancienne forme) ou alternation complète. */
+export type WeekSource = LocalDate | WeekAlternation | undefined;
+
+function alternationOf(source: WeekSource): WeekAlternation {
+  return typeof source === "string" ? { reference: source } : (source ?? {});
+}
+
+/** Correction qui s'applique à la semaine de `date` (la plus récente qui la précède), s'il y en a une. */
+export function correctionFor(date: LocalDate, corrections: readonly WeekLetterCorrection[] | undefined): WeekLetterCorrection | undefined {
+  const monday = mondayOf(date);
+  let found: WeekLetterCorrection | undefined;
+  for (const c of corrections ?? []) {
+    if (mondayOf(c.from) <= monday && (found === undefined || c.from > found.from)) found = c;
+  }
+  return found;
+}
+
+/**
+ * Lettre de la semaine qui contient `date`.
  *
  * L'alternance suit le calendrier, semaine après semaine, y compris
- * pendant les vacances. Le jour de référence peut être n'importe quel
- * jour de sa semaine. Retourne `null` si aucune référence n'est connue.
+ * pendant les vacances, à partir de la correction la plus récente qui
+ * précède la date ; sans correction, à partir de la référence (la
+ * semaine qui la contient est une semaine A). Retourne `null` si rien
+ * n'est connu pour cette semaine (jamais devinée).
  */
-export function weekLetterOf(date: LocalDate, weekAReference: LocalDate | undefined): WeekLetter | null {
-  if (weekAReference === undefined) return null;
-  const weeks = diffDays(mondayOf(weekAReference), mondayOf(date)) / 7;
+export function weekLetterOf(date: LocalDate, source: WeekSource): WeekLetter | null {
+  const { reference, corrections } = alternationOf(source);
+  const correction = correctionFor(date, corrections);
+  if (correction !== undefined) {
+    const weeks = diffDays(mondayOf(correction.from), mondayOf(date)) / 7;
+    return weeks % 2 === 0 ? correction.letter : correction.letter === "A" ? "B" : "A";
+  }
+  if (reference === undefined) return null;
+  const weeks = diffDays(mondayOf(reference), mondayOf(date)) / 7;
   return weeks % 2 === 0 ? "A" : "B";
 }
 
@@ -114,16 +154,12 @@ export type WeekMatch = "yes" | "no" | "unknown";
 
 /**
  * Indique si un cours au rythme `pattern` a lieu la semaine de `date`.
- * « unknown » : le cours est A ou B mais la référence des semaines n'est pas réglée.
+ * « unknown » : le cours est A ou B mais la semaine A/B n'est pas connue.
  * L'interface doit alors le signaler au lieu de deviner.
  */
-export function weekPatternMatches(
-  pattern: WeekPattern,
-  date: LocalDate,
-  weekAReference: LocalDate | undefined,
-): WeekMatch {
+export function weekPatternMatches(pattern: WeekPattern, date: LocalDate, source: WeekSource): WeekMatch {
   if (pattern === "AB") return "yes";
-  const letter = weekLetterOf(date, weekAReference);
+  const letter = weekLetterOf(date, source);
   if (letter === null) return "unknown";
   return letter === pattern ? "yes" : "no";
 }

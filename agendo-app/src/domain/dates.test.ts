@@ -16,6 +16,7 @@ import {
   timestampOf,
   toDayNumber,
   tryLocalDate,
+  correctionFor,
   weekLetterOf,
   weekPatternMatches,
   type DateRange,
@@ -146,6 +147,52 @@ describe("semaines A/B", () => {
     expect(weekPatternMatches("B", a, ref)).toBe("no");
     expect(weekPatternMatches("A", b, ref)).toBe("no");
     expect(weekPatternMatches("B", b, ref)).toBe("yes");
+  });
+});
+
+describe("semaines A/B : corrections datées (reprise après des vacances)", () => {
+  const reference = d("2026-08-24"); // semaine A
+  // Sans correction, le 4 janvier 2027 serait une semaine B ; l'élève corrige : c'est une A.
+  const corrections = [{ from: d("2027-01-04"), letter: "A" as const }];
+  const source = { reference, corrections };
+  it("les semaines AVANT la correction ne changent jamais", () => {
+    for (const v of ["2026-08-24", "2026-12-14", "2026-12-21", "2026-12-28", "2027-01-03"]) {
+      expect(weekLetterOf(d(v), source)).toBe(weekLetterOf(d(v), reference));
+    }
+  });
+  it("à partir de la correction, l'alternance repart de la lettre choisie", () => {
+    expect(weekLetterOf(d("2027-01-03"), reference)).toBe("A");
+    expect(weekLetterOf(d("2027-01-04"), reference)).toBe("B");
+    expect(weekLetterOf(d("2027-01-04"), source)).toBe("A");
+    expect(weekLetterOf(d("2027-01-10"), source)).toBe("A"); // dimanche de la même semaine
+    expect(weekLetterOf(d("2027-01-11"), source)).toBe("B");
+    expect(weekLetterOf(d("2027-01-18"), source)).toBe("A");
+  });
+  it("la correction la plus récente qui précède la date s'applique ; l'ordre de la liste est sans effet", () => {
+    const two = [{ from: d("2027-02-22"), letter: "B" as const }, ...corrections];
+    expect(correctionFor(d("2027-02-21"), two)).toEqual(corrections[0]);
+    expect(correctionFor(d("2027-02-24"), two)).toEqual(two[0]);
+    expect(correctionFor(d("2027-01-03"), two)).toBeUndefined();
+    expect(correctionFor(d("2027-01-03"), undefined)).toBeUndefined();
+    expect(weekLetterOf(d("2027-02-15"), { reference, corrections: two })).toBe("A");
+    expect(weekLetterOf(d("2027-02-22"), { reference, corrections: two })).toBe("B");
+    expect(weekLetterOf(d("2027-03-01"), { reference, corrections: two })).toBe("A");
+  });
+  it("sans référence : inconnu avant la correction, connu à partir d'elle", () => {
+    expect(weekLetterOf(d("2026-12-30"), { corrections })).toBeNull();
+    expect(weekLetterOf(d("2027-01-12"), { corrections })).toBe("B");
+    expect(weekLetterOf(d("2026-12-30"), {})).toBeNull();
+    expect(weekPatternMatches("A", d("2026-12-30"), { corrections })).toBe("unknown");
+    expect(weekPatternMatches("A", d("2027-01-05"), { corrections })).toBe("yes");
+  });
+  it("propriété : une correction ne modifie aucune semaine qui la précède", () => {
+    fc.assert(
+      fc.property(date, date, date, fc.constantFrom("A" as const, "B" as const), (x, r, from, letter) => {
+        const corrected = weekLetterOf(x, { reference: r, corrections: [{ from: mondayOf(from), letter }] });
+        if (mondayOf(x) < mondayOf(from)) return corrected === weekLetterOf(x, r);
+        return corrected === (diffDays(mondayOf(from), mondayOf(x)) % 14 === 0 ? letter : letter === "A" ? "B" : "A");
+      }),
+    );
   });
 });
 

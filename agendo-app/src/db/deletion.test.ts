@@ -78,13 +78,14 @@ describe("restauration", () => {
     const { app, repos, s } = await setup();
     await repos.courses.remove(s.course.id);
     const restored = await repos.courses.restore(s.course.id);
-    expect(restored.map((r) => r.id)).toEqual([s.course.id, s.exception.id]);
+    expect(restored.map((r) => r.id)).toEqual([s.course.id, s.exception.id, s.homework.id]);
     expect(await repos.courses.get(s.course.id)).toMatchObject({ rev: 3 });
     expect(await repos.courseExceptions.get(s.exception.id)).toMatchObject({ rev: 3 });
-    // Le devoir détaché reste détaché (choix explicite, documenté)
-    expect(await repos.homework.get(s.homework.id)).not.toHaveProperty("courseId");
+    // Le devoir, resté tel que la suppression l'a laissé, retrouve son lien (étape 3.4.4, D14)
+    expect(await repos.homework.get(s.homework.id)).toMatchObject({ courseId: s.course.id, rev: 3 });
     const restores = (await app.ctx.db.deletionLog.toArray()).filter((e) => e.kind === "restore");
-    expect(restores.map((e) => e.recordId).sort()).toEqual([s.course.id, s.exception.id].sort());
+    expect(restores.map((e) => e.recordId).sort()).toEqual([s.course.id, s.exception.id, s.homework.id].sort());
+    expect(restores.find((e) => e.recordId === s.homework.id)).toMatchObject({ collection: "homework", field: "courseId", rootId: s.course.id });
     expect(new Set(restores.map((e) => e.batchId)).size).toBe(1);
   });
   it("restaurer un élément de la cascade seul est refusé si son parent est encore supprimé", async () => {
@@ -100,7 +101,7 @@ describe("restauration", () => {
     // L'exception a été supprimée une seconde fois par ailleurs (autre horodatage)
     const exception = await repos.courseExceptions.getIncludingDeleted(s.exception.id);
     await app.ctx.db.courseExceptions.put({ ...exception, deletedAt: "2026-09-01T09:00:00.000Z" } as never);
-    expect((await repos.courses.restore(s.course.id)).map((r) => r.id)).toEqual([s.course.id]);
+    expect((await repos.courses.restore(s.course.id)).map((r) => r.id)).toEqual([s.course.id, s.homework.id]);
     expect(await repos.courseExceptions.get(s.exception.id)).toBeUndefined();
   });
   it("supprimé sans journal (par exemple par un import) : seul l'enregistrement revient", async () => {

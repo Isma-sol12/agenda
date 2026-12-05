@@ -124,7 +124,7 @@ describe("mode secours", () => {
     const { factory } = env;
     // Base v2 (plus récente) : mode secours
     const { MIGRATIONS } = await import("./migrations");
-    (await openReady(env, { migrations: [...MIGRATIONS, { version: 2, description: "x", stores: {} }] })).close();
+    (await openReady(env, { migrations: [...MIGRATIONS, { version: 3, description: "x", stores: {} }] })).close();
     const rescue = await openRescue(env);
     const other = { format: "agendo-raw-export" as const, databaseName: "autre", idbVersion: 20, exportedAt: "", stores: {} };
     await expect(rescue.reset(other)).rejects.toThrow(/exporter d'abord/);

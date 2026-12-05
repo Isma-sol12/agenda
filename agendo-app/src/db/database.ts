@@ -48,6 +48,10 @@ export class AgendoDatabase extends Dexie {
       ...(options.indexedDB === undefined ? {} : { indexedDB: options.indexedDB }),
       ...(options.IDBKeyRange === undefined ? {} : { IDBKeyRange: options.IDBKeyRange }),
     });
-    applyMigrations(this, options.migrations ?? MIGRATIONS, options.now ?? systemNow);
+    this.migrations = options.migrations ?? MIGRATIONS;
+    applyMigrations(this, this.migrations, options.now ?? systemNow);
   }
+
+  /** Versions déclarées : servent aussi à savoir si une ancienne copie de sécurité est restaurable. */
+  readonly migrations: readonly Migration[];
 }

@@ -56,13 +56,18 @@ export const CourseExceptionSchema = z
     newRoom: textSchema(20).optional(),
     newStart: LocalTimeSchema.optional(),
     newEnd: LocalTimeSchema.optional(),
+    /** Déplacé vers un autre jour, pour cette date seulement (format de sauvegarde 2). */
+    newDate: LocalDateSchema.optional(),
     note: textSchema(200).optional(),
   })
   .superRefine((v, ctx) => {
     checkSyncChronology(v, ctx);
-    const changes = [v.newRoom, v.newStart, v.newEnd].filter((x) => x !== undefined).length;
+    const changes = [v.newRoom, v.newStart, v.newEnd, v.newDate].filter((x) => x !== undefined).length;
     if (v.kind === "cancelled" && changes > 0) {
       ctx.addIssue({ code: "custom", path: ["kind"], message: "un cours annulé n'a ni nouvelle salle ni nouvel horaire" });
+    }
+    if (v.newDate !== undefined && v.newDate === v.date) {
+      ctx.addIssue({ code: "custom", path: ["newDate"], message: "la nouvelle date est la date d'origine" });
     }
     if (v.kind === "moved" && changes === 0) {
       ctx.addIssue({ code: "custom", path: ["kind"], message: "un cours déplacé a une nouvelle salle ou un nouvel horaire" });

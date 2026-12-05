@@ -1,7 +1,12 @@
-/* Coquille : contenu de la page active + barre d'onglets */
+/* Coquille : contenu de la page active + barre d'onglets, horloge et messages partagés */
 import { Outlet } from "react-router";
 import { TabBar, type TabItem } from "../ui/components/TabBar";
+import { useHomeworkBadge } from "../features/homework/useHomeworkBadge";
+import { ToastProvider } from "../ui/components/Toast";
 import { t } from "../i18n";
+import { SetupGate } from "../features/setup/SetupGate";
+import { BackupReminder } from "../features/backup/BackupReminder";
+import { ClockProvider } from "./clock";
 import styles from "./AppShell.module.css";
 
 const TABS: TabItem[] = [
@@ -12,13 +17,28 @@ const TABS: TabItem[] = [
   { to: "/subjects", label: t("nav.subjects"), icon: <><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></> },
 ];
 
+/** Barre d'onglets ; pastille des Devoirs : à rendre aujourd'hui ou en retard (étape 3.4). */
+function NavBar() {
+  const count = useHomeworkBadge();
+  const items = TABS.map((tab) => (tab.to === "/homework" ? { ...tab, badge: { count, label: t("nav.homeworkBadge", { count }) } } : tab));
+  return <TabBar items={items} ariaLabel={t("nav.label")} />;
+}
+
+/** Coquille : une horloge et une zone de messages communes à tous les onglets (lot 3.0) ; premier lancement d'abord (3.1) ; rappel d'export (3.2) ; pastille des Devoirs (3.4). */
 export function AppShell() {
   return (
-    <div className={styles.shell}>
-      <main className={styles.main}>
-        <Outlet />
-      </main>
-      <TabBar items={TABS} ariaLabel={t("nav.label")} />
-    </div>
+    <ClockProvider>
+      <ToastProvider>
+        <SetupGate>
+          <div className={styles.shell}>
+            <main className={styles.main}>
+              <BackupReminder />
+              <Outlet />
+            </main>
+            <NavBar />
+          </div>
+        </SetupGate>
+      </ToastProvider>
+    </ClockProvider>
   );
 }

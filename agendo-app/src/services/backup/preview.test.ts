@@ -10,7 +10,7 @@ describe("previewBackup", () => {
     const { file } = sampleBackup();
     const current = { ...contentOf(emptyDataset()), subjects: [make.subject(), deleted(make.subject())] };
     const preview = previewBackup({ backup: file, integrityIssues: [], sourceFormatVersion: 1 }, current);
-    expect(preview).toMatchObject({ exportedAt: file.exportedAt, formatVersion: 1, sourceFormatVersion: 1, hasProfile: true, hasSettings: true, replacesData: true, integrityIssues: [] });
+    expect(preview).toMatchObject({ exportedAt: file.exportedAt, formatVersion: 2, sourceFormatVersion: 1, hasProfile: true, hasSettings: true, replacesData: true, integrityIssues: [] });
     expect(preview.incoming.grades).toEqual({ live: 2, deleted: 0 });
     expect(preview.current.subjects).toEqual({ live: 1, deleted: 1 });
   });

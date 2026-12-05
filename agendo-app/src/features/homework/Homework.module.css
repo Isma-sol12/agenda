@@ -1,0 +1,143 @@
+/* Onglet Devoirs (étape 3.4, maquette agendo/22-devoirs.html).
+   La couleur de la matière (--c) ne sert qu'au contour et au remplissage de la case :
+   le texte garde la couleur du thème (contraste). Les états ne reposent jamais sur la
+   couleur seule : « En retard » est un titre, la priorité est écrite (« ! », « Basse »). */
+.header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.title { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.textLink { display: inline-block; padding: 10px 4px; color: var(--color-accent); font-weight: 700; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Filtres (maquette : pastilles « À faire », « En retard · 1 », « Faits », « Matière ▾ ») */
+.filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.statusGroup { display: flex; gap: 6px; flex-shrink: 0; }
+.chip {
+  flex-shrink: 0; min-height: var(--tap-min); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer;
+}
+/* Texte violet légèrement foncé (clair) ou éclairci (sombre) : contraste AA sur le fond teinté */
+.chip[aria-pressed="true"] { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+.chip:focus-visible, .select:focus-visible, .check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.select {
+  flex-shrink: 0; min-height: var(--tap-min); max-width: 60vw; padding: 6px 28px 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cc0' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--color-border); color: var(--color-text); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer;
+}
+.select.active { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+
+/* Groupes */
+.section { margin: 16px 4px 7px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); }
+.section.late { color: var(--color-danger); }
+.list { list-style: none; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); }
+.row { position: relative; display: flex; align-items: center; gap: 11px; padding: 11px 13px 11px 4px; background: var(--color-surface-solid); }
+.row + .row { border-top: 1px solid var(--color-border); }
+.row.late { box-shadow: inset 3px 0 0 var(--color-danger); }
+
+/* Case « Fait » : case native (clavier, lecteurs d'écran) habillée comme la maquette, zone tactile de 44 px */
+.checkArea { flex-shrink: 0; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); }
+.check {
+  appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0;
+  border-radius: 9px; border: 2.5px solid var(--c, var(--color-accent)); background: transparent; cursor: pointer;
+}
+.check:checked { background: var(--c, var(--color-accent)); }
+.check:checked::after { content: "✓"; color: #fff; font-weight: 800; font-size: 14px; line-height: 1; }
+.check:disabled { cursor: progress; }
+
+.text { flex: 1; min-width: 0; }
+.text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-size: 15px; font-weight: 600; white-space: pre-line; overflow-wrap: anywhere; }
+.text small { display: block; margin-top: 2px; font-size: 12px; color: var(--color-text-muted); }
+.row.done .text b { text-decoration: line-through; color: var(--color-text-muted); }
+
+.tag { flex-shrink: 0; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag.high { background: var(--gradient-brand); color: #fff; }
+.tag.low { background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); }
+
+.when { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
+.when b { display: block; font-size: 13px; color: var(--color-text); }
+.row.late .when, .row.late .when b { color: var(--color-danger); }
+
+.resetRow { display: flex; justify-content: center; margin-top: 8px; }
+
+/* Toucher le texte d'une ligne : modifier le devoir (la case « Fait » reste à part) */
+.edit { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 8px; }
+.edit:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+/* Bouton flottant « ＋ » (maquette .fab), au-dessus de la barre d'onglets */
+.fab {
+  position: fixed; z-index: 25; bottom: calc(var(--tabbar-height) + var(--fab-gap) + env(safe-area-inset-bottom));
+  right: max(16px, calc((100vw - var(--content-max-width)) / 2 + 16px));
+  width: var(--fab-size); height: var(--fab-size); border-radius: 20px; border: 0; display: grid; place-items: center;
+  font-size: 30px; line-height: 1; color: #fff; background: var(--gradient-brand); box-shadow: 0 12px 30px rgba(255, 92, 168, 0.45); cursor: pointer;
+}
+.fab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
+/* Place laissée sous la liste : le bouton ne cache jamais le dernier devoir */
+.fabSpace { height: 72px; }
+
+/* Feuille d'ajout et de modification (maquette : bloc « Ajout rapide ») */
+.form { display: grid; gap: 4px; }
+.fieldset { border: 0; min-width: 0; margin-top: 12px; padding: 0; }
+.legend { display: block; padding: 0; margin: 0 4px 6px; font-size: 12px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+.error { margin: 6px 4px 0; font-size: 14px; font-weight: 600; color: var(--color-danger); }
+.notice {
+  margin-top: 8px; padding: 10px 12px; border-radius: 14px; font-size: 14px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 60%, transparent);
+  background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-solid));
+}
+.actions { display: grid; gap: 10px; margin-top: 16px; }
+
+/* Pastilles de matière (.puces-matieres) : radios natifs, la couleur ne sert que de repère */
+.subjectPills { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px 4px; }
+.subjectPill {
+  position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 8px 12px; border-radius: 14px;
+  font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; color: var(--color-text);
+  background: color-mix(in srgb, var(--c) 14%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+.subjectPill:has(input:checked) { background: color-mix(in srgb, var(--c) 35%, transparent); border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+/* Le choix ne repose pas sur la couleur seule : bordure épaisse + coche */
+/* Texte de remplacement vide : la coche n'est pas lue (le bouton radio dit déjà « coché ») */
+.subjectPill:has(input:checked)::after { content: "✓"; content: "✓" / ""; font-weight: 800; }
+
+/* Dates rapides (.dates-rapides) */
+.dueCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 7px; }
+.dueCard {
+  position: relative; display: block; min-height: var(--tap-min); padding: 9px 4px; border-radius: 14px; text-align: center; cursor: pointer;
+  font-size: 14px; font-weight: 700; background: var(--color-surface); border: 1.5px solid var(--color-border);
+}
+.dueCard small { display: block; font-size: 12px; font-weight: 500; color: var(--color-text-muted); }
+.dueCard:has(input:checked) { border-color: transparent; background: linear-gradient(var(--color-surface-solid), var(--color-surface-solid)) padding-box, var(--gradient-brand) border-box; }
+.dueCard:has(input:checked) small { color: var(--color-text); }
+
+/* Priorité (.priorite) */
+.priorities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.priority {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tap-min); padding: 10px 4px; border-radius: 14px;
+  font-size: 14px; font-weight: 700; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.priority:has(input:checked) { background: var(--gradient-brand); color: #fff; border-color: transparent; }
+
+/* Radios natifs invisibles qui couvrent la pastille ou la carte (clavier, lecteurs d'écran) */
+.subjectPill input, .dueCard input, .priority input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.subjectPill:has(input:focus-visible), .dueCard:has(input:focus-visible), .priority:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.subjectPill:has(input:disabled), .dueCard:has(input:disabled), .priority:has(input:disabled) { cursor: progress; }
+
+/* « Devoirs pour ce cours » dans la fiche d'un cours (maquette 21-horaire, écran 3 : titre de section et « ＋ » à droite) */
+.courseHomework { display: grid; gap: 6px; }
+.courseHomeworkHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.courseHomeworkTitle { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); }
+.courseHomeworkAdd {
+  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border: 0; border-radius: 50%;
+  background: none; color: var(--color-accent); font-size: 20px; font-weight: 700; cursor: pointer;
+}
+.courseHomeworkAdd:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.courseHomeworkEmpty { font-size: 15px; color: var(--color-text-muted); }
+.courseHomework .textLink { justify-self: start; }
+/* Feuille d'un devoir lié à un cours : rappel discret du cours (D12) */
+.courseLink { margin-top: 6px; font-size: 13px; color: var(--color-text-muted); }
+/* Message dans la fiche du cours (devoir fait, ajouté, modifié, supprimé), avec « Annuler » */
+.courseNoticeRegion:empty { display: none; }
+.courseNotice {
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 600;
+  background: var(--color-surface); border: 1px solid var(--color-border);
+}
+.courseNotice span { flex: 1; }
+.courseNoticeAction { flex: none; min-height: var(--tap-min); padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--color-accent); font-weight: 800; cursor: pointer; }
+.courseNoticeAction:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

@@ -1,0 +1,15 @@
+/* Feuille du bas (agendo/22-devoirs.html : .voile, .feuille, .tirette) */
+/* Au-dessus du message temporaire (50) : une feuille ouverte n'est jamais masquée par un message */
+.host { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: flex-end; }
+.scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.45); animation: fade 0.18s ease-out; }
+.sheet {
+  position: relative; width: 100%; max-width: var(--content-max-width); margin: 0 auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+  padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-surface-solid); border-top: 1px solid var(--color-border); box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.35);
+  animation: rise 0.22s ease-out;
+}
+.sheet:focus { outline: none; }
+.handle { width: 40px; height: 5px; border-radius: 3px; background: var(--color-border); margin: 0 auto 12px; }
+.title { font-size: 20px; font-weight: 800; }
+@keyframes rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }

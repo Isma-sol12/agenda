@@ -1,0 +1,12 @@
+/* Boutons Néon (agendo/22-devoirs.html : .bouton-principal, .bouton-second) */
+.button {
+  min-height: var(--tap-min); padding: 11px 18px; border-radius: 16px; border: 1px solid transparent;
+  font-size: 15px; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.block { width: 100%; padding: 15px; border-radius: 18px; font-size: 16px; }
+.primary { background: var(--gradient-brand); color: #fff; box-shadow: 0 10px 26px rgba(255, 92, 168, 0.3); }
+.secondary { background: var(--color-surface); border-color: var(--color-border); font-weight: 600; }
+.danger { background: color-mix(in srgb, var(--color-danger) 18%, transparent); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); color: var(--color-danger); }
+.ghost { background: none; color: var(--color-accent); padding-inline: 8px; }
+.button:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+.button[aria-busy="true"] { cursor: wait; }

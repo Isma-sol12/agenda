@@ -11,6 +11,7 @@ import { SettingsSchema } from "./settings";
 import { LessonSlotSetSchema, MAX_LESSON_SLOTS, StudentProfileSchema } from "./student";
 import { SubjectSchema, TeacherSchema } from "./subject";
 import { isLive } from "./sync";
+import { addDays, parseLocalDate } from "../dates";
 import { textSchema, KeySchema } from "./common";
 
 type Raw = Record<string, unknown>;
@@ -201,6 +202,10 @@ describe("CourseException", () => {
     expect(accepts(CourseExceptionSchema, raw.courseException({ kind: "moved", newRoom: "A101" }))).toBe(true);
     expect(accepts(CourseExceptionSchema, raw.courseException({ kind: "moved", newStart: "10:00", newEnd: "10:45" }))).toBe(true);
   });
+  it("accepte un cours déplacé vers un autre jour (seul, ou avec horaire et salle), samedi compris", () => {
+    expect(accepts(CourseExceptionSchema, raw.courseException({ kind: "moved", newDate: "2026-09-19" }))).toBe(true);
+    expect(accepts(CourseExceptionSchema, raw.courseException({ kind: "moved", newDate: "2026-09-17", newStart: "10:00", newEnd: "10:45", newRoom: "A101" }))).toBe(true);
+  });
   it.each([
     ["annulé avec nouvelle salle", { newRoom: "A101" }],
     ["déplacé sans changement", { kind: "moved" }],
@@ -209,6 +214,9 @@ describe("CourseException", () => {
     ["horaire inversé", { kind: "moved", newStart: "10:45", newEnd: "10:00" }],
     ["type inconnu", { kind: "postponed" }],
     ["date invalide", { date: "2026-02-30" }],
+    ["déplacé au même jour", { kind: "moved", newDate: "2026-11-30" }],
+    ["nouvelle date invalide", { kind: "moved", newDate: "2026-02-30" }],
+    ["annulé avec nouvelle date", { newDate: "2026-09-16" }],
   ])("refuse : %s", (_, o) => expect(accepts(CourseExceptionSchema, raw.courseException(o))).toBe(false));
 });
 
@@ -291,6 +299,9 @@ describe("StudentProfile", () => {
     expect(accepts(StudentProfileSchema, raw.profile({ onboardingDoneAt: later }))).toBe(true);
     expect(accepts(StudentProfileSchema, raw.profile({ schoolKey: undefined, customSchoolName: "Lycée X", cantonKey: "other" }))).toBe(true);
   });
+  it("prénom facultatif (étape 3.1)", () => {
+    expect(accepts(StudentProfileSchema, raw.profile({ firstName: undefined }))).toBe(true);
+  });
   it.each([
     ["ni établissement ni nom", { schoolKey: undefined }],
     ["prénom vide", { firstName: "" }],
@@ -316,6 +327,9 @@ describe("LessonSlotSet", () => {
   ])("refuse : %s", (_, o) => expect(accepts(LessonSlotSetSchema, raw.lessonSlotSet(o))).toBe(false));
 });
 
+/** Lundi n semaines après le 4 janvier 2027. */
+const mondayAfter = (n: number): string => addDays(parseLocalDate("2027-01-04"), 7 * n);
+
 describe("Settings", () => {
   it("accepte des réglages complets ou minimaux", () => {
     expect(accepts(SettingsSchema, raw.settings())).toBe(true);
@@ -328,7 +342,17 @@ describe("Settings", () => {
     ["thème inconnu", { theme: "neon" }],
     ["appareil invalide", { deviceId: "iphone" }],
     ["référence A/B invalide", { weekAReference: "lundi" }],
+    ["correction A/B pas un lundi", { weekLetterCorrections: [{ from: "2027-01-05", letter: "A" }] }],
+    ["correction A/B lettre inconnue", { weekLetterCorrections: [{ from: "2027-01-04", letter: "C" }] }],
+    ["correction A/B en double", { weekLetterCorrections: [{ from: "2027-01-04", letter: "A" }, { from: "2027-01-04", letter: "B" }] }],
+    ["correction A/B champ inconnu", { weekLetterCorrections: [{ from: "2027-01-04", letter: "A", note: "x" }] }],
+    ["trop de corrections A/B", { weekLetterCorrections: Array.from({ length: 61 }, (_, i) => ({ from: mondayAfter(i), letter: "A" })) }],
     ["champ inconnu (règles officielles modifiées)", { gradingRules: { rounding: 50 } }],
   ])("refuse : %s", (_, o) => expect(accepts(SettingsSchema, raw.settings(o))).toBe(false));
+  it("accepte des corrections A/B datées (lundis distincts, jusqu'à 60)", () => {
+    expect(accepts(SettingsSchema, raw.settings({ weekLetterCorrections: [] }))).toBe(true);
+    expect(accepts(SettingsSchema, raw.settings({ weekLetterCorrections: [{ from: "2027-01-04", letter: "B" }, { from: "2027-02-22", letter: "A" }] }))).toBe(true);
+    expect(accepts(SettingsSchema, raw.settings({ weekLetterCorrections: Array.from({ length: 60 }, (_, i) => ({ from: mondayAfter(i), letter: "A" })) }))).toBe(true);
+  });
   it("l'appareil de test est valide", () => expect(accepts(SettingsSchema, raw.settings({ deviceId: DEVICE }))).toBe(true));
 });

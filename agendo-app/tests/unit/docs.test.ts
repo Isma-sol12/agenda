@@ -17,7 +17,7 @@ const files = new Set(Object.keys(import.meta.glob(["/src/**/*.{ts,tsx,json,css}
 files.add("/tests/unit/docs.test.ts");
 const vitestConfig = Object.values(import.meta.glob("/vitest.config.ts", { eager: true, query: "?raw", import: "default" }))[0] as string;
 
-const LAYERS = ["db", "domain", "engine", "features", "profiles", "services", "utils"] as const;
+const LAYERS = ["db", "domain", "engine", "features", "profiles", "services", "ui", "utils"] as const;
 const isSource = (path: string) => /\.(ts|tsx)$/.test(path) && !/\.test\.(ts|tsx)$/.test(path) && !path.endsWith("/index.ts") && !path.includes("/data/");
 
 describe("README de chaque couche : tous les fichiers sources sont décrits", () => {

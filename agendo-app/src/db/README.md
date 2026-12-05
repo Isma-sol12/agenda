@@ -11,10 +11,11 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `open.ts` | `openAgendoDatabase()` : base prête, ou **mode secours** (ne lève jamais d'erreur) |
 | `database.ts` | Classe Dexie, tables déclarées |
 | `schema.ts` | Tables, schéma Zod de chaque table synchronisée, formes des tables techniques |
-| `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `storageFull`…) |
-| `migrations/` | Versions de la base ; v1 figée par un test ; copie avant migration ; `migrateRecords` |
+| `errors.ts` | `RepositoryError` et ses codes stables (`validation`, `integrity`, `conflict`, `inUse`, `storageFull`…) |
+| `migrations/` | Versions de la base (1, puis 2 à l'étape 3.3 : mêmes tables, aucune transformation) ; v1 figée par un test ; copie avant migration, restaurable si aucune version intermédiaire ne transforme les données (`snapshotRestorable`) ; `migrateRecords` |
 | `repositories/` | Un dépôt par entité (`base.ts` : écritures validées communes) |
-| `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()` |
+| `context.ts` | Transaction unique `write()`, horloge monotone `nextStamp()`, `onCommit` après chaque écriture validée |
+| `subscriptions.ts` | `createChangeHub()` : prévient les écrans après chaque écriture validée, dans cet onglet et les autres (`BroadcastChannel`, message sans donnée) |
 | `dataset-io.ts` | Lecture validée, garde d'intégrité des écritures |
 | `changes.ts` | `changesSince()` pour la synchronisation future (aucun serveur branché) |
 | `maintenance.ts` | Effacement définitif après 30 jours minimum, journalisé |
@@ -33,14 +34,54 @@ Les champs de suivi ne peuvent pas être fournis par l'appelant. Une modificatio
 réel n'écrit rien. `expectedRev` empêche d'écraser une modification faite entre-temps.
 Plusieurs opérations peuvent être groupées avec `transaction()`.
 
+Après validation de la transaction la plus externe (jamais avant, jamais en cas d'échec), les
+abonnés de `ReadyDatabase.subscribe()` sont prévenus une fois : l'interface relit alors les données
+(`src/app/live.ts`). Un abonné en erreur ne fait jamais passer une écriture réussie pour un échec.
+
+## Année et périodes en une fois (étape 3.1)
+
+`repositories/years.ts` : `savePlan(plan)` crée ou modifie une année ET toutes ses périodes dans une
+seule transaction ; l'intégrité est contrôlée sur l'état final (des dates décalées ensemble ne
+passent jamais par un chevauchement intermédiaire).
+- Une période existante garde son identifiant, donc ses notes, et son poids ; elle est renumérotée
+  dans l'ordre donné. Une nouvelle période reçoit un poids de 100.
+- Une période retirée est supprimée en douceur et journalisée. Si elle contient des notes, tout est
+  refusé avec le code `inUse` (les identifiants des périodes concernées sont dans `details`) : rien
+  n'est écrit.
+- Aucun changement réel : rien n'est écrit.
+
 ## Suppressions
 
 - **Douces** (`deletedAt`), avec la cascade prévue par `domain/deletion.ts`, ou **bloquées**
   (l'archivage est proposé pour une matière ou un enseignant).
 - **Journal** (`deletionLog`) : suppression, détachement, restauration, effacement définitif,
   regroupés par opération (`batchId`).
-- **Restauration** : la cible d'une cascade revient avec ce qui est parti avec elle ; les champs
-  détachés restent vides. Refusée si elle créerait une incohérence.
+- **Restauration** : la cible d'une cascade revient avec ce qui est parti avec elle. Les champs
+  détachés restent vides, sauf le lien devoir → cours quand on annule la suppression d'un cours
+  (étape 3.4.4, D14) : il est rétabli pour chaque devoir resté **exactement** tel que la
+  suppression l'a laissé (`domain/deletion.ts`, `planCourseRelinks`). Informations utilisées : les
+  entrées « detach » du journal (devoir, champ, date de l'écriture ; l'ancienne valeur est le cours,
+  racine de la suppression). Un devoir modifié depuis (sa date de modification n'est plus celle de
+  la suppression : chaque écriture prend une date strictement croissante), supprimé, déjà relié, ou
+  dont la matière est supprimée, archivée ou différente n'est pas touché. Contrôle supplémentaire
+  de l'appareil : le cours est lu **tel qu'il est supprimé** (état d'avant la restauration) ; la
+  suppression n'est « attestée » que si sa dernière révision est la suppression elle-même
+  (`updatedAt === deletedAt ===` date du journal), donc son `updatedBy` désigne l'appareil qui a
+  **supprimé** (et non le dernier appareil qui l'avait modifié avant). Le devoir doit porter ce même
+  `updatedBy`. Sinon (`unverified`, `otherDevice`) : laissé tel quel. Le tout dans **une**
+  transaction : un échec n'enregistre rien. Aucun nouveau champ ni type d'entrée au journal
+  (« restore » avec `field`) : format des sauvegardes inchangé. Refusée si elle créerait une
+  incohérence.
+- **Règle des dates (`nextStamp()`)** : **toute** écriture qui fixe une date (`createdAt`, `updatedAt`,
+  `deletedAt`, `at` du journal…), migrations futures comprises, doit l'obtenir par `nextStamp(ctx)`
+  dans la transaction `write()`. La date est strictement croissante sur la base, même dans la même
+  milliseconde, d'un onglet à l'autre (IndexedDB exécute une transaction lecture-écriture à la fois)
+  ou si l'horloge de l'appareil recule ; un import avance l'horloge au-delà des données importées.
+  La détection « modifié entre-temps » de la restauration repose sur cette règle : une écriture qui
+  la contournerait (date réutilisée ou fabriquée) pourrait passer pour « non modifiée ». Limite
+  connue : entre **appareils** (future synchronisation), deux horloges indépendantes peuvent produire
+  la même date ; le contrôle `updatedBy` le couvre en partie, et un contrôle de version (`rev` du
+  devoir inscrit au journal, format v3) est une **condition préalable** au lot de synchronisation.
 - **Effacement définitif** : seulement après `MIN_RETENTION_DAYS` (30 jours), journalisé pour
   que `changesSince()` le signale.
 

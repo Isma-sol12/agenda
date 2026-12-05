@@ -113,7 +113,7 @@ agendo-app/
 │  │  └─ onboarding/OnboardingFlow.tsx (+ une étape par fichier)
 │  ├─ features/                 ← fonctionnalités métier (composants + hooks + logique)
 │  │  ├─ today/       (résumé, carte héros, conseil, programme, à faire…)
-│  │  ├─ schedule/    (grille, vue jour/semaine, cours annulés)
+│  │  ├─ schedule/    (vues jour/semaine, cours, exceptions, semaine A/B, plages, vacances)
 │  │  ├─ homework/    (liste, ajout rapide, filtres)
 │  │  ├─ assessments/ (évaluations, chapitres à réviser)
 │  │  ├─ grades/      (moyennes, objectif, simulateur, graphique)
@@ -415,6 +415,14 @@ db.version(1).stores({
 - Chaque changement de structure = une nouvelle `db.version(n)` avec une fonction `upgrade()`. **On ne modifie jamais une version déjà publiée.**
 - Chaque migration a un **test** : une base de la version n-1 (jeu de données dans `tests/fixtures/`) est migrée, puis validée par les schémas Zod de la version n.
 - Le format des **sauvegardes** a son propre numéro (`formatVersion`). L'import fait passer un ancien fichier par les migrations successives.
+- **Versions publiées (mise à jour, étape 3.3)** :
+  - base : **1** (lot 2), **2** (étape 3.3, compléments : mêmes tables, aucune transformation ; elle marque
+    l'arrivée de champs qu'une ancienne version ne connaît pas, qui ouvre alors le mode secours
+    « version plus récente » au lieu de mettre ces données en quarantaine). Une copie de sécurité prise
+    avant une version qui ne transforme rien reste restaurable (`snapshotRestorable`) ;
+  - sauvegardes : **1** (lot 2 à 3.3), **2** (cours déplacé vers un autre jour `newDate`, corrections A/B
+    datées `weekLetterCorrections`). Migration 1 → 2 stricte : un fichier « 1 » contenant un champ du
+    format 2 est refusé. Un fichier d'un format plus récent est refusé avec un message explicite.
 
 ### 5.2 Accès
 Seuls les fichiers `db/repositories/*` parlent à Dexie. Chaque écriture :
@@ -468,11 +476,11 @@ Jamais de `eval`, jamais de HTML à partir des données.
 - Une `ErrorBoundary` par page : une erreur sur un écran n'empêche pas d'utiliser les autres.
 - **Mode secours** : si la base est illisible au démarrage, un écran propose de « Télécharger les données brutes » puis « Réinitialiser ». C'est la correction du problème T1 de l'audit.
 - Quota plein ou stockage refusé : message clair et invitation à exporter.
-- `navigator.storage.persist()` est demandé après l'onboarding.
+- `navigator.storage.persist()` est demandé après l'onboarding (fait depuis l'étape 3.1).
 
 ### 6.5 Sauvegarde et restauration
 - Export : un fichier `agendo-AAAA-MM-JJ.json` (`formatVersion`, `exportedAt`, toutes les tables). Les photos sont exclues par défaut ; une option permet un export complet en `.zip` (v1.1).
-- Rappel d'export après 30 jours (le principe de l'ancienne app est conservé).
+- Rappel d'export après 30 jours (le principe de l'ancienne app est conservé) : fait depuis l'étape 3.2 (bandeau en haut des onglets ; écran Réglages → Sauvegarde).
 - Restauration = import (§6.3).
 
 ### 6.6 Protection des données (élèves mineurs)

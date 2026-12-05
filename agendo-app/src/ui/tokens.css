@@ -28,6 +28,9 @@
   --space-page: 18px;
   --content-max-width: 720px;
   --tabbar-height: 84px;
+  /* Bouton flottant d'ajout (maquette .fab) : taille et écart au-dessus de la barre d'onglets */
+  --fab-size: 58px;
+  --fab-gap: 18px;
   --tap-min: 44px; /* taille tactile minimale */
   color-scheme: dark;
 }
@@ -44,7 +47,7 @@
   --color-text-muted: #6b6e91;
   --color-success: #059669;
   --color-warning: #ea580c;
-  --color-danger: #dc2626;
+  --color-danger: #b91c1c;
   --color-highlight: #a16207;
   --color-accent: #6d4aff;
   color-scheme: light;
@@ -65,7 +68,7 @@
     --color-text-muted: #6b6e91;
     --color-success: #059669;
     --color-warning: #ea580c;
-    --color-danger: #dc2626;
+    --color-danger: #b91c1c;
     --color-highlight: #a16207;
     --color-accent: #6d4aff;
     color-scheme: light;

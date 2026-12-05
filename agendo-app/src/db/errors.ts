@@ -13,6 +13,7 @@ export type RepositoryErrorCode =
   | "deleted" // enregistrement supprimé : le restaurer avant de le modifier
   | "notDeleted" // restauration demandée pour un enregistrement actif
   | "conflict" // modifié entre-temps (révision attendue différente)
+  | "inUse" // suppression refusée : des données actives en dépendent (ex. une période qui a des notes)
   | "retention" // nettoyage définitif demandé trop tôt
   | "incompatible" // copie de sécurité d'une ancienne structure de la base
   | "storageFull" // quota de stockage atteint
