@@ -28,7 +28,7 @@ empilée sur la n° 2. **Rien n'est fusionné dans `main`.** Chaque étape est v
 | 3.1 | Configuration minimale (modifiable ensuite) | validée |
 | 3.2 | Sauvegarde dans l'interface | validée |
 | 3.3 | Horaire, modification et archivage des matières (avec les compléments : déplacement vers un autre jour, corrections A/B, changement de jour) | validée |
-| 3.4 | Devoirs | terminée, en attente de validation : 3.4.1 à 3.4.4 validées ; 3.4.5 (vérification finale) faite |
+| 3.4 | Devoirs | validée (3.4.1 à 3.4.4b, puis 3.4.5, vérification finale) |
 | 3.5 | Évaluations | — |
 | 3.6 | Moyennes | — |
 | 3.7 | Aujourd'hui | — |
@@ -502,7 +502,7 @@ refus ; ajout lié, autre matière, abandon ; modification, changement de matiè
 (`course-homework.spec.ts` : vrais touchers sur « Annuler », zone tactile du « ＋ », pas de défilement horizontal,
 rechargement) ; axe : fiche avec devoirs, message, feuille d'un devoir lié, avertissements (clair et sombre).
 
-### 3.4.5 — Vérification finale de l'étape Devoirs (en attente de validation)
+### 3.4.5 — Vérification finale de l'étape Devoirs (validée)
 
 Aucune nouvelle fonctionnalité. Nouveau scénario e2e `homework-final.spec.ts` (iPhone 13, heure de Genève),
 entièrement par l'interface, qui enchaîne les sous-étapes 3.4.1 à 3.4.4 pour détecter les régressions entre elles :
