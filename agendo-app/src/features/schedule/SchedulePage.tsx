@@ -108,7 +108,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const [chosen, setChosen] = useState<LocalDate>();
   const [panel, setPanel] = useState<Panel>();
   const toast = useToast();
-  const touch = useRef<{ x: number; y: number }>(undefined);
+  const touch = useRef<{ x: number; y: number; scroller: HTMLElement | null; scrolled: number }>(undefined);
 
   if (state.status === "loading") return <><Header /><LoadingState label={t("schedule.loading")} /></>;
   if (state.status === "error") return <><Header /><ErrorState message={t("schedule.error.load")} onRetry={retry} /></>;
@@ -130,13 +130,17 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
 
   const onTouchStart = (e: TouchEvent) => {
     const p = e.touches[0];
-    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY };
+    // Grille qui défile horizontalement (semaine de plus de cinq jours, cours simultanés) : on note où elle en est
+    const scroller = (e.target as HTMLElement).closest<HTMLElement>("[data-hscroll]");
+    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY, scroller, scrolled: scroller?.scrollLeft ?? 0 };
   };
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     const p = e.changedTouches[0];
     touch.current = undefined;
     if (start === undefined || p === undefined) return;
+    // Si le doigt a fait défiler la grille, ce n'était pas un balayage de semaine
+    if (start.scroller !== null && start.scroller.scrollLeft !== start.scrolled) return;
     const dx = p.clientX - start.x;
     if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(p.clientY - start.y)) step(dx < 0 ? 1 : -1);
   };

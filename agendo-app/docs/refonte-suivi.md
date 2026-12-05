@@ -21,7 +21,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 |---|---|---|
 | 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
 | 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
-| 3 | Horaire (jour, semaine, fiche d'un cours) | faite, en attente de validation |
+| 3 | Horaire (jour, semaine, fiche d'un cours) | corrections G1–G5 faites (validation visuelle : non validable avant corrections), en attente de validation |
 | 4 | Devoirs | à faire |
 | 5 | Matières | à faire |
 | 6 | Premier lancement | à faire |
@@ -116,3 +116,34 @@ de largeur égale en vue semaine.
   date de la fiche, légende de la vue semaine) ; l'assertion « 8h00–8h45 · B204 · Mme Keller » devient « 8h00–8h45
   B204 Mme Keller » (même contenu et même ordre, sans les points).
 - **Restes** : fiche de devoir et formulaires de l'Horaire (étape 4 et suivantes), chevron « ‹ » de Sauvegarde.
+
+### Étape 3 — passe de correction G1 à G5 (grille de la vue semaine)
+
+La validation visuelle de la grille (320 et 390 px, 5 et 7 jours, 1 à 3 cours simultanés, durées de 10 à 90
+minutes, annulés et déplacés, clair et sombre) a conclu « non validable ». Corrections ciblées, sans changer
+la base, la sauvegarde, les routes ni les noms accessibles :
+
+| # | Problème constaté | Correction | Tests |
+|---|---|---|---|
+| G1 | Cours de 10 à 20 minutes dessinés sur 3 à 7 px : illisibles | Un cours est **dessiné sur 30 minutes au moins** (`placeCourses` / `gridBounds` reçoivent la durée minimale ; l'horaire réel reste dans le nom accessible et la fiche). Les bornes de la grille en tiennent compte | `schedule.test.ts`, `WeekGrid.test.tsx`, e2e |
+| G2 | La salle prenait la place du nom | Nom (au moins une ligne, 3 / 2 / 1 selon la hauteur) puis salle sur une seule ligne coupée par « … » ; l'emoji disparaît d'abord ; la salle ne repousse plus le nom | `WeekGrid.test.tsx` (contrat CSS), e2e |
+| G3 | Cours simultanés trop étroits (colonnes d'environ 8 px) | Chaque jour réserve au moins 56 px **par cours simultané** ; les jours sans cours simultanés gardent un plancher de 48 px (56 px au-delà de 5 jours) | `schedule.test.ts` (`weekColumns`), e2e (≥ 52 px par cours) |
+| G4 | Semaine de 7 jours : colonnes écrasées, pas de défilement | Un seul conteneur à défilement horizontal pour l'en-tête et la grille (même gabarit de colonnes, alignement mesuré à 0,00 px avant et après défilement) ; colonne des heures figée ; ligne « maintenant » après la colonne figée ; le balayage de changement de semaine est ignoré quand le doigt a fait défiler la grille | `WeekGrid.test.tsx`, `SchedulePage.test.tsx` (geste), e2e |
+| G5 | Cibles tactiles trop petites | Plus aucun bloc sous 24 px (WCAG 2.5.8) ; pas de chevauchement ; pastilles d'état ne mordant aucun bloc | e2e (24 px, chevauchements, toucher, clavier mesurés au harnais) |
+
+Décisions à valider par l'élève :
+
+1. Les colonnes avec cours simultanés sont **plus larges** (largeurs inégales) et la grille peut défiler même à
+   5 jours : cela assouplit la décision « cinq colonnes de largeur égale ». À 5 jours sans cours simultanés,
+   les colonnes restent égales.
+2. Un cours de moins de 30 minutes est dessiné sur 30 minutes (l'horaire exact reste lu et affiché dans la fiche).
+3. Les blocs de 30 à 43 px de haut restent sous la cible de 44 px (≥ 24 px respecté) ; la vue Jour offre de
+   grandes cibles pour les mêmes cours.
+4. L'indication « Balaie… » est inchangée ; au bord de la grille, le balayage change encore de semaine.
+
+### À traiter séparément — G6 (hors de cette passe)
+
+Étiquettes d'heures qui se chevauchent par endroits, étiquette « 10h00 » dépassant d'environ 1,5 px de la
+colonne figée, pastille « maintenant » qui peut recouvrir une étiquette d'heure voisine. Constatées à la validation
+visuelle ; **non corrigées** volontairement (instruction de la passe de correction). À reprendre dans une passe
+dédiée après validation de cette étape.

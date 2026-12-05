@@ -163,6 +163,27 @@ describe("vue semaine", () => {
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
   });
 
+  it("un doigt qui fait défiler la grille ne change pas de semaine ; sans défilement, le balayage reste actif", async () => {
+    const { db } = await device();
+    const { container } = renderWith(Promise.resolve(db));
+    await screen.findByRole("region", { name: "lundi 30 nov." });
+    const scroller = container.querySelector("[data-hscroll]") as HTMLElement;
+    const swipe = (scrollBy: number) => {
+      fireEvent.touchStart(scroller, { touches: [{ clientX: 300, clientY: 100 }] });
+      scroller.scrollLeft += scrollBy; // jsdom ne défile pas seul : on simule le déplacement de la grille
+      fireEvent.touchEnd(scroller, { changedTouches: [{ clientX: 100, clientY: 100 }] });
+    };
+    swipe(40); // la grille a défilé : le geste appartient à la grille
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+    swipe(0); // grille au bord (ou ne défilant pas) : balayage = semaine suivante
+    expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
+    // hors de la grille (marge autour d'elle) : aucune grille à surveiller, balayage normal
+    const outside = scroller.parentElement as HTMLElement;
+    fireEvent.touchStart(outside, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(outside, { changedTouches: [{ clientX: 300, clientY: 100 }] });
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+  });
+
   it("hors de l'année scolaire : semaine sans cours, sans faux cadre « vide »", async () => {
     const { db } = await device();
     renderWith(Promise.resolve(db), () => new Date(2027, 6, 5, 9, 0));

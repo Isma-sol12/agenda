@@ -43,13 +43,17 @@
 
 /* Vue semaine */
 .week { margin-top: 12px; margin-inline: -8px; }
-.weekHead, .weekBody { display: grid; grid-template-columns: 32px repeat(var(--days), minmax(0, 1fr)); gap: 3px; }
+/* Un seul conteneur défile (en-tête, colonne des heures et grille ensemble) ; les gabarits de colonnes viennent de weekColumns */
+.weekScroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline-start: 36px; scrollbar-width: thin; }
+.weekInner { position: relative; }
+.weekHead, .weekBody { display: grid; }
+/* Colonne des heures figée à gauche pendant le défilement */
+.corner, .hours { position: sticky; left: 0; z-index: 3; background: var(--color-bg); }
 .dayHead { display: grid; justify-items: center; gap: 2px; padding: 4px 0; color: var(--color-text-muted); }
 .dayHead small { font-size: var(--text-caption); font-weight: var(--weight-semibold); }
 .dayHead b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--color-text); }
 .dayHead.today b { background: var(--color-accent-fill); color: #fff; }
 .weekBody { position: relative; margin-top: 6px; }
-.hours { position: relative; }
 .hours span { position: absolute; right: 2px; transform: translateY(-1px); font-size: 11px; color: var(--color-text-muted); }
 .column { position: relative; border-radius: var(--radius-sm); background: var(--color-surface); }
 .columnNote { padding: 8px 2px; text-align: center; font-size: 11px; font-weight: var(--weight-bold); color: var(--color-text-muted); writing-mode: horizontal-tb; }
@@ -63,18 +67,22 @@
   border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-left: 3px solid var(--c);
 }
 .blockIcon { flex: none; font-size: 13px; line-height: 1; }
-/* Le nom passe à la ligne (césure, sinon coupure) ; la salle, elle, ne disparaît jamais */
-.blockName { flex: 0 1 auto; min-height: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 11px; font-weight: var(--weight-bold); line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
-.blockMeta { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
-.blockRoom { font-size: 10px; font-weight: var(--weight-semibold); line-height: 1.2; color: inherit; overflow-wrap: anywhere; }
-.blockFlag { padding: 0 3px; border-radius: 4px; font-size: 10px; font-weight: 800; line-height: 1.3; background: var(--color-surface-solid); color: var(--color-text); border: 1px solid var(--color-border-strong); }
-/* Cours d'une heure ou moins : plus d'emoji, le nom sur deux lignes au plus */
-@container (max-height: 63px) {
+/* Le nom passe à la ligne (césure, sinon coupure) et garde toujours au moins une ligne ; la salle tient sur UNE ligne
+   (points de suspension) : elle ne prend jamais la place du nom */
+.blockName { flex: 0 1 auto; min-height: 1.15em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 11px; font-weight: var(--weight-bold); line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
+.blockMeta { flex: none; display: flex; align-items: center; gap: 0 4px; min-width: 0; max-width: 100%; }
+.blockRoom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: var(--weight-semibold); line-height: 1.2; color: inherit; }
+.blockFlag { flex: none; padding: 0 3px; border-radius: 4px; font-size: 10px; font-weight: 800; line-height: 1; background: var(--color-surface-solid); color: var(--color-text); border: 1px solid var(--color-border-strong); }
+/* Le bloc adapte son contenu à sa hauteur (un cours dessiné fait au moins 32 px) :
+   75 min et plus = emoji + nom (3 lignes) ; jusqu'à 74 min = nom (3 lignes) ; jusqu'à 59 min = nom (2 lignes) ;
+   moins de 41 min = nom (1 ligne), marges serrées ; la salle suit toujours */
+@container (max-height: 79px) {
   .blockIcon { display: none; }
+}
+@container (max-height: 63px) {
   .blockName { -webkit-line-clamp: 2; line-clamp: 2; }
 }
-/* Cours de 30 minutes : nom sur une ligne, puis la salle, sans marge superflue */
-@container (max-height: 39px) {
+@container (max-height: 43px) {
   .block { padding-block: 1px; }
   .blockName { -webkit-line-clamp: 1; line-clamp: 1; }
 }
@@ -95,8 +103,9 @@
 .legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; font-size: var(--text-caption); color: var(--color-text-muted); }
 .legend li { display: inline-flex; align-items: center; gap: 4px; }
 .legend svg { width: 14px; height: 14px; }
-.nowLine { position: absolute; left: 35px; right: 0; height: 0; border-top: 2px solid var(--color-danger); pointer-events: none; }
-.nowLine span { position: absolute; left: -35px; top: -10px; padding: 1px 4px; border-radius: 6px; font-size: 10px; font-weight: 800; background: var(--color-danger); color: var(--color-surface-solid); }
+/* Ligne « maintenant » (de la première colonne de jour à la dernière) ; sa pastille vit dans la colonne des heures, qui reste figée */
+.nowLine { position: absolute; right: 0; height: 0; border-top: 2px solid var(--color-danger); pointer-events: none; }
+.nowPill { position: absolute; left: 0; transform: translateY(-50%); padding: 1px 4px; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.3; background: var(--color-danger); color: var(--color-surface-solid); pointer-events: none; }
 
 /* Vue jour */
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 12px; }

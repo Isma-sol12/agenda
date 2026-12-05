@@ -149,13 +149,21 @@ export interface GridBounds {
 /** Journée affichée par défaut sans aucun cours (aucun horaire supposé : simple cadre vide). */
 const EMPTY_BOUNDS: GridBounds = { start: 8 * 60, end: 17 * 60 };
 
-/** Du début du premier cours à la fin du dernier, à l'heure pleine près. */
-export function gridBounds(days: readonly WeekDay[]): GridBounds {
+/**
+ * Du début du premier cours à la fin du dernier, à l'heure pleine près. `minMinutes` : durée minimale
+ * DESSINÉE d'un cours (voir `placeCourses`), pour qu'un cours très court en fin de journée ne sorte pas de la grille.
+ */
+export function gridBounds(days: readonly WeekDay[], minMinutes = 0): GridBounds {
   const courses = days.flatMap((d) => coursesOf(d.schedule));
   if (courses.length === 0) return EMPTY_BOUNDS;
   const start = Math.min(...courses.map((c) => toMinutes(c.start)));
-  const end = Math.max(...courses.map((c) => toMinutes(c.end)));
+  const end = Math.max(...courses.map((c) => drawnEnd(c, minMinutes)));
   return { start: Math.floor(start / 60) * 60, end: Math.ceil(end / 60) * 60 };
+}
+
+/** Fin d'un cours telle que dessinée : jamais moins de `minMinutes` après son début. */
+function drawnEnd(course: Pick<ScheduledCourse, "start" | "end">, minMinutes: number): number {
+  return Math.max(toMinutes(course.end), toMinutes(course.start) + minMinutes);
 }
 
 export interface Placed {
@@ -168,10 +176,15 @@ export interface Placed {
   lanes: number;
 }
 
-/** Place les cours d'un jour ; deux cours qui se chevauchent sont mis côte à côte. */
-export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBounds): Placed[] {
+/**
+ * Place les cours d'un jour ; deux cours qui se chevauchent sont mis côte à côte.
+ * `minMinutes` : un cours plus court est DESSINÉ sur cette durée (son horaire réel reste affiché et lu),
+ * afin que son nom et sa salle restent lisibles ; les cours qu'il recouvre alors passent à côté de lui.
+ */
+export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBounds, minMinutes = 0): Placed[] {
   const span = bounds.end - bounds.start;
   const placed: Placed[] = [];
+  const ends = new Map<Placed, number>();
   let group: Placed[] = [];
   let groupEnd = -1;
   const close = () => {
@@ -181,19 +194,50 @@ export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBo
   };
   for (const item of courses) {
     const start = toMinutes(item.start);
-    const end = toMinutes(item.end);
+    const end = drawnEnd(item, minMinutes);
     if (group.length > 0 && start >= groupEnd) close();
     // Première colonne libre à cette heure
-    const busy = new Set(group.filter((p) => toMinutes(p.item.end) > start).map((p) => p.lane));
+    const busy = new Set(group.filter((p) => (ends.get(p) as number) > start).map((p) => p.lane));
     let lane = 0;
     while (busy.has(lane)) lane += 1;
     const entry: Placed = { item, top: (start - bounds.start) / span, height: (end - start) / span, lane, lanes: 1 };
+    ends.set(entry, end);
     group.push(entry);
     placed.push(entry);
     groupEnd = Math.max(groupEnd, end);
   }
   if (group.length > 0) close();
   return placed;
+}
+
+/* ---------- Colonnes de la vue semaine (largeurs et défilement horizontal) ---------- */
+
+/** Colonne des heures, écart entre colonnes (pixels) et largeur minimale d'une colonne de cours (par colonne de cours côte à côte). */
+export const HOURS_COLUMN = 32;
+export const COLUMN_GAP = 3;
+export const LANE_MIN_WIDTH = 56;
+/** Largeur minimale d'un jour sans cours simultanés (jamais écrasé par ses voisins) : 48 px jusqu'à cinq jours, `LANE_MIN_WIDTH` au-delà. */
+export const DAY_MIN_WIDTH = 48;
+
+export interface WeekColumns {
+  /** `grid-template-columns` commun à l'en-tête et à la grille (ils défilent ensemble : même gabarit). */
+  template: string;
+  /** Largeur minimale de la grille ; au-delà de la largeur disponible, elle défile horizontalement. */
+  minWidth: number;
+}
+
+/**
+ * Gabarit des colonnes de jours d'après le nombre de cours côte à côte de chaque jour (`lanes`).
+ * Les jours sans cours simultanés restent de largeur égale (jamais moins de `DAY_MIN_WIDTH`) ; une colonne où des
+ * cours se chevauchent prend `LANE_MIN_WIDTH` par cours (nom et salle lisibles) ; une semaine de plus de cinq
+ * jours donne aussi cette largeur à chaque jour. Si la somme dépasse la largeur disponible, la grille défile
+ * horizontalement, en-tête compris.
+ */
+export function weekColumns(lanes: readonly number[]): WeekColumns {
+  const single = lanes.length > 5 ? LANE_MIN_WIDTH : DAY_MIN_WIDTH;
+  const mins = lanes.map((n) => (n > 1 ? n * LANE_MIN_WIDTH : single));
+  const template = [`${HOURS_COLUMN}px`, ...lanes.map((n, i) => `minmax(${mins[i] as number}px, ${n}fr)`)].join(" ");
+  return { template, minWidth: HOURS_COLUMN + mins.reduce((sum, m) => sum + m, 0) + COLUMN_GAP * lanes.length };
 }
 
 /** Heures repères de la grille : début de chaque cours de la semaine (« 8h15 »), sans doublon. */
