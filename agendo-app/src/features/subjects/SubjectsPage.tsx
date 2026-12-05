@@ -20,6 +20,7 @@ import { t } from "../../i18n";
 import type { Subject } from "../../domain/schemas/subject";
 import { Button } from "../../ui/components/Button";
 import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
+import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { AddSubjectForm } from "./AddSubjectForm";
@@ -29,8 +30,6 @@ import { saveErrorMessage, subjectChoices, subjectName } from "./subjects";
 import { useSubjects } from "./useSubjects";
 import styles from "./SubjectsPage.module.css";
 
-const SETTINGS_ICON = "⚙️";
-
 export function SubjectsPage() {
   const db = useDatabase();
   return (
@@ -38,7 +37,7 @@ export function SubjectsPage() {
       <div className={styles.header}>
         <h1 id="page-title" className={styles.title}>{t("nav.subjects")}</h1>
         <Link to="/settings" className={styles.settingsLink} aria-label={t("settings.open")}>
-          <span aria-hidden="true">{SETTINGS_ICON}</span>
+          <Icon name="settings" />
         </Link>
       </div>
       {db.status === "loading" && <LoadingState label={t("db.opening")} />}

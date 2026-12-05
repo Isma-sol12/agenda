@@ -30,6 +30,7 @@ import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
 import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
+import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { restoreHomework } from "../homework/actions";
@@ -51,8 +52,6 @@ import { WeekLetterSheet } from "./WeekLetterSheet";
 import styles from "./Schedule.module.css";
 
 export const SCHEDULE_SETTINGS_PATH = "/schedule/settings";
-const ADD_ICON = "＋";
-const SETTINGS_ICON = "⚙️";
 const PREVIOUS_ICON = "‹";
 const NEXT_ICON = "›";
 /** Distance minimale d'un balayage horizontal (pixels). */
@@ -78,11 +77,11 @@ function Header({ onAdd }: { onAdd?: (() => void) | undefined }) {
       <div className={styles.headerActions}>
         {onAdd !== undefined && (
           <button type="button" className={styles.round} onClick={onAdd} aria-label={t("course.add")}>
-            <span aria-hidden="true">{ADD_ICON}</span>
+            <Icon name="plus" />
           </button>
         )}
         <Link to={SCHEDULE_SETTINGS_PATH} className={styles.round} aria-label={t("schedule.settings.open")}>
-          <span aria-hidden="true">{SETTINGS_ICON}</span>
+          <Icon name="settings" />
         </Link>
       </div>
     </div>

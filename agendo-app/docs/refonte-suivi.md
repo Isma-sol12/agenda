@@ -19,8 +19,8 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 
 | # | Étape | État |
 |---|---|---|
-| 1 | Jetons, hiérarchie typographique, fond de l'app | faite, en attente de validation |
-| 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | à faire |
+| 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
+| 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | faite, en attente de validation |
 | 3 | Horaire (jour, semaine, fiche d'un cours) | à faire |
 | 4 | Devoirs | à faire |
 | 5 | Matières | à faire |
@@ -48,3 +48,37 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 - Restes connus, traités aux étapes suivantes : lueur rose sous les boutons principaux et le « ＋ », pastille
   rose de l'onglet Devoirs, libellés en petites capitales, engrenage en emoji, mot en couleur dans les titres
   du premier lancement.
+
+## Étape 2 — Composants communs
+
+Présentation seulement : aucun changement de logique, de base, de format de sauvegarde, de route ni de nom
+accessible. Couleurs des matières inchangées.
+
+- **Jetons** (`tokens.css`) : arrondis réduits à trois rôles, `--radius-sm` 8 px (boutons, champs, choix),
+  `--radius-md` 12 px (blocs, listes, messages), `--radius-lg` 16 px (feuilles du bas, bouton flottant) ;
+  nouveau `--color-border-strong` (contour des champs, des choix et des boutons secondaires : au moins 3:1 sur
+  la surface, WCAG 1.4.11) ; `--fab-size` 56 px ; `--gradient-brand` **supprimé** (tous ses usages, dont
+  ceux des écrans, deviennent `--color-accent-fill`, rendu identique depuis l'étape 1).
+- **Boutons** : encre unie, graisse 600, 16 px, plus de lueur rose ; état pressé (assombri) ; secondaire à
+  contour renforcé.
+- **Bouton flottant « ＋ »** : bleu uni, ombre neutre légère, 56 px, icône au trait.
+- **Champs, listes déroulantes, dates, heures** : libellés en casse normale (15 px, graisse 600, gris), contour
+  renforcé, aide 13 px, erreur 15 px.
+- **Choix (cartes et pastilles)** : contour renforcé ; choisi = trait d'encre double et fond teinté.
+- **Feuilles** : ombre lourde retirée, poignée visible dans les deux thèmes, titre 20 px / 700.
+- **Message temporaire** : contour renforcé, ombre neutre légère, 15 px.
+- **Barre d'onglets** : fond opaque (flou retiré), onglet actif en encre avec trait plus épais (plus de
+  pastille dégradée), compteur en rouge.
+- **Blocs, états vides et erreurs** : surface unie, sans flou ; la carte « matière » devient une teinte plate
+  avec trait plein à gauche.
+- **Titres de section et libellés** : casse normale, 15 px, graisse 600. Pour ne pas mélanger deux styles dans
+  une même feuille, les copies de ces styles dans les CSS des écrans (Devoirs, Horaire, Matières, premier
+  lancement, Sauvegarde) ont reçu **la même typographie, rien d'autre** ; leur mise en page reste pour les
+  étapes 3 à 7.
+- **Icônes** : nouveau composant `Icon` (`settings`, `plus`), trait de 2 px, décoratif. Il remplace l'emoji ⚙️
+  (Horaire, Matières) et le « ＋ » de l'en-tête de l'Horaire et du bouton flottant ; boutons d'en-tête sans
+  cercle ni bordure, en encre. Clé de texte `homework.addIcon` retirée (plus utilisée).
+- **Restes, prévus aux étapes suivantes** : chevrons « ‹ › » en texte (navigation de l'Horaire, retour de
+  Sauvegarde), « ＋ » de la fiche d'un cours et de la carte « Ajouter une matière », lueur et cercle de
+  sélection des pastilles de matière, halos flous des cartes de matières, mot en couleur dans les titres du
+  premier lancement, pastilles de filtre en forme de capsule, rangée de filtres coupée à droite.

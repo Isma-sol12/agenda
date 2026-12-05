@@ -373,7 +373,6 @@
   "homework.emptyFilter.text": "Rien ne correspond à ce filtre.",
   "homework.emptyFilter.subjectText": "Rien ne correspond à ce filtre dans cette matière.",
   "homework.add": "Ajouter un devoir",
-  "homework.addIcon": "＋",
   "homework.editLabel": "Modifier :",
   "homework.form.newTitle": "Nouveau devoir",
   "homework.form.editTitle": "Modifier le devoir",

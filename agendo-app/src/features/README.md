@@ -89,7 +89,7 @@ Règles de la configuration :
 - Aucune règle non vérifiée n'est présentée comme officielle : la carte des règles compte les
   règles vérifiées, à confirmer et laissées au choix ; un canton d'exemple est signalé.
 - Les matières du profil sont des suggestions ; une matière déjà présente n'est jamais recréée.
-- Tout se corrige ensuite dans Réglages (`#/settings`, bouton ⚙️ de l'onglet Matières) sans
+- Tout se corrige ensuite dans Réglages (`#/settings`, bouton d'engrenage de l'onglet Matières) sans
   réinitialiser et sans perdre de matières, cours, devoirs ou notes. Une période qui contient des
   notes ne peut pas être retirée (refus `inUse`, rien n'est écrit).
 - Une feuille ouverte dans un formulaire arrête la propagation de son envoi (portail React).

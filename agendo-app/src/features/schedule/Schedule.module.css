@@ -6,8 +6,8 @@
 .title { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .headerActions { display: flex; gap: 8px; }
 .round {
-  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: 50%;
-  background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); font-size: 20px; text-decoration: none; cursor: pointer;
+  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min);
+  background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-accent); text-decoration: none; cursor: pointer;
 }
 .round:focus-visible, .navButton:focus-visible, .block:focus-visible, .dayCard:focus-visible, .stripDay:focus-visible, .badge:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .textLink { display: inline-block; padding: 10px 4px; color: var(--color-accent); font-weight: 700; }
@@ -16,7 +16,7 @@
 /* Jour / Semaine */
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 18px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .segmented button { min-height: 40px; border: 0; border-radius: 14px; background: none; color: var(--color-text-muted); font-weight: 700; font-size: 15px; cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--gradient-brand); color: #fff; }
+.segmented button[aria-pressed="true"] { background: var(--color-accent-fill); color: #fff; }
 .segmented button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Avertissements (semaine inconnue, plages à confirmer) */
@@ -34,7 +34,7 @@
 .weekInfo { text-align: center; }
 .weekRange { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-weight: 700; }
 .weekNumber { font-size: 13px; color: var(--color-text-muted); }
-.badge { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 0; background: var(--gradient-brand); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
+.badge { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 0; background: var(--color-accent-fill); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
 .badgeUnknown { background: var(--color-surface-solid); color: var(--color-text); border: 1px dashed var(--color-warning); }
 .todayRow { display: flex; justify-content: center; margin-top: 4px; }
 .swipeHint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--color-text-muted); }
@@ -45,7 +45,7 @@
 .dayHead { display: grid; justify-items: center; gap: 2px; padding: 4px 0; color: var(--color-text-muted); }
 .dayHead small { font-size: 12px; }
 .dayHead b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--color-text); }
-.dayHead.today b { background: var(--gradient-brand); color: #fff; }
+.dayHead.today b { background: var(--color-accent-fill); color: #fff; }
 .weekBody { position: relative; margin-top: 6px; }
 .hours { position: relative; }
 .hours span { position: absolute; right: 2px; transform: translateY(-1px); font-size: 11px; color: var(--color-text-muted); }
@@ -78,7 +78,7 @@
 .stripDay small { font-size: 12px; color: var(--color-text-muted); }
 .stripDay b { font-size: 18px; }
 .stripDay.today { border-color: var(--color-accent); }
-.stripDay[aria-pressed="true"] { background: var(--gradient-brand); color: #fff; border-color: transparent; }
+.stripDay[aria-pressed="true"] { background: var(--color-accent-fill); color: #fff; border-color: transparent; }
 .stripDay[aria-pressed="true"] small { color: #fff; }
 .dayTitle { margin-top: 14px; font-size: 17px; font-weight: 700; }
 .dayNote { margin-top: 10px; padding: 14px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-muted); }
@@ -107,7 +107,7 @@
 .facts div { padding: 10px 12px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-border); }
 .facts dt { font-size: 12px; color: var(--color-text-muted); }
 .facts dd { font-weight: 700; overflow-wrap: anywhere; }
-.sectionTitle { margin-top: 6px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); }
+.sectionTitle { margin-top: 6px; font-size: var(--text-headline); font-weight: var(--weight-semibold); color: var(--color-text); }
 .dayState { font-size: 15px; }
 .actions { display: grid; gap: 10px; margin-top: 6px; }
 .form { display: grid; gap: 4px; }
