@@ -1,114 +1,165 @@
-/* Onglet Horaire (étape 3.3, maquette agendo/21-horaire.html).
-   Les cours sont teintés de la couleur de leur matière (--c) sur un fond plein :
+/* Onglet Horaire (étape 3.3, refonte « Encre et ardoise », étape 3).
+   Fond neutre ; la couleur de la matière (--c) ne marque que le liseré et la pastille,
    le texte garde la couleur du thème (contraste). Les états ne reposent jamais
-   sur la couleur seule : « Annulé », « Déplacé », « En cours », « A? » sont écrits. */
+   sur la couleur seule : « Annulé », « Déplacé », « En cours », « A? » sont écrits
+   (vue jour), ou portés par une forme (croix, flèches, barré, pointillés ; vue semaine). */
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.title { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.title { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .headerActions { display: flex; gap: 8px; }
 .round {
-  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: 50%;
-  background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); font-size: 20px; text-decoration: none; cursor: pointer;
+  flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min);
+  background: none; border: 0; border-radius: var(--radius-sm); color: var(--color-accent); text-decoration: none; cursor: pointer;
 }
 .round:focus-visible, .navButton:focus-visible, .block:focus-visible, .dayCard:focus-visible, .stripDay:focus-visible, .badge:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .textLink { display: inline-block; padding: 10px 4px; color: var(--color-accent); font-weight: 700; }
 .back { display: inline-flex; gap: 6px; align-items: center; min-height: var(--tap-min); color: var(--color-accent); font-weight: 700; }
 
 /* Jour / Semaine */
-.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; border-radius: 18px; background: var(--color-surface); border: 1px solid var(--color-border); }
-.segmented button { min-height: 40px; border: 0; border-radius: 14px; background: none; color: var(--color-text-muted); font-weight: 700; font-size: 15px; cursor: pointer; }
-.segmented button[aria-pressed="true"] { background: var(--gradient-brand); color: #fff; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 14px; padding: 4px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); }
+.segmented button { min-height: 40px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-text-muted); font-weight: var(--weight-semibold); font-size: var(--text-callout); cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: var(--color-accent-fill); color: #fff; }
 .segmented button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Avertissements (semaine inconnue, plages à confirmer) */
 .notices { list-style: none; display: grid; gap: 8px; margin-top: 12px; }
 .inlineActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .notice {
-  display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: 14px; font-size: 14px;
+  display: grid; gap: 8px; justify-items: start; padding: 10px 12px; border-radius: var(--radius-md); font-size: 14px;
   border: 1px solid color-mix(in srgb, var(--color-warning) 60%, transparent);
   background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-solid));
 }
 
 /* Navigation semaine */
 .weekNav { display: grid; grid-template-columns: var(--tap-min) 1fr var(--tap-min); align-items: center; gap: 8px; margin-top: 14px; }
-.navButton { width: var(--tap-min); height: var(--tap-min); border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); font-size: 22px; cursor: pointer; }
+.navButton { display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: var(--radius-sm); background: var(--color-surface); border: 1px solid var(--color-border-strong); color: var(--color-accent); cursor: pointer; }
 .weekInfo { text-align: center; }
-.weekRange { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-weight: 700; }
-.weekNumber { font-size: 13px; color: var(--color-text-muted); }
-.badge { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 0; background: var(--gradient-brand); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
-.badgeUnknown { background: var(--color-surface-solid); color: var(--color-text); border: 1px dashed var(--color-warning); }
+.weekRange { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; font-size: var(--text-headline); font-weight: var(--weight-bold); }
+.weekNumber { font-size: var(--text-footnote); color: var(--color-text-muted); }
+/* Lettre de la semaine : étiquette discrète (teintée) ; « A/B ? » : contour plein, le mot dit ce qui manque */
+.badge { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--color-accent-fill) 45%, transparent); background: color-mix(in srgb, var(--color-accent-fill) 12%, var(--color-surface-solid)); color: var(--color-accent); font-weight: var(--weight-bold); font-size: var(--text-footnote); cursor: pointer; }
+.badgeUnknown { background: var(--color-surface-solid); color: var(--color-text); border: 1px solid var(--color-border-strong); }
 .todayRow { display: flex; justify-content: center; margin-top: 4px; }
-.swipeHint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--color-text-muted); }
+.swipeHint { margin-top: 10px; text-align: center; font-size: var(--text-caption); color: var(--color-text-muted); }
 
 /* Vue semaine */
-.week { margin-top: 12px; }
-.weekHead, .weekBody { display: grid; grid-template-columns: 40px repeat(var(--days), minmax(0, 1fr)); gap: 4px; }
+.week { margin-top: 12px; margin-inline: -8px; }
+/* Un seul conteneur défile (en-tête, colonne des heures et grille ensemble) ; les gabarits de colonnes viennent de weekColumns */
+.weekScroll { overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline-start: 36px; scrollbar-width: thin; }
+.weekInner { position: relative; }
+.weekHead, .weekBody { display: grid; }
+/* Colonne des heures figée à gauche pendant le défilement */
+.corner, .hours { position: sticky; left: 0; z-index: 3; background: var(--color-bg); }
 .dayHead { display: grid; justify-items: center; gap: 2px; padding: 4px 0; color: var(--color-text-muted); }
-.dayHead small { font-size: 12px; }
+.dayHead small { font-size: var(--text-caption); font-weight: var(--weight-semibold); }
 .dayHead b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--color-text); }
-.dayHead.today b { background: var(--gradient-brand); color: #fff; }
+.dayHead.today b { background: var(--color-accent-fill); color: #fff; }
 .weekBody { position: relative; margin-top: 6px; }
-.hours { position: relative; }
 .hours span { position: absolute; right: 2px; transform: translateY(-1px); font-size: 11px; color: var(--color-text-muted); }
-.column { position: relative; border-radius: 10px; background: color-mix(in srgb, var(--color-surface) 60%, transparent); }
-.columnNote { padding: 8px 2px; text-align: center; font-size: 11px; font-weight: 700; color: var(--color-text-muted); writing-mode: horizontal-tb; }
+.column { position: relative; border-radius: var(--radius-sm); background: var(--color-surface); }
+.columnNote { padding: 8px 2px; text-align: center; font-size: 11px; font-weight: var(--weight-bold); color: var(--color-text-muted); writing-mode: horizontal-tb; }
 .columnList { list-style: none; position: absolute; inset: 0; }
-.blockItem { position: absolute; padding: 1px; }
+/* Conteneur de taille : le bloc adapte son contenu à sa hauteur (durée du cours), voir les @container plus bas */
+.blockItem { position: absolute; padding: 1px; container-type: size; }
 .block {
-  position: relative; display: grid; align-content: start; justify-items: start; gap: 1px; width: 100%; height: 100%; overflow: hidden;
-  padding: 4px; border-radius: 10px; text-align: left; color: var(--color-text); cursor: pointer;
-  background: color-mix(in srgb, var(--c) 30%, var(--color-surface-solid));
-  border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+  position: relative; display: flex; flex-direction: column; gap: 1px; width: 100%; height: 100%; overflow: hidden;
+  padding: 3px 3px 3px 4px; border-radius: 6px; text-align: left; color: var(--color-text); cursor: pointer;
+  background: color-mix(in srgb, var(--c) 16%, var(--color-surface-solid));
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-left: 3px solid var(--c);
 }
-.blockIcon { font-size: 14px; line-height: 1; }
-.blockName { max-width: 100%; font-size: 11px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.blockRoom { font-size: 10px; font-weight: 600; color: inherit; }
-.blockFlag { position: absolute; top: 3px; right: 3px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 800; background: var(--color-surface-solid); color: var(--color-text); border: 1px dashed var(--color-warning); }
-/* Passé : estompé par le fond et le texte secondaire, jamais par l'opacité (contraste mesurable, AA) */
-.block.past, .dayCard.past { background: var(--color-surface-solid); border-color: color-mix(in srgb, var(--c) 45%, transparent); color: var(--color-text-muted); }
-.block.cancelled, .dayCard.cancelled { text-decoration: line-through; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 16%, var(--color-surface-solid)) 0 6px, var(--color-surface-solid) 6px 12px); border-style: dashed; }
-.moved { border-style: dashed; border-width: 2px; }
-/* Parti un autre jour (cette fois seulement) : reste visible à sa place, estompé */
-.block.away, .dayCard.away { background: var(--color-surface-solid); border-style: dashed; color: var(--color-text-muted); }
-.nowLine { position: absolute; left: 36px; right: 0; height: 0; border-top: 2px solid var(--color-highlight); pointer-events: none; }
-.nowLine span { position: absolute; left: -38px; top: -10px; padding: 1px 4px; border-radius: 6px; font-size: 10px; font-weight: 800; background: var(--color-highlight); color: var(--color-surface-solid); }
+.blockIcon { flex: none; font-size: 13px; line-height: 1; }
+/* Le nom passe à la ligne (césure, sinon coupure) et garde toujours au moins une ligne ; la salle tient sur UNE ligne
+   (points de suspension) : elle ne prend jamais la place du nom */
+.blockName { flex: 0 1 auto; min-height: 1.15em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; font-size: 11px; font-weight: var(--weight-bold); line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
+.blockMeta { flex: none; display: flex; align-items: center; gap: 0 4px; min-width: 0; max-width: 100%; }
+.blockRoom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: var(--weight-semibold); line-height: 1.2; color: inherit; }
+.blockFlag { flex: none; padding: 0 3px; border-radius: 4px; font-size: 10px; font-weight: 800; line-height: 1; background: var(--color-surface-solid); color: var(--color-text); border: 1px solid var(--color-border-strong); }
+/* Le bloc adapte son contenu à sa hauteur (un cours dessiné fait au moins 32 px) :
+   75 min et plus = emoji + nom (3 lignes) ; jusqu'à 74 min = nom (3 lignes) ; jusqu'à 59 min = nom (2 lignes) ;
+   moins de 41 min = nom (1 ligne), marges serrées ; la salle suit toujours */
+@container (max-height: 79px) {
+  .blockIcon { display: none; }
+}
+@container (max-height: 63px) {
+  .blockName { -webkit-line-clamp: 2; line-clamp: 2; }
+}
+@container (max-height: 43px) {
+  .block { padding-block: 1px; }
+  .blockName { -webkit-line-clamp: 1; line-clamp: 1; }
+}
+.block.past, .dayCard.past { background: var(--color-surface-solid); border-color: color-mix(in srgb, var(--c) 45%, transparent); border-left-color: color-mix(in srgb, var(--c) 55%, transparent); color: var(--color-text-muted); }
+.dayCard.past .dayInfo span:first-child { color: inherit; }
+/* Annulé : texte barré, rayures, bord en pointillés et une croix (voir .blockStatus) */
+.block.cancelled, .dayCard.cancelled { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 18%, var(--color-surface-solid)) 0 6px, var(--color-surface-solid) 6px 12px); border-style: dashed; border-left-style: solid; }
+.cancelled .blockName, .cancelled .blockRoom, .cancelled .dayName, .cancelled .dayInfo { text-decoration: line-through; }
+/* Déplacé : bord en pointillés plus épais, et deux flèches */
+.moved { border-top: 2px dashed var(--c); border-right: 2px dashed var(--c); border-bottom: 2px dashed var(--c); }
+.block.away, .dayCard.away { background: var(--color-surface-solid); border-style: dashed; border-left-style: solid; color: var(--color-text-muted); }
+.dayCard.away .dayInfo span:first-child { color: inherit; }
+/* Pastille d'état au coin d'un bloc de la vue semaine (décorative : le nom accessible dit l'état) */
+.blockStatus { position: absolute; top: -5px; right: -3px; z-index: 1; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface-solid); border: 1.5px solid currentColor; pointer-events: none; }
+.blockStatus svg { width: 10px; height: 10px; stroke-width: 2.8; }
+.statusCancelled { color: var(--color-danger); }
+.statusMoved { color: var(--color-accent); }
+.legend { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 12px; font-size: var(--text-caption); color: var(--color-text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 4px; }
+.legend svg { width: 14px; height: 14px; }
+/* Ligne « maintenant » (de la première colonne de jour à la dernière) ; sa pastille vit dans la colonne des heures, qui reste figée */
+.nowLine { position: absolute; right: 0; height: 0; border-top: 2px solid var(--color-danger); pointer-events: none; }
+.nowPill { position: absolute; left: 0; transform: translateY(-50%); padding: 1px 4px; border-radius: 6px; font-size: 10px; font-weight: 800; line-height: 1.3; background: var(--color-danger); color: var(--color-surface-solid); pointer-events: none; }
 
 /* Vue jour */
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 12px; }
-.stripDay { display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 6px 0; border-radius: 16px; background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; }
-.stripDay small { font-size: 12px; color: var(--color-text-muted); }
-.stripDay b { font-size: 18px; }
-.stripDay.today { border-color: var(--color-accent); }
-.stripDay[aria-pressed="true"] { background: var(--gradient-brand); color: #fff; border-color: transparent; }
-.stripDay[aria-pressed="true"] small { color: #fff; }
-.dayTitle { margin-top: 14px; font-size: 17px; font-weight: 700; }
+/* Jour sélectionné = pavé plein ; aujourd'hui = point sous le numéro (aria-current le dit aux lecteurs d'écran) */
+.stripDay { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-height: 60px; padding: 6px 0 12px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer; }
+.stripDay small { font-size: var(--text-caption); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
+.stripDay b { font-size: var(--text-headline); line-height: 1.1; }
+.stripDay.today b { color: var(--color-accent); }
+.stripDay.today::after { content: ""; position: absolute; bottom: 5px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--color-accent-fill); }
+.stripDay[aria-pressed="true"] { background: var(--color-accent-fill); color: #fff; border-color: transparent; }
+.stripDay[aria-pressed="true"] small, .stripDay[aria-pressed="true"] b { color: #fff; }
+.stripDay[aria-pressed="true"]::after { background: #fff; }
+.dayTitle { margin-top: 18px; font-size: var(--text-heading); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .dayNote { margin-top: 10px; padding: 14px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text-muted); }
-.dayList { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+.dayList { list-style: none; display: grid; gap: 10px; margin-top: 12px; }
+/* Carte d'un cours : fond neutre, liseré et pastille de la couleur de la matière */
 .dayCard {
-  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; border-radius: 18px; text-align: left; color: var(--color-text); cursor: pointer;
-  background: color-mix(in srgb, var(--c) 22%, var(--color-surface-solid));
-  border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-left: 5px solid var(--c);
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px; border-radius: var(--radius-md); text-align: left; color: var(--color-text); cursor: pointer;
+  background: var(--color-surface); border: 1px solid var(--color-border); border-left: 4px solid var(--c);
 }
-.current { box-shadow: 0 0 0 2px var(--color-highlight); }
-.dayIcon { font-size: 24px; }
-.dayText { display: grid; gap: 2px; flex: 1; min-width: 0; }
-.dayText b { font-size: 16px; }
-.dayText small { font-size: 13px; color: inherit; overflow-wrap: anywhere; }
-.badges { display: grid; gap: 4px; justify-items: end; }
-.pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--color-surface-solid); border: 1px solid var(--color-border); color: var(--color-text); white-space: nowrap; }
-.breakItem { display: flex; justify-content: center; gap: 6px; padding: 6px; border-radius: 12px; border: 1px dashed var(--color-border); font-size: 13px; color: var(--color-text-muted); }
-.nowMarker { display: flex; align-items: center; gap: 8px; color: var(--color-text); font-size: 12px; font-weight: 800; }
-.nowMarker::before, .nowMarker::after { content: ""; flex: 1; border-top: 2px solid var(--color-highlight); }
+.current { background: color-mix(in srgb, var(--c) 12%, var(--color-surface-solid)); border-color: var(--c); }
+.dayIcon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-sm); font-size: 22px; background: color-mix(in srgb, var(--c) 22%, var(--color-surface-solid)); }
+.dayText { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.dayName { font-size: var(--text-headline); font-weight: var(--weight-bold); line-height: var(--leading-tight); overflow-wrap: anywhere; }
+/* Heure, salle, enseignant : même présentation partout (icône + texte), l'heure en premier */
+.dayInfo { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--text-callout); color: var(--color-text-muted); }
+.dayInfo span { display: inline-flex; align-items: center; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.dayInfo span:first-child { font-weight: var(--weight-semibold); color: var(--color-text); }
+.dayInfo svg { width: 16px; height: 16px; }
+.badges { display: grid; gap: 4px; justify-items: end; align-self: flex-start; }
+.pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: var(--text-caption); font-weight: var(--weight-bold); background: var(--color-surface-solid); border: 1px solid var(--color-border-strong); color: var(--color-text); white-space: nowrap; }
+.pill svg { width: 12px; height: 12px; stroke-width: 2.6; }
+/* Annulé = croix en rouge ; déplacé = flèches en encre : une forme et un mot, jamais la couleur seule */
+.cancelled .pill:first-child { border-color: var(--color-danger); color: var(--color-danger); }
+.moved .pill:first-child, .away .pill:first-child { border-color: var(--color-accent); color: var(--color-accent); }
+.breakItem { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px; font-size: var(--text-footnote); color: var(--color-text-muted); }
+.breakItem svg { width: 16px; height: 16px; }
+.nowMarker { display: flex; align-items: center; gap: 8px; color: var(--color-danger); font-size: var(--text-caption); font-weight: var(--weight-bold); }
+.nowMarker::before, .nowMarker::after { content: ""; flex: 1; border-top: 2px solid var(--color-danger); }
 
 /* Fiche d'un cours, formulaires */
 .detail { display: grid; gap: 12px; }
-.detailHead { display: flex; align-items: center; gap: 12px; color: var(--color-text-muted); }
-.detailIcon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; font-size: 28px; background: color-mix(in srgb, var(--c) 30%, var(--color-surface-solid)); border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); }
-.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.facts div { padding: 10px 12px; border-radius: 14px; background: var(--color-surface); border: 1px solid var(--color-border); }
-.facts dt { font-size: 12px; color: var(--color-text-muted); }
-.facts dd { font-weight: 700; overflow-wrap: anywhere; }
-.sectionTitle { margin-top: 6px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); }
-.dayState { font-size: 15px; }
+.detailHead { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.detailHead p { font-size: var(--text-headline); font-weight: var(--weight-semibold); line-height: var(--leading-tight); color: var(--color-text); }
+.detailIcon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--radius-md); font-size: 26px; background: color-mix(in srgb, var(--c) 22%, var(--color-surface-solid)); }
+/* Infos du cours : une ligne par information, icône + libellé à gauche, valeur à droite */
+.facts { display: grid; border-block: 1px solid var(--color-border); }
+.facts div { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 8px; padding: 12px 0; }
+.facts div + div { border-top: 1px solid var(--color-border); }
+.facts dt { display: flex; align-items: center; gap: 8px; font-size: var(--text-callout); color: var(--color-text-muted); }
+.facts dt svg { width: 18px; height: 18px; }
+.facts dd { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.sectionTitle { margin-top: 6px; font-size: var(--text-headline); font-weight: var(--weight-semibold); color: var(--color-text); }
+.dayState { padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); font-size: var(--text-callout); }
 .actions { display: grid; gap: 10px; margin-top: 6px; }
 .form { display: grid; gap: 4px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
@@ -130,7 +181,7 @@
 .slotRow b { width: 40px; }
 .slotBreak { display: block; margin: 4px 0; padding: 2px 8px; border-radius: 8px; font-size: 12px; border: 1px dashed var(--color-border); color: var(--color-text-muted); }
 .holidayList { list-style: none; display: grid; gap: 8px; margin: 10px 0; }
-.holiday { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--color-surface-solid); border: 1px solid var(--color-border); color: var(--color-text); }
+.holiday { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface-solid); border: 1px solid var(--color-border); color: var(--color-text); }
 .holiday span { display: grid; gap: 2px; }
 .holiday small { font-size: 13px; color: var(--color-text-muted); }
 .stack > div > button { margin-top: 10px; }

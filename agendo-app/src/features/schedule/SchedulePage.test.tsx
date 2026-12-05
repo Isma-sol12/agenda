@@ -117,6 +117,9 @@ describe("vue semaine", () => {
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
     expect(screen.getByText("semaine 49")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" })).toBeInTheDocument();
+    // Légende des formes : seul « Annulé » est présent cette semaine (cours de maths annulé)
+    expect(screen.getByText("Annulé")).toBeInTheDocument();
+    expect(screen.queryByText("Déplacé")).toBeNull();
     const notices = screen.getByRole("list", { name: "À vérifier" });
     expect(notices).toHaveTextContent("Agendo ne sait pas si cette semaine est une semaine A ou B");
     // Plages vérifiées (André-Chavanne) : aucun avertissement à leur sujet
@@ -160,6 +163,27 @@ describe("vue semaine", () => {
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
   });
 
+  it("un doigt qui fait défiler la grille ne change pas de semaine ; sans défilement, le balayage reste actif", async () => {
+    const { db } = await device();
+    const { container } = renderWith(Promise.resolve(db));
+    await screen.findByRole("region", { name: "lundi 30 nov." });
+    const scroller = container.querySelector("[data-hscroll]") as HTMLElement;
+    const swipe = (scrollBy: number) => {
+      fireEvent.touchStart(scroller, { touches: [{ clientX: 300, clientY: 100 }] });
+      scroller.scrollLeft += scrollBy; // jsdom ne défile pas seul : on simule le déplacement de la grille
+      fireEvent.touchEnd(scroller, { changedTouches: [{ clientX: 100, clientY: 100 }] });
+    };
+    swipe(40); // la grille a défilé : le geste appartient à la grille
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+    swipe(0); // grille au bord (ou ne défilant pas) : balayage = semaine suivante
+    expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
+    // hors de la grille (marge autour d'elle) : aucune grille à surveiller, balayage normal
+    const outside = scroller.parentElement as HTMLElement;
+    fireEvent.touchStart(outside, { touches: [{ clientX: 100, clientY: 100 }] });
+    fireEvent.touchEnd(outside, { changedTouches: [{ clientX: 300, clientY: 100 }] });
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+  });
+
   it("hors de l'année scolaire : semaine sans cours, sans faux cadre « vide »", async () => {
     const { db } = await device();
     renderWith(Promise.resolve(db), () => new Date(2027, 6, 5, 9, 0));
@@ -179,7 +203,8 @@ describe("vue jour", () => {
     expect(today).toHaveAttribute("aria-current", "date");
     expect(today).toHaveAttribute("aria-pressed", "true");
     const maths = await course(MATHS_MONDAY);
-    expect(maths).toHaveTextContent("8h00–8h45 · B204 · Mme Keller");
+    // Heure, salle, enseignant : trois infos à icône (plus de « · »), dans cet ordre
+    expect(maths).toHaveTextContent("8h00–8h45 B204 Mme Keller");
     expect(maths).toHaveTextContent("Annulé");
     // Le seul cours en cours est annulé : la ligne « maintenant » est montrée
     expect(screen.getByText("Maintenant · 8h20")).toBeInTheDocument();
@@ -254,6 +279,8 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     await userEvent.click(await course(MATHS_MONDAY));
     const sheet = await screen.findByRole("dialog", { name: "Mathématiques" });
     expect(sheet).toHaveTextContent("lundi · Semaine A");
+    // Date du jour écrite comme partout ailleurs (plus de « 30.11.2026 »)
+    expect(within(sheet).getByRole("heading", { name: "Le lundi 30 nov." })).toBeInTheDocument();
     expect(within(sheet).getByText("B204")).toBeInTheDocument();
     expect(within(sheet).getByText("Mme Keller")).toBeInTheDocument();
     expect(within(sheet).getByText("8h00–8h45")).toBeInTheDocument();
@@ -318,6 +345,7 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText("Cours de Français déplacé.")).toBeInTheDocument();
     expect(await course(/^Français B104 B\?, 13h30–14h15, Déplacé/)).toBeInTheDocument();
+    expect(screen.getByText("Déplacé")).toBeInTheDocument();
     const [moved] = await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id);
     expect(moved).toMatchObject({ kind: "moved", date: "2026-12-01", newStart: "13:30", newEnd: "14:15", newRoom: "B104" });
   });

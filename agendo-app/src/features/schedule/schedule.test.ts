@@ -20,8 +20,13 @@ import {
   itemKey,
   moveWarnings,
   sessionDateOf,
+  DAY_MIN_WIDTH,
   gridBounds,
   gridMarks,
+  HOURS_COLUMN,
+  COLUMN_GAP,
+  LANE_MIN_WIDTH,
+  weekColumns,
   isoWeekNumber,
   nowPosition,
   patternLabel,
@@ -198,6 +203,53 @@ describe("vue semaine : placement", () => {
     ];
     const placed = placeCourses(list, { start: 480, end: 720 });
     expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [1, 2], [0, 1]]);
+  });
+
+  it("durée minimale dessinée : un cours court garde 30 minutes, les voisins passent à côté, l'horaire réel est gardé", () => {
+    const { data } = dataset();
+    const [a, b] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
+    const list = [
+      { ...a, start: tm("10:00"), end: tm("10:10") }, // 10 min, dessiné 30 min (jusqu'à 10h30)
+      { ...b, start: tm("10:20"), end: tm("10:35") }, // commence pendant la part dessinée : à côté
+      { ...a, start: tm("10:50"), end: tm("11:20") }, // commence quand les deux autres sont finis : seul, pleine largeur
+    ];
+    const bounds = { start: 480, end: 720 };
+    const placed = placeCourses(list, bounds, 30);
+    expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [0, 1]]);
+    expect(placed[0]?.height).toBe(30 / 240); // 10 min réelles, 30 min dessinées
+    expect(placed[0]?.item.end).toBe("10:10"); // l'horaire réel n'est pas touché
+    expect(placed[1]?.height).toBe(30 / 240);
+    expect(placed[2]?.height).toBe(30 / 240); // 30 min : inchangé
+    // sans durée minimale : comportement d'avant (aucun chevauchement)
+    expect(placeCourses(list, bounds).map((p) => p.lanes)).toEqual([1, 1, 1]);
+    expect(placeCourses(list, bounds)[0]?.height).toBe(10 / 240);
+  });
+
+  it("bornes de la grille : un cours très court en fin de journée ne sort pas du cadre", () => {
+    const { data, year, maths } = dataset();
+    const late = make.course({ yearId: year.id, subjectId: maths.id, weekday: 3, start: "15:50", end: "16:00" });
+    const week = weekView({ ...data, courses: [...data.courses, late] }, d("2026-12-01"));
+    expect(gridBounds(week.days)).toEqual({ start: 480, end: 960 });
+    // dessiné 30 minutes (jusqu'à 16h20) : la grille va jusqu'à 17h00
+    expect(gridBounds(week.days, 30)).toEqual({ start: 480, end: 1020 });
+  });
+
+  it("colonnes : cinq jours égaux, un jour à plusieurs cours côte à côte plus large, au-delà de cinq jours défilement", () => {
+    // cinq jours sans cours simultanés : largeur égale, pas de défilement forcé
+    const five = weekColumns([1, 1, 1, 1, 1]);
+    expect(five.template).toBe(`${HOURS_COLUMN}px ${Array(5).fill(`minmax(${DAY_MIN_WIDTH}px, 1fr)`).join(" ")}`);
+    expect(five.minWidth).toBe(HOURS_COLUMN + 5 * DAY_MIN_WIDTH + 5 * COLUMN_GAP);
+    expect(five.minWidth).toBeLessThanOrEqual(300); // tient dans un iPhone SE sans défiler
+    // trois cours côte à côte un jour : ce jour prend 3 × la largeur d'un cours, les autres gardent leur minimum
+    const lanes = weekColumns([1, 2, 3, 1, 1]);
+    expect(lanes.template).toContain(`minmax(${2 * LANE_MIN_WIDTH}px, 2fr)`);
+    expect(lanes.template).toContain(`minmax(${3 * LANE_MIN_WIDTH}px, 3fr)`);
+    expect(lanes.minWidth).toBe(HOURS_COLUMN + 3 * DAY_MIN_WIDTH + 5 * LANE_MIN_WIDTH + 5 * COLUMN_GAP);
+    // sept jours : chaque jour a au moins la largeur d'un cours lisible, la grille défile
+    const seven = weekColumns([1, 1, 1, 1, 1, 1, 1]);
+    expect(seven.template).toBe(`${HOURS_COLUMN}px ${Array(7).fill(`minmax(${LANE_MIN_WIDTH}px, 1fr)`).join(" ")}`);
+    expect(seven.minWidth).toBe(HOURS_COLUMN + 7 * LANE_MIN_WIDTH + 7 * COLUMN_GAP);
+    expect(seven.minWidth).toBeGreaterThan(370);
   });
 
   it("ligne « maintenant » seulement dans la grille", () => {

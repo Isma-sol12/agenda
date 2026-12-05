@@ -3,21 +3,21 @@
 
    Bande des jours de la semaine, puis les cours du jour détaillés
    (heure, salle, enseignant, état), les pauses et la ligne
-   « maintenant ». Vacances, jour hors de l'année scolaire et jour sans
+   « maintenant ». Heure, salle et enseignant sont présentés de la même
+   façon qu'en fiche (icône + texte). Vacances, jour hors de l'année scolaire et jour sans
    cours sont dits clairement.
    ========================================================= */
 import { Fragment, type CSSProperties } from "react";
 import type { LocalDate } from "../../domain/schemas/common";
 import type { Teacher } from "../../domain/schemas/subject";
-import { formatShortTime } from "../../domain/display-time";
+import { formatShortTime, formatTimeRange } from "../../domain/display-time";
 import { isAbsent, type ScheduledCourse } from "../../services/queries/schedule";
 import { t } from "../../i18n";
+import { Icon } from "../../ui/components/Icon";
 import { subjectName } from "../subjects/subjects";
-import { courseBadges, courseLabel, SPACE, courseLine, dayEntries, itemKey, shortDate, timingOf, weekdayLabel, type DayEntry, type Moment, type WeekView } from "./schedule";
-import { statusClass } from "./status-class";
+import { courseBadges, courseLabel, SPACE, dayEntries, itemKey, roomOf, shortDate, teacherOf, timingOf, weekdayLabel, type DayEntry, type Moment, type WeekView } from "./schedule";
+import { statusClass, statusIcon } from "./status-class";
 import styles from "./Schedule.module.css";
-
-const BREAK_ICON = "☕";
 
 interface Props {
   week: WeekView;
@@ -79,7 +79,7 @@ export function DayView({ week, date, now, teachers, onSelectDay, onOpen }: Prop
             if (entry.kind === "break") {
               return (
                 <li key={`break-${entry.start}`} className={styles.breakItem}>
-                  <span aria-hidden="true">{BREAK_ICON}</span>
+                  <Icon name="coffee" />
                   <span>{t("schedule.break", { minutes: entry.minutes })}</span>
                 </li>
               );
@@ -87,22 +87,30 @@ export function DayView({ week, date, now, teachers, onSelectDay, onOpen }: Prop
             const item = entry.item;
             const timing = timingOf(date, item, now);
             const badges = courseBadges(item, timing);
+            const icon = statusIcon(item);
+            const room = roomOf(item);
+            const teacher = teacherOf(item, teachers);
             const classes = [styles.dayCard, timing === "past" ? styles.past : "", statusClass(item), timing === "current" && !isAbsent(item) ? styles.current : ""].filter(Boolean).join(" ");
             return (
               <li key={itemKey(item)} style={{ "--c": item.subject.color } as CSSProperties}>
                 <button type="button" className={classes} onClick={() => onOpen(item)} aria-label={courseLabel(subjectName(item.subject), date, item, teachers, timing)}>
                   <span className={styles.dayIcon} aria-hidden="true">{item.subject.icon}</span>
                   <span className={styles.dayText}>
-                    <b>{subjectName(item.subject)}</b>
+                    <b className={styles.dayName}>{subjectName(item.subject)}</b>
                     {SPACE}
-                    <small>{courseLine(item, teachers)}</small>
+                    <small className={styles.dayInfo}>
+                      <span><Icon name="clock" />{formatTimeRange(item.start, item.end)}</span>
+                      {room !== undefined && <>{SPACE}<span><Icon name="pin" />{room}</span></>}
+                      {teacher !== undefined && <>{SPACE}<span><Icon name="person" />{teacher}</span></>}
+                    </small>
                   </span>
                   {badges.length > 0 && (
                     <span className={styles.badges}>
-                      {badges.map((b) => (
+                      {badges.map((b, index) => (
                         <Fragment key={b}>
                           {SPACE}
-                          <span className={styles.pill}>{b}</span>
+                          {/* Le premier badge d'un cours annulé ou déplacé dit cet état : une forme l'accompagne */}
+                          <span className={styles.pill}>{index === 0 && icon !== undefined && <Icon name={icon} />}{b}</span>
                         </Fragment>
                       ))}
                     </span>

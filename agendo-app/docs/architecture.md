@@ -642,6 +642,11 @@ La couverture de `src/engine/` doit atteindre **100 %** des lignes et des branch
 
 ## 9. Design system (identité Néon, sans refonte)
 
+> **Mise à jour (refonte « Encre et ardoise », après le lot 3.4)** : direction validée par le propriétaire du
+> projet ; les jetons et les composants passent progressivement à un fond neutre, une seule couleur d'action
+> (encre bleue) et les couleurs de matières inchangées. Les maquettes Néon restent archivées dans `agendo/`.
+> Suivi : `agendo-app/docs/refonte-suivi.md`. Le texte ci-dessous décrit la version d'origine.
+
 ✅ **Jetons vérifiés** dans la V2 et le kit : `--fond #0B0D17`, `--carte rgba(255,255,255,.06)`, `--carte-pleine #151827`, `--bord rgba(255,255,255,.12)`, `--texte #F4F5FB`, `--texte-2 #9A9CC0`, `--degrade (violet #7C5CFF → rose #FF5CA8)`, `--neon (cyan #22D3EE → violet → rose)`, accents vert, orange, rouge, jaune et violet, plus une **variante claire**. Police **Outfit**. Rayons de 13 à 28 px.
 
 💡 Les jetons deviennent `ui/tokens.css`, avec les mêmes valeurs et des noms anglais (`--color-bg`, `--color-surface`, `--gradient-brand`…). Le thème se change avec `data-theme` sur la page, comme dans les maquettes.

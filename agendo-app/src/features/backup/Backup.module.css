@@ -1,7 +1,7 @@
 /* Sauvegarde (étape 3.2) : cartes Néon, aperçu, rappel.
    Les avertissements gardent la couleur du texte (contraste) et se signalent par une bordure. */
 .back { display: inline-flex; gap: 6px; align-items: center; min-height: var(--tap-min); color: var(--color-accent); font-weight: 700; }
-.pageTitle { font-size: 32px; font-weight: 800; letter-spacing: -0.6px; }
+.pageTitle { font-size: var(--text-title); font-weight: var(--weight-bold); letter-spacing: var(--tracking-title); line-height: var(--leading-tight); }
 .stack { display: grid; gap: 12px; margin-top: 14px; }
 .cardTitle { display: flex; gap: 8px; align-items: center; font-size: 17px; font-weight: 700; }
 .icon { font-size: 20px; }
@@ -9,7 +9,7 @@
 .text { margin: 6px 0 12px; font-size: 14px; color: var(--color-text-muted); }
 .note { margin-top: 6px; font-size: 13px; color: var(--color-text-muted); }
 .status { margin-top: 8px; font-size: 15px; }
-.statusLabel { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); }
+.statusLabel { display: block; font-size: var(--text-footnote); color: var(--color-text-muted); }
 .error { margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-danger); }
 .warnings { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
 .warning, .info { padding: 10px 12px; border-radius: 12px; font-size: 14px; border: 1px solid var(--color-border); background: var(--color-surface); }
@@ -47,4 +47,4 @@
 .reminderBody { flex: 1; min-width: 0; }
 .reminderTitle { font-weight: 700; }
 .reminderActions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
-.reminderLink { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 16px; border-radius: 14px; background: var(--gradient-brand); color: #fff; font-weight: 700; }
+.reminderLink { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 16px; border-radius: 14px; background: var(--color-accent-fill); color: #fff; font-weight: 700; }
