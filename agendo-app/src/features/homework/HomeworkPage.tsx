@@ -12,7 +12,7 @@
    - Ajouter (bouton « ＋ »), modifier (toucher un devoir) et supprimer
      (dans la feuille, avec confirmation puis « Annuler ») : étape 3.4.3.
    ========================================================= */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDatabase } from "../../app/database";
 import { useNow, useToday } from "../../app/clock";
@@ -74,6 +74,14 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
   const now = useNow();
   const today = useToday();
   const [params, setParams] = useSearchParams();
+  // Dernier filtre demandé, tant que l'adresse ne l'a pas encore rattrapé : React Router
+  // applique l'adresse en transition (rendu différé). Deux choix rapides (statut puis
+  // matière) partent ainsi du premier choix au lieu de l'effacer. Effacé dès que
+  // l'adresse change (filtre appliqué, retour arrière, lien depuis une fiche de cours).
+  const pending = useRef<HomeworkFilter | undefined>(undefined);
+  useEffect(() => {
+    pending.current = undefined;
+  }, [params]);
   const [busy, setBusy] = useState<ReadonlySet<Id>>(new Set());
   // Feuille ouverte : nouveau devoir, ou modification (le devoir tel qu'il a été lu : jamais écrasé s'il change entre-temps)
   const [panel, setPanel] = useState<{ kind: "add" } | { kind: "edit"; homework: Homework }>();
@@ -87,7 +95,12 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
   const requested = filterFromParams(params);
   // Matière inconnue (adresse ancienne, matière supprimée) : toutes les matières
   const filter: HomeworkFilter = requested.subjectId !== undefined && !subjects.some((s) => s.id === requested.subjectId) ? { status: requested.status } : requested;
-  const setFilter = (next: HomeworkFilter) => setParams(filterToParams(next), { replace: true });
+  // Un choix ne change que sa partie du filtre (statut ou matière), à partir du dernier choix
+  const setFilter = (change: (base: HomeworkFilter) => HomeworkFilter) => {
+    const next = change(pending.current ?? filter);
+    pending.current = next;
+    setParams(filterToParams(next), { replace: true });
+  };
   const counts = statusCounts(data, today, filter.subjectId);
   const sections = homeworkSections(data, today, filter);
   const hasHomework = live(data, "homework").length > 0;
@@ -184,7 +197,7 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
       <div className={styles.filters}>
         <div role="group" aria-label={t("homework.filter.status")} className={styles.statusGroup}>
           {HOMEWORK_STATUSES.map((status) => (
-            <StatusChip key={status} status={status} count={counts[status]} pressed={filter.status === status} onClick={() => setFilter({ ...filter, status })} />
+            <StatusChip key={status} status={status} count={counts[status]} pressed={filter.status === status} onClick={() => setFilter((base) => ({ ...base, status }))} />
           ))}
         </div>
         <label className={styles.srOnly} htmlFor="homework-subject">{t("homework.filter.subject")}</label>
@@ -192,7 +205,10 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
           id="homework-subject"
           className={filter.subjectId === undefined ? styles.select : `${styles.select} ${styles.active}`}
           value={filter.subjectId ?? ""}
-          onChange={(e) => setFilter(e.target.value === "" ? { status: filter.status } : { status: filter.status, subjectId: e.target.value as Id })}
+          onChange={(e) => {
+            const subjectId = e.target.value;
+            setFilter((base) => (subjectId === "" ? { status: base.status } : { status: base.status, subjectId: subjectId as Id }));
+          }}
         >
           <option value="">{t("homework.filter.allSubjects")}</option>
           {subjects.map((s) => (
@@ -211,7 +227,7 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
           action={
             filter.status === DEFAULT_FILTER.status && filter.subjectId === undefined ? undefined : (
               <div className={styles.resetRow}>
-                <Button variant="secondary" onClick={() => setFilter(DEFAULT_FILTER)}>{t("homework.filter.reset")}</Button>
+                <Button variant="secondary" onClick={() => setFilter(() => DEFAULT_FILTER)}>{t("homework.filter.reset")}</Button>
               </div>
             )
           }

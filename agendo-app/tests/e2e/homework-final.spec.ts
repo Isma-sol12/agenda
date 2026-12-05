@@ -123,8 +123,6 @@ test("parcours complet : horaire, devoirs (ajout, groupes, priorités, retard, f
   await page.getByRole("button", { name: "Faits" }).click();
   await expect(page.getByRole("checkbox", { name: "Fait : Vocabulaire" })).toBeChecked();
   await page.getByRole("button", { name: "À faire" }).click();
-  // Comme l'élève : le choix suivant après l'affichage du premier (l'adresse change à l'image suivante)
-  await expect(page.getByRole("button", { name: "À faire" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("combobox", { name: "Matière" }).selectOption({ label: "Mathématiques" });
   await expect(page.getByRole("listitem")).toHaveCount(1);
   await expect(page).toHaveURL(/subject=/);

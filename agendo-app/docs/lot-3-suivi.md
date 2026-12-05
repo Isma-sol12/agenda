@@ -528,14 +528,23 @@ entièrement par l'interface, qui enchaîne les sous-étapes 3.4.1 à 3.4.4 pour
 - **Périmètre** : aucun fichier modifié hors de `agendo-app/` et `app/` pendant l'étape 3.4 (ancienne application
   et maquettes intactes) ; format de la base et des sauvegardes inchangé.
 
-**Problèmes détectés** : aucun défaut de l'application. Deux points vus en écrivant le scénario, sans correction du
-code :
-- Deux choix de filtre enchaînés en quelques millisecondes : le second part de l'état d'avant le premier (React Router
-  applique le changement d'adresse à l'image suivante, `startTransition`). Seul un automate peut aller aussi vite ;
-  le scénario attend que le premier choix soit affiché, comme un élève.
+**Problèmes détectés** :
+- **Filtres : deux choix rapides (corrigé).** Vérifié à la demande, avec un élève simulé sur téléphone lent : le
+  second choix partait de l'état d'avant le premier (React Router applique le changement d'adresse en transition,
+  `startTransition`), et le premier était perdu, dans l'adresse comme à l'écran (`status=done&subject=…` au lieu de
+  `status=all&subject=…`). Mesures (iPhone 13 émulé, 40 devoirs, « Tous » puis « Mathématiques ») : processeur
+  normal, perte à 0 ms d'écart ; processeur ×4 et ×6 (téléphone d'entrée de gamme), pertes jusqu'à 16 ms ; jamais à
+  50 ms et plus. Rare pour un humain, mais possible. Correction minimale dans `HomeworkPage.tsx` : le dernier filtre
+  demandé est gardé (`useRef`) tant que l'adresse ne l'a pas rattrapé, et chaque choix ne change que sa partie
+  (statut ou matière) ; « Voir tous les devoirs à faire » remplace tout ; effacé dès que l'adresse change (filtre
+  appliqué, retour arrière, lien depuis une fiche de cours). Adresse toujours seule source du filtre affiché,
+  `replace` inchangé, matière inconnue toujours ignorée. Tests : 2 unitaires (deux choix dans la même image,
+  dans les deux ordres, puis remise à zéro ; adresse changée autrement entre deux choix), 1 e2e (processeur ×6,
+  choix dans la même tâche puis trois paires de vrais touchers sans attente) ; le test unitaire et l'e2e
+  **échouent sans la correction** (vérifié) et passent avec. Le contournement du scénario final est retiré.
 - « Annuler la restauration » n'est proposé que tant que la page Sauvegarde reste ouverte (comportement validé en
   3.2) ; après l'avoir quittée, on revient en arrière par la copie de sécurité, qui est gardée.
 
-**Bilan des tests de l'étape 3.4** : 1 605 tests Vitest (1 424 à la fin de 3.3, + 181), 81 fichiers, couverture
-complète respectée ; 67 tests e2e (46 à la fin de 3.3, + 21), 9 fichiers ; `npm audit` sans vulnérabilité ; build
+**Bilan des tests de l'étape 3.4** : 1 607 tests Vitest (1 424 à la fin de 3.3, + 183), 81 fichiers, couverture
+complète respectée ; 68 tests e2e (46 à la fin de 3.3, + 22), 9 fichiers ; `npm audit` sans vulnérabilité ; build
 reproductible.

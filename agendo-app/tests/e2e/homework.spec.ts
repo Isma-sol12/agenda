@@ -85,6 +85,40 @@ test("filtres : statut et matière, gardés dans l'adresse et après rechargemen
   expect(stored.find((h) => h.text === "Résumé déjà rendu")?.doneAt).toBe("2026-12-02T17:00:00.000Z");
 });
 
+test("filtres : deux choix rapides sur un téléphone lent (processeur ×6) : statut et matière gardés dans l'adresse et à l'écran", async ({ page }) => {
+  await openWithHomework(page);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
+  const status = page.getByRole("group", { name: "Afficher" });
+  const subject = page.getByRole("combobox", { name: "Matière" });
+  const check = async (pressed: string, label: string) => {
+    await expect(page).toHaveURL(new RegExp(`status=${pressed === "Tous" ? "all" : "done"}&subject=`));
+    await expect(status.getByRole("button", { name: pressed })).toHaveAttribute("aria-pressed", "true");
+    await expect(subject.locator("option:checked")).toHaveText(label);
+  };
+  // Les deux choix dans la même tâche : aucun affichage entre eux (cas le plus défavorable)
+  await page.goto(`${APP}#/homework?status=done`);
+  await expect(status.getByRole("button", { name: "Faits" })).toHaveAttribute("aria-pressed", "true");
+  await page.evaluate(() => {
+    const all = Array.from(document.querySelectorAll<HTMLButtonElement>("[role=group] button")).find((b) => b.textContent === "Tous");
+    const select = document.querySelector<HTMLSelectElement>("#homework-subject");
+    if (all === undefined || select === null) throw new Error("filtres absents");
+    all.click();
+    const maths = Array.from(select.options).find((o) => o.textContent === "Mathématiques");
+    if (maths === undefined) throw new Error("Mathématiques absente");
+    select.value = maths.value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await check("Tous", "Mathématiques");
+  // Comme un élève pressé : trois fois de suite, sans attendre l'affichage entre les deux choix
+  for (const [pressed, label] of [["Faits", "Français"], ["Tous", "Histoire"], ["Faits", "Mathématiques"]] as const) {
+    await status.getByRole("button", { name: pressed }).click();
+    await subject.selectOption({ label });
+    await check(pressed, label);
+  }
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+});
+
 test("hors ligne : la liste s'affiche et « Fait » est enregistré sur l'appareil", async ({ page, context }) => {
   await openWithHomework(page);
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

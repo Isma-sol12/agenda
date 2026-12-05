@@ -7,7 +7,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, useLocation, useNavigate } from "react-router";
 import { openReady, testEnv } from "../../../tests/fixtures/db";
 import { must } from "../../../tests/fixtures/domain";
 import { fillSchoolYear } from "../../../tests/fixtures/school-year";
@@ -32,6 +32,16 @@ function Location() {
   return <output data-testid="location">{location.pathname + location.search}</output>;
 }
 
+/** Change l'adresse sans passer par les filtres (comme le retour arrière ou un lien depuis une fiche de cours). */
+function GoTo({ to }: { to: string }) {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => void navigate(to)}>
+      aller
+    </button>
+  );
+}
+
 function renderWith(opening: Promise<OpenResult>, now: () => Date = () => THURSDAY, path = "/homework") {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -40,6 +50,7 @@ function renderWith(opening: Promise<OpenResult>, now: () => Date = () => THURSD
           <ToastProvider>
             <HomeworkPage />
             <Location />
+            <GoTo to="/homework?status=overdue" />
           </ToastProvider>
         </ClockProvider>
       </DatabaseProvider>
@@ -237,6 +248,44 @@ describe("filtres", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Aucun devoir à faire" })).toBeInTheDocument();
     expect(screen.getByText("Rien ne correspond à ce filtre.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Voir tous les devoirs à faire" })).toBeNull();
+  });
+  it("deux choix rapides, avant que l'adresse soit appliquée : les deux sont gardés (statut puis matière, matière puis statut)", async () => {
+    const { db, ids } = await device();
+    renderWith(Promise.resolve(db), () => THURSDAY, "/homework?status=done");
+    const group = await screen.findByRole("group", { name: "Afficher" });
+    // Même act : aucun rendu entre les deux choix (élève rapide, téléphone lent)
+    act(() => {
+      fireEvent.click(within(group).getByRole("button", { name: "Tous" }));
+      fireEvent.change(screen.getByRole("combobox", { name: "Matière" }), { target: { value: ids.maths.id } });
+    });
+    await waitFor(() => expect(location()).toBe(`/homework?status=all&subject=${ids.maths.id}`));
+    expect(within(group).getByRole("button", { name: "Tous" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Matière" })).toHaveValue(ids.maths.id);
+    act(() => {
+      fireEvent.change(screen.getByRole("combobox", { name: "Matière" }), { target: { value: ids.english.id } });
+      fireEvent.click(within(group).getByRole("button", { name: "Faits" }));
+    });
+    await waitFor(() => expect(location()).toBe(`/homework?status=done&subject=${ids.english.id}`));
+    expect(within(group).getByRole("button", { name: "Faits" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Matière" })).toHaveValue(ids.english.id);
+    // « Voir tous les devoirs à faire » remplace tout, même juste après un autre choix
+    expect(screen.getByRole("heading", { level: 2, name: "Aucun devoir fait" })).toBeInTheDocument();
+    act(() => {
+      fireEvent.click(within(group).getByRole("button", { name: "Tous" }));
+      fireEvent.click(screen.getByRole("button", { name: "Voir tous les devoirs à faire" }));
+    });
+    await waitFor(() => expect(location()).toBe("/homework"));
+  });
+  it("adresse changée autrement (retour, lien) : le choix suivant part de la nouvelle adresse", async () => {
+    const { db, ids } = await device();
+    renderWith(Promise.resolve(db));
+    const group = await screen.findByRole("group", { name: "Afficher" });
+    await userEvent.click(within(group).getByRole("button", { name: "Faits" }));
+    expect(location()).toBe("/homework?status=done");
+    await userEvent.click(screen.getByRole("button", { name: "aller" }));
+    expect(location()).toBe("/homework?status=overdue");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Matière" }), ids.maths.id);
+    expect(location()).toBe(`/homework?status=overdue&subject=${ids.maths.id}`);
   });
   it("« Tous » sans aucun devoir de la matière : « Aucun devoir »", async () => {
     const { db, ids } = await device();
