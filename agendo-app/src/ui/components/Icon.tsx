@@ -10,10 +10,49 @@
 import type { ReactNode } from "react";
 import styles from "./Icon.module.css";
 
-export type IconName = "settings" | "plus";
+export type IconName = "settings" | "plus" | "chevron-left" | "chevron-right" | "clock" | "pin" | "person" | "calendar" | "coffee" | "close" | "swap";
 
 const DRAWINGS: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
+  "chevron-left": <path d="M15 18l-6-6 6-6" />,
+  "chevron-right": <path d="M9 18l6-6-6-6" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </>
+  ),
+  /** Salle : repère de lieu. */
+  pin: (
+    <>
+      <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </>
+  ),
+  /** Enseignant·e. */
+  person: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21a8 8 0 0 1 16 0" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="2" />
+      <path d="M4 10h16M8 3v4M16 3v4" />
+    </>
+  ),
+  /** Pause entre deux cours. */
+  coffee: (
+    <>
+      <path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z" />
+      <path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16M8 3v2M12 3v2" />
+    </>
+  ),
+  /** Cours annulé. */
+  close: <path d="M6 6l12 12M18 6L6 18" />,
+  /** Cours déplacé : deux flèches opposées. */
+  swap: <path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />

@@ -52,8 +52,6 @@ import { WeekLetterSheet } from "./WeekLetterSheet";
 import styles from "./Schedule.module.css";
 
 export const SCHEDULE_SETTINGS_PATH = "/schedule/settings";
-const PREVIOUS_ICON = "‹";
-const NEXT_ICON = "›";
 /** Distance minimale d'un balayage horizontal (pixels). */
 const SWIPE_MIN = 60;
 
@@ -218,7 +216,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
         <>
           <div className={styles.weekNav}>
             <button type="button" className={styles.navButton} onClick={() => step(-1)} aria-label={view === "week" ? t("schedule.previousWeek") : t("schedule.previousDay")}>
-              <span aria-hidden="true">{PREVIOUS_ICON}</span>
+              <Icon name="chevron-left" />
             </button>
             <div className={styles.weekInfo}>
               <p className={styles.weekRange}>
@@ -228,7 +226,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
               <p className={styles.weekNumber}>{t("schedule.weekNumber", { n: week.weekNumber })}</p>
             </div>
             <button type="button" className={styles.navButton} onClick={() => step(1)} aria-label={view === "week" ? t("schedule.nextWeek") : t("schedule.nextDay")}>
-              <span aria-hidden="true">{NEXT_ICON}</span>
+              <Icon name="chevron-right" />
             </button>
           </div>
           {chosen !== undefined && (

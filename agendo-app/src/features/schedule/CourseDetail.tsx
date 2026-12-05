@@ -1,7 +1,7 @@
 /* =========================================================
    Fiche d'un cours (maquette agendo/21-horaire.html, écran 3)
 
-   Pour le cours touché, à la date touchée : salle, enseignant, horaire,
+   Pour le cours touché, à la date touchée (« Le vendredi 4 déc. ») : salle, enseignant, horaire,
    plages (H3–H4), semaine A/B, autres cours de la matière. Actions de
    CE jour-là (annulé, déplacé le même jour ou vers un autre jour,
    rétablir — depuis le jour d'origine comme depuis le nouveau jour),
@@ -19,6 +19,7 @@ import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { compareText } from "../../utils/compare";
 import { Button } from "../../ui/components/Button";
+import { Icon } from "../../ui/components/Icon";
 import { Sheet } from "../../ui/components/Sheet";
 import { CourseHomework, type CourseHomeworkNotice } from "../homework/CourseHomework";
 import { subjectName } from "../subjects/subjects";
@@ -101,19 +102,19 @@ export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, 
         </div>
         <dl className={styles.facts}>
           <div>
-            <dt>{t("course.room")}</dt>
+            <dt><Icon name="pin" />{t("course.room")}</dt>
             <dd>{room ?? t("course.unknown")}</dd>
           </div>
           <div>
-            <dt>{t("course.teacher")}</dt>
+            <dt><Icon name="person" />{t("course.teacher")}</dt>
             <dd>{teacher ?? t("course.unknown")}</dd>
           </div>
           <div>
-            <dt>{t("course.time")}</dt>
+            <dt><Icon name="clock" />{t("course.time")}</dt>
             <dd>{formatTimeRange(course.start, course.end)}</dd>
           </div>
           <div>
-            <dt>{t("course.also")}</dt>
+            <dt><Icon name="calendar" />{t("course.also")}</dt>
             <dd>{others.length === 0 ? t("course.alsoNone") : others.map((c) => `${weekdayLabel(c.weekday)} ${formatShortTime(c.start)}`).join(", ")}</dd>
           </div>
         </dl>
@@ -122,7 +123,7 @@ export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, 
 
         <CourseHomework db={db} data={schedule.data} course={course} subject={subject} sessionDate={session} today={today} notice={homeworkNotice} onAdd={onAddHomework} onEdit={onEditHomework} />
 
-        <h3 className={styles.sectionTitle}>{t("course.onDay", { date: formatDisplayDate(date) })}</h3>
+        <h3 className={styles.sectionTitle}>{t("course.onDay", { date: dayLabelOf(date) })}</h3>
         <p className={styles.dayState} role="status">
           {done ?? dayState()}
         </p>

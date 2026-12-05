@@ -20,7 +20,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 |---|---|---|
 | `TabBar.tsx` | Barre des 5 onglets, onglet actif annoncé (`aria-current`) ; pastille rouge facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue ; texte de la couleur du fond pour le contraste AA) ; fond opaque, onglet actif en encre | `.onglets`, `.compteur` |
 | `Button.tsx` | `primary` (encre unie), `secondary`, `danger`, `ghost` ; `block` ; `busy` (désactivé, annoncé occupé) ; `type="button"` par défaut | `.bouton-principal`, `.bouton-second` |
-| `Icon.tsx` | Icônes d'interface au trait (`settings`, `plus`), décoratives (`aria-hidden`), couleur du texte courant ; les emoji restent réservés aux matières | — |
+| `Icon.tsx` | Icônes d'interface au trait (`settings`, `plus`, `chevron-left`, `chevron-right`, `clock`, `pin`, `person`, `calendar`, `coffee`, `close`, `swap`), décoratives (`aria-hidden`), couleur du texte courant ; les emoji restent réservés aux matières | — |
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
 | `SectionHeader.tsx` | Titre de section en casse normale, ton `danger`, action à droite | `.section` |
 | `TextField.tsx` | Champ ou zone de texte (`multiline`) avec étiquette, aide et erreur reliées (`aria-describedby`, `aria-invalid`) | `.lib`, `.champ` |

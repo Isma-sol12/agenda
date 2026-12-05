@@ -32,7 +32,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `MoveForm.tsx` | Feuille « Déplacé ce jour-là » : le même jour ou un autre jour (samedi, dimanche compris), nouvel horaire et/ou nouvelle salle, pour UNE séance ; avertissements vacances (case à cocher) et conflit |
 | `week-letter.ts` | Logique pure des semaines A/B : portée « à partir de cette semaine » (par défaut) ou « pour toute l'année », corrections datées, semaines de reprise après des vacances et rappel, semaine entièrement en vacances |
 | `WeekLetterSheet.tsx` | Choisir si la semaine affichée est A ou B (ou « je ne sais pas »), avec la portée ; « Annuler » dans le message |
-| `status-class.ts` | Classe d'affichage d'un cours selon son état (annulé, parti un autre jour, déplacé) |
+| `status-class.ts` | Classe d'affichage d'un cours selon son état (annulé, parti un autre jour, déplacé) et forme qui l'accompagne (croix, flèches) |
 | `ScheduleSettingsPage.tsx` | Écran `#/schedule/settings` : semaine A ou B et corrections datées (« Retirer », « Annuler »), plages horaires, vacances (avec « Annuler ») |
 | `SlotsEditor.tsx` | Saisie des plages : générateur et lignes H1…Hn |
 | `HolidayForm.tsx` | Feuille « Ajouter des vacances » (dates au format suisse, nom facultatif) |

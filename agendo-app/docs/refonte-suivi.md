@@ -20,8 +20,8 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 | # | Étape | État |
 |---|---|---|
 | 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
-| 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | faite, en attente de validation |
-| 3 | Horaire (jour, semaine, fiche d'un cours) | à faire |
+| 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
+| 3 | Horaire (jour, semaine, fiche d'un cours) | faite, en attente de validation |
 | 4 | Devoirs | à faire |
 | 5 | Matières | à faire |
 | 6 | Premier lancement | à faire |
@@ -78,7 +78,41 @@ accessible. Couleurs des matières inchangées.
 - **Icônes** : nouveau composant `Icon` (`settings`, `plus`), trait de 2 px, décoratif. Il remplace l'emoji ⚙️
   (Horaire, Matières) et le « ＋ » de l'en-tête de l'Horaire et du bouton flottant ; boutons d'en-tête sans
   cercle ni bordure, en encre. Clé de texte `homework.addIcon` retirée (plus utilisée).
-- **Restes, prévus aux étapes suivantes** : chevrons « ‹ › » en texte (navigation de l'Horaire, retour de
-  Sauvegarde), « ＋ » de la fiche d'un cours et de la carte « Ajouter une matière », lueur et cercle de
+- **Restes, prévus aux étapes suivantes** : chevron « ‹ » en texte du retour de Sauvegarde, « ＋ » de la carte « Ajouter une matière », lueur et cercle de
   sélection des pastilles de matière, halos flous des cartes de matières, mot en couleur dans les titres du
   premier lancement, pastilles de filtre en forme de capsule, rangée de filtres coupée à droite.
+
+## Étape 3 — Horaire (vue jour, vue semaine, fiche d'un cours)
+
+Présentation seulement : aucune logique (`schedule.ts`), base, sauvegarde, route ni nom accessible modifiés
+(`courseLabel`, `blockLabel`, `stripLabel` inchangés). Outfit et couleurs des matières conservés. Décisions
+de l'élève : date de la fiche écrite « Le vendredi 4 déc. », **pas** de bouton « Aujourd'hui », cinq colonnes
+de largeur égale en vue semaine.
+
+- **Icônes** (`Icon`) : `chevron-left`, `chevron-right`, `clock`, `pin` (salle), `person` (enseignant·e),
+  `calendar`, `coffee` (pause), `close` (annulé), `swap` (déplacé). Elles remplacent les chevrons « ‹ › », l'emoji
+  ☕ et le « ＋ » de « Devoirs pour ce cours ».
+- **Navigation** : boutons précédent / suivant de 44 px à contour renforcé et chevron en encre ; plage de dates en
+  17 px ; étiquette de semaine teintée (« A/B ? » : contour plein au lieu des pointillés, le mot dit ce qui
+  manque) ; bande des jours : jour choisi = pavé plein, aujourd'hui = point sous le numéro (en plus de
+  `aria-current`).
+- **Vue jour** : cartes à fond neutre avec liseré et pastille de la couleur de la matière, rayon 12 px ; nom en
+  17 px gras, puis heure (en premier, plus appuyée), salle, enseignant·e en trois infos à icône (plus de « · ») ;
+  « En cours » = fond teinté et contour plein (plus d'anneau jaune), toujours écrit ; ligne « Maintenant » et
+  ligne de la vue semaine en rouge « stylo du prof ».
+- **Vue semaine** : grille élargie aux bords de l'écran (colonnes d'environ 64 px au lieu de 59 px), blocs à fond neutre
+  teinté et liseré ; le nom passe à la ligne (césure) au lieu d'être tronqué, **la salle reste toujours visible** ;
+  le bloc s'adapte à sa durée (requêtes de conteneur) : une heure ou plus = emoji + nom (3 lignes) + salle,
+  moins d'une heure = nom (2 lignes) + salle, 30 minutes = nom (1 ligne) + salle.
+- **Annulé / déplacé sans dépendre de la couleur** : vue jour, mot en pastille avec croix ou flèches (contour
+  rouge / encre) ; texte barré, rayures et pointillés pour l'annulé ; vue semaine, pastille ronde au coin du bloc
+  (croix ou flèches) en plus du barré, des rayures et des pointillés, et **légende** sous la grille (seulement les
+  formes présentes cette semaine).
+- **Fiche d'un cours** : icône de la matière à côté du récit « vendredi · H1–H2 · Toutes les semaines » (texte
+  inchangé), infos en liste à icônes séparée par de fins traits (au lieu de quatre cartes), rubrique « Le
+  vendredi 4 déc. » (au lieu de « Le 04.12.2026 ») et état du jour en encadré.
+- **Harmonisation** : rayons 10 / 14 / 16 / 18 px de `Schedule.module.css` ramenés aux jetons (8 / 12 / 16 px).
+- **Tests** : `Icon.test.tsx` (onze dessins distincts), `SchedulePage.test.tsx` (heure · salle · enseignant,
+  date de la fiche, légende de la vue semaine) ; l'assertion « 8h00–8h45 · B204 · Mme Keller » devient « 8h00–8h45
+  B204 Mme Keller » (même contenu et même ordre, sans les points).
+- **Restes** : fiche de devoir et formulaires de l'Horaire (étape 4 et suivantes), chevron « ‹ » de Sauvegarde.
