@@ -4,5 +4,5 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 .empty, .error { margin-top: 18px; padding: 20px 18px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); line-height: 1.45; display: grid; gap: 10px; }
 .empty { text-align: center; justify-items: center; color: var(--color-text-muted); }
-.title { font-size: 18px; color: var(--color-text); }
+.title { font-size: var(--text-headline); font-weight: var(--weight-semibold); color: var(--color-text); }
 .error { border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); justify-items: start; }

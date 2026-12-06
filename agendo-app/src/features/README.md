@@ -32,7 +32,8 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `MoveForm.tsx` | Feuille « Déplacé ce jour-là » : le même jour ou un autre jour (samedi, dimanche compris), nouvel horaire et/ou nouvelle salle, pour UNE séance ; avertissements vacances (case à cocher) et conflit |
 | `week-letter.ts` | Logique pure des semaines A/B : portée « à partir de cette semaine » (par défaut) ou « pour toute l'année », corrections datées, semaines de reprise après des vacances et rappel, semaine entièrement en vacances |
 | `WeekLetterSheet.tsx` | Choisir si la semaine affichée est A ou B (ou « je ne sais pas »), avec la portée ; « Annuler » dans le message |
-| `status-class.ts` | Classe d'affichage d'un cours selon son état (annulé, parti un autre jour, déplacé) |
+| `touch-zones.ts` | Logique pure : zone à toucher des cours de la vue semaine, agrandie à part (44 px visés, durée réelle du dessin conservée), sans chevauchement entre cours rapprochés ou simultanés, et place du texte des cours trop courts (dans le dessin, au-dessous, au-dessus ou nulle part) |
+| `status-class.ts` | Classe d'affichage d'un cours selon son état (annulé, parti un autre jour, déplacé) et forme qui l'accompagne (croix, flèches) |
 | `ScheduleSettingsPage.tsx` | Écran `#/schedule/settings` : semaine A ou B et corrections datées (« Retirer », « Annuler »), plages horaires, vacances (avec « Annuler ») |
 | `SlotsEditor.tsx` | Saisie des plages : générateur et lignes H1…Hn |
 | `HolidayForm.tsx` | Feuille « Ajouter des vacances » (dates au format suisse, nom facultatif) |
@@ -89,7 +90,7 @@ Règles de la configuration :
 - Aucune règle non vérifiée n'est présentée comme officielle : la carte des règles compte les
   règles vérifiées, à confirmer et laissées au choix ; un canton d'exemple est signalé.
 - Les matières du profil sont des suggestions ; une matière déjà présente n'est jamais recréée.
-- Tout se corrige ensuite dans Réglages (`#/settings`, bouton ⚙️ de l'onglet Matières) sans
+- Tout se corrige ensuite dans Réglages (`#/settings`, bouton d'engrenage de l'onglet Matières) sans
   réinitialiser et sans perdre de matières, cours, devoirs ou notes. Une période qui contient des
   notes ne peut pas être retirée (refus `inUse`, rien n'est écrit).
 - Une feuille ouverte dans un formulaire arrête la propagation de son envoi (portail React).

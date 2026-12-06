@@ -1,12 +1,14 @@
-/* Boutons Néon (agendo/22-devoirs.html : .bouton-principal, .bouton-second) */
+/* Boutons « Encre et ardoise » : encre unie, sans lueur ni dégradé */
 .button {
-  min-height: var(--tap-min); padding: 11px 18px; border-radius: 16px; border: 1px solid transparent;
-  font-size: 15px; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--tap-min); padding: 11px 18px; border-radius: var(--radius-sm); border: 1px solid transparent;
+  font-size: var(--text-body); font-weight: var(--weight-semibold); line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
-.block { width: 100%; padding: 15px; border-radius: 18px; font-size: 16px; }
-.primary { background: var(--gradient-brand); color: #fff; box-shadow: 0 10px 26px rgba(255, 92, 168, 0.3); }
-.secondary { background: var(--color-surface); border-color: var(--color-border); font-weight: 600; }
-.danger { background: color-mix(in srgb, var(--color-danger) 18%, transparent); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); color: var(--color-danger); }
+.block { width: 100%; padding: 14px; }
+.primary { background: var(--color-accent-fill); color: #fff; }
+.primary:active:not(:disabled) { filter: brightness(0.9); }
+.secondary { background: var(--color-surface); border-color: var(--color-border-strong); }
+.secondary:active:not(:disabled) { background: var(--color-bg); }
+.danger { background: color-mix(in srgb, var(--color-danger) 12%, transparent); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); color: var(--color-danger); }
 .ghost { background: none; color: var(--color-accent); padding-inline: 8px; }
-.button:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+.button:disabled { opacity: 0.6; cursor: not-allowed; }
 .button[aria-busy="true"] { cursor: wait; }

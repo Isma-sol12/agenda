@@ -30,6 +30,7 @@ import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
 import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
+import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { restoreHomework } from "../homework/actions";
@@ -51,10 +52,6 @@ import { WeekLetterSheet } from "./WeekLetterSheet";
 import styles from "./Schedule.module.css";
 
 export const SCHEDULE_SETTINGS_PATH = "/schedule/settings";
-const ADD_ICON = "＋";
-const SETTINGS_ICON = "⚙️";
-const PREVIOUS_ICON = "‹";
-const NEXT_ICON = "›";
 /** Distance minimale d'un balayage horizontal (pixels). */
 const SWIPE_MIN = 60;
 
@@ -78,11 +75,11 @@ function Header({ onAdd }: { onAdd?: (() => void) | undefined }) {
       <div className={styles.headerActions}>
         {onAdd !== undefined && (
           <button type="button" className={styles.round} onClick={onAdd} aria-label={t("course.add")}>
-            <span aria-hidden="true">{ADD_ICON}</span>
+            <Icon name="plus" />
           </button>
         )}
         <Link to={SCHEDULE_SETTINGS_PATH} className={styles.round} aria-label={t("schedule.settings.open")}>
-          <span aria-hidden="true">{SETTINGS_ICON}</span>
+          <Icon name="settings" />
         </Link>
       </div>
     </div>
@@ -111,7 +108,8 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const [chosen, setChosen] = useState<LocalDate>();
   const [panel, setPanel] = useState<Panel>();
   const toast = useToast();
-  const touch = useRef<{ x: number; y: number }>(undefined);
+  // Début d'un toucher ; `inScrollingGrid` : il commence dans la grille de la vue semaine ET celle-ci défile (elle est plus large que l'écran)
+  const touch = useRef<{ x: number; y: number; inScrollingGrid: boolean }>(undefined);
 
   if (state.status === "loading") return <><Header /><LoadingState label={t("schedule.loading")} /></>;
   if (state.status === "error") return <><Header /><ErrorState message={t("schedule.error.load")} onRetry={retry} /></>;
@@ -131,15 +129,23 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   };
   const goTo = (day: LocalDate) => setChosen(day === today ? undefined : day);
 
+  /*
+   Un geste horizontal fait UNE chose, toujours la même :
+   - dans une grille qui défile (semaine de 7 jours, cours simultanés…) : il la fait défiler, jamais changer de
+     semaine, y compris quand elle est déjà au bord (pas de chaînage accidentel) ;
+   - ailleurs (ligne des dates, flèches, grille qui tient dans l'écran, vue jour) : un balayage change de semaine (ou de jour).
+   Les flèches changent toujours de semaine.
+  */
   const onTouchStart = (e: TouchEvent) => {
     const p = e.touches[0];
-    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY };
+    const scroller = (e.target as HTMLElement).closest<HTMLElement>("[data-hscroll]");
+    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY, inScrollingGrid: scroller !== null && scroller.scrollWidth > scroller.clientWidth };
   };
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     const p = e.changedTouches[0];
     touch.current = undefined;
-    if (start === undefined || p === undefined) return;
+    if (start === undefined || p === undefined || start.inScrollingGrid) return;
     const dx = p.clientX - start.x;
     if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(p.clientY - start.y)) step(dx < 0 ? 1 : -1);
   };
@@ -217,28 +223,28 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
         <EmptyState title={t("schedule.noSubjects.title")} text={t("schedule.noSubjects.text")} action={<Link className={styles.textLink} to="/subjects">{t("schedule.noSubjects.action")}</Link>} />
       ) : (
         <>
-          <div className={styles.weekNav}>
-            <button type="button" className={styles.navButton} onClick={() => step(-1)} aria-label={view === "week" ? t("schedule.previousWeek") : t("schedule.previousDay")}>
-              <span aria-hidden="true">{PREVIOUS_ICON}</span>
-            </button>
-            <div className={styles.weekInfo}>
-              <p className={styles.weekRange}>
-                <span>{weekRangeLabel(week)}</span>
-                <WeekBadge letter={week.weekLetter} holiday={isHolidayWeek(schedule.data, week.monday)} onClick={() => setPanel({ kind: "weekLetter" })} />
-              </p>
-              <p className={styles.weekNumber}>{t("schedule.weekNumber", { n: week.weekNumber })}</p>
-            </div>
-            <button type="button" className={styles.navButton} onClick={() => step(1)} aria-label={view === "week" ? t("schedule.nextWeek") : t("schedule.nextDay")}>
-              <span aria-hidden="true">{NEXT_ICON}</span>
-            </button>
-          </div>
-          {chosen !== undefined && (
-            <div className={styles.todayRow}>
-              <Button variant="ghost" onClick={() => setChosen(undefined)}>{t("schedule.backToToday")}</Button>
-            </div>
-          )}
-
           <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            <div className={styles.weekNav}>
+              <button type="button" className={styles.navButton} onClick={() => step(-1)} aria-label={view === "week" ? t("schedule.previousWeek") : t("schedule.previousDay")}>
+                <Icon name="chevron-left" />
+              </button>
+              <div className={styles.weekInfo}>
+                <p className={styles.weekRange}>
+                  <span>{weekRangeLabel(week)}</span>
+                  <WeekBadge letter={week.weekLetter} holiday={isHolidayWeek(schedule.data, week.monday)} onClick={() => setPanel({ kind: "weekLetter" })} />
+                </p>
+                <p className={styles.weekNumber}>{t("schedule.weekNumber", { n: week.weekNumber })}</p>
+              </div>
+              <button type="button" className={styles.navButton} onClick={() => step(1)} aria-label={view === "week" ? t("schedule.nextWeek") : t("schedule.nextDay")}>
+                <Icon name="chevron-right" />
+              </button>
+            </div>
+            {chosen !== undefined && (
+              <div className={styles.todayRow}>
+                <Button variant="ghost" onClick={() => setChosen(undefined)}>{t("schedule.backToToday")}</Button>
+              </div>
+            )}
+
             {view === "week" ? (
               <WeekGrid week={week} now={moment} teachers={schedule.allTeachers} onOpen={(item, day) => setPanel({ kind: "detail", item, date: day })} />
             ) : (
