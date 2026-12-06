@@ -58,14 +58,19 @@
 .column { position: relative; border-radius: var(--radius-sm); background: var(--color-surface); }
 .columnNote { padding: 8px 2px; text-align: center; font-size: 11px; font-weight: var(--weight-bold); color: var(--color-text-muted); writing-mode: horizontal-tb; }
 .columnList { list-style: none; position: absolute; inset: 0; }
-/* Conteneur de taille : le bloc adapte son contenu à sa hauteur (durée du cours), voir les @container plus bas */
-.blockItem { position: absolute; padding: 1px; container-type: size; }
+/* Un cours = une ZONE à toucher (le bouton), positionnée et dimensionnée par weekGrid d'après touch-zones.ts : elle
+   peut dépasser le dessin du cours, toujours dans l'espace libre. Le DESSIN (.block) garde la durée réelle. */
+.blockItem { position: absolute; }
+.zone { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; text-align: left; color: var(--color-text); cursor: pointer; }
+.zone:focus-visible { outline-offset: 0; border-radius: var(--radius-sm); }
+/* Conteneur de taille : le contenu (.blockBody) s'adapte à la hauteur du dessin, voir les @container plus bas */
 .block {
-  position: relative; display: flex; flex-direction: column; gap: 1px; width: 100%; height: 100%; overflow: hidden;
-  padding: 3px 3px 3px 4px; border-radius: 6px; text-align: left; color: var(--color-text); cursor: pointer;
+  position: absolute; left: 1px; right: 1px; container-type: size; overflow: hidden; box-sizing: border-box;
+  border-radius: 6px; color: var(--color-text);
   background: color-mix(in srgb, var(--c) 16%, var(--color-surface-solid));
   border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-left: 3px solid var(--c);
 }
+.blockBody { display: flex; flex-direction: column; gap: 1px; height: 100%; overflow: hidden; padding: 3px 3px 3px 4px; box-sizing: border-box; }
 .blockIcon { flex: none; font-size: 13px; line-height: 1; }
 /* Le nom passe à la ligne (césure, sinon coupure) et garde toujours au moins une ligne ; la salle tient sur UNE ligne
    (points de suspension) : elle ne prend jamais la place du nom */
@@ -73,9 +78,9 @@
 .blockMeta { flex: none; display: flex; align-items: center; gap: 0 4px; min-width: 0; max-width: 100%; }
 .blockRoom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: var(--weight-semibold); line-height: 1.2; color: inherit; }
 .blockFlag { flex: none; padding: 0 3px; border-radius: 4px; font-size: 10px; font-weight: 800; line-height: 1; background: var(--color-surface-solid); color: var(--color-text); border: 1px solid var(--color-border-strong); }
-/* Le bloc adapte son contenu à sa hauteur (un cours dessiné fait au moins 32 px) :
-   75 min et plus = emoji + nom (3 lignes) ; jusqu'à 74 min = nom (3 lignes) ; jusqu'à 59 min = nom (2 lignes) ;
-   moins de 41 min = nom (1 ligne), marges serrées ; la salle suit toujours */
+/* Le contenu s'adapte à la hauteur DU DESSIN (durée réelle : 64 px par heure) :
+   80 min et plus = emoji + nom (3 lignes) + salle ; jusqu'à 79 px = nom (3 lignes) ; jusqu'à 63 px = nom (2 lignes) ;
+   jusqu'à 43 px = nom (1 ligne), marges serrées ; moins de 31 px (moins de 29 min) : le texte sort du dessin, voir .blockOutside */
 @container (max-height: 79px) {
   .blockIcon { display: none; }
 }
@@ -83,9 +88,19 @@
   .blockName { -webkit-line-clamp: 2; line-clamp: 2; }
 }
 @container (max-height: 43px) {
-  .block { padding-block: 1px; }
+  .blockBody { padding-block: 1px; }
   .blockName { -webkit-line-clamp: 1; line-clamp: 1; }
 }
+/* Texte d'un cours trop court pour le porter : dans la zone à toucher, hors du dessin (sur de l'espace libre) ;
+   deux lignes (nom, salle) quand il y a la place, sinon une seule */
+.blockOutside { position: absolute; left: 4px; right: 2px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0 4px; height: 13px; overflow: hidden; color: var(--color-text); pointer-events: none; }
+.blockOutside.outsideStatus { right: 18px; }
+.blockOutside.outsideTwo { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; gap: 1px; height: 25px; }
+.blockOutside .blockIcon { display: none; }
+.blockOutside .blockName { display: block; flex: 0 1 auto; max-width: 100%; min-width: 0; min-height: 0; white-space: nowrap; text-overflow: ellipsis; }
+.blockOutside .blockMeta { flex: none; max-width: 100%; } /* sur une ligne, la salle passe à la ligne (coupée par le cadre) quand elle ne tient pas à côté du nom */
+.blockOutside.past { color: var(--color-text-muted); }
+.blockOutside.cancelled .blockName, .blockOutside.cancelled .blockRoom { text-decoration: line-through; }
 .block.past, .dayCard.past { background: var(--color-surface-solid); border-color: color-mix(in srgb, var(--c) 45%, transparent); border-left-color: color-mix(in srgb, var(--c) 55%, transparent); color: var(--color-text-muted); }
 .dayCard.past .dayInfo span:first-child { color: inherit; }
 /* Annulé : texte barré, rayures, bord en pointillés et une croix (voir .blockStatus) */
@@ -96,7 +111,7 @@
 .block.away, .dayCard.away { background: var(--color-surface-solid); border-style: dashed; border-left-style: solid; color: var(--color-text-muted); }
 .dayCard.away .dayInfo span:first-child { color: inherit; }
 /* Pastille d'état au coin d'un bloc de la vue semaine (décorative : le nom accessible dit l'état) */
-.blockStatus { position: absolute; top: -5px; right: -3px; z-index: 1; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface-solid); border: 1.5px solid currentColor; pointer-events: none; }
+.blockStatus { position: absolute; right: -2px; z-index: 1; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--color-surface-solid); border: 1.5px solid currentColor; pointer-events: none; }
 .blockStatus svg { width: 10px; height: 10px; stroke-width: 2.8; }
 .statusCancelled { color: var(--color-danger); }
 .statusMoved { color: var(--color-accent); }

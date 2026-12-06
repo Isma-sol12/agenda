@@ -205,33 +205,25 @@ describe("vue semaine : placement", () => {
     expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [1, 2], [0, 1]]);
   });
 
-  it("durée minimale dessinée : un cours court garde 30 minutes, les voisins passent à côté, l'horaire réel est gardé", () => {
+  it("durée réelle conservée : un cours de 10 minutes est dessiné sur 10 minutes, sans bousculer ses voisins", () => {
     const { data } = dataset();
     const [a, b] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
     const list = [
-      { ...a, start: tm("10:00"), end: tm("10:10") }, // 10 min, dessiné 30 min (jusqu'à 10h30)
-      { ...b, start: tm("10:20"), end: tm("10:35") }, // commence pendant la part dessinée : à côté
-      { ...a, start: tm("10:50"), end: tm("11:20") }, // commence quand les deux autres sont finis : seul, pleine largeur
+      { ...a, start: tm("10:00"), end: tm("10:10") },
+      { ...b, start: tm("10:20"), end: tm("10:35") },
+      { ...a, start: tm("10:50"), end: tm("11:20") },
     ];
-    const bounds = { start: 480, end: 720 };
-    const placed = placeCourses(list, bounds, 30);
-    expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [0, 1]]);
-    expect(placed[0]?.height).toBe(30 / 240); // 10 min réelles, 30 min dessinées
-    expect(placed[0]?.item.end).toBe("10:10"); // l'horaire réel n'est pas touché
-    expect(placed[1]?.height).toBe(30 / 240);
-    expect(placed[2]?.height).toBe(30 / 240); // 30 min : inchangé
-    // sans durée minimale : comportement d'avant (aucun chevauchement)
-    expect(placeCourses(list, bounds).map((p) => p.lanes)).toEqual([1, 1, 1]);
-    expect(placeCourses(list, bounds)[0]?.height).toBe(10 / 240);
+    const placed = placeCourses(list, { start: 480, end: 720 });
+    expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 1], [0, 1], [0, 1]]); // aucun chevauchement réel : pleine largeur
+    expect(placed.map((p) => p.height)).toEqual([10 / 240, 15 / 240, 30 / 240]);
+    expect(placed.map((p) => p.item.end)).toEqual(["10:10", "10:35", "11:20"]);
   });
 
-  it("bornes de la grille : un cours très court en fin de journée ne sort pas du cadre", () => {
+  it("bornes de la grille : de l'heure pleine du premier début à l'heure pleine de la dernière fin réelle", () => {
     const { data, year, maths } = dataset();
     const late = make.course({ yearId: year.id, subjectId: maths.id, weekday: 3, start: "15:50", end: "16:00" });
     const week = weekView({ ...data, courses: [...data.courses, late] }, d("2026-12-01"));
     expect(gridBounds(week.days)).toEqual({ start: 480, end: 960 });
-    // dessiné 30 minutes (jusqu'à 16h20) : la grille va jusqu'à 17h00
-    expect(gridBounds(week.days, 30)).toEqual({ start: 480, end: 1020 });
   });
 
   it("colonnes : cinq jours égaux, un jour à plusieurs cours côte à côte plus large, au-delà de cinq jours défilement", () => {

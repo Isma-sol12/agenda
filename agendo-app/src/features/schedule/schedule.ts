@@ -149,21 +149,13 @@ export interface GridBounds {
 /** Journée affichée par défaut sans aucun cours (aucun horaire supposé : simple cadre vide). */
 const EMPTY_BOUNDS: GridBounds = { start: 8 * 60, end: 17 * 60 };
 
-/**
- * Du début du premier cours à la fin du dernier, à l'heure pleine près. `minMinutes` : durée minimale
- * DESSINÉE d'un cours (voir `placeCourses`), pour qu'un cours très court en fin de journée ne sorte pas de la grille.
- */
-export function gridBounds(days: readonly WeekDay[], minMinutes = 0): GridBounds {
+/** Du début du premier cours à la fin du dernier, à l'heure pleine près. */
+export function gridBounds(days: readonly WeekDay[]): GridBounds {
   const courses = days.flatMap((d) => coursesOf(d.schedule));
   if (courses.length === 0) return EMPTY_BOUNDS;
   const start = Math.min(...courses.map((c) => toMinutes(c.start)));
-  const end = Math.max(...courses.map((c) => drawnEnd(c, minMinutes)));
+  const end = Math.max(...courses.map((c) => toMinutes(c.end)));
   return { start: Math.floor(start / 60) * 60, end: Math.ceil(end / 60) * 60 };
-}
-
-/** Fin d'un cours telle que dessinée : jamais moins de `minMinutes` après son début. */
-function drawnEnd(course: Pick<ScheduledCourse, "start" | "end">, minMinutes: number): number {
-  return Math.max(toMinutes(course.end), toMinutes(course.start) + minMinutes);
 }
 
 export interface Placed {
@@ -177,11 +169,11 @@ export interface Placed {
 }
 
 /**
- * Place les cours d'un jour ; deux cours qui se chevauchent sont mis côte à côte.
- * `minMinutes` : un cours plus court est DESSINÉ sur cette durée (son horaire réel reste affiché et lu),
- * afin que son nom et sa salle restent lisibles ; les cours qu'il recouvre alors passent à côté de lui.
+ * Place les cours d'un jour ; deux cours qui se chevauchent sont mis côte à côte. La hauteur est toujours
+ * proportionnelle à la durée réelle (un cours de 10 minutes reste dessiné sur 10 minutes) : la lisibilité et la
+ * zone à toucher des cours courts sont réglées à part (voir `touch-zones.ts`).
  */
-export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBounds, minMinutes = 0): Placed[] {
+export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBounds): Placed[] {
   const span = bounds.end - bounds.start;
   const placed: Placed[] = [];
   const ends = new Map<Placed, number>();
@@ -194,7 +186,7 @@ export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBo
   };
   for (const item of courses) {
     const start = toMinutes(item.start);
-    const end = drawnEnd(item, minMinutes);
+    const end = toMinutes(item.end);
     if (group.length > 0 && start >= groupEnd) close();
     // Première colonne libre à cette heure
     const busy = new Set(group.filter((p) => (ends.get(p) as number) > start).map((p) => p.lane));

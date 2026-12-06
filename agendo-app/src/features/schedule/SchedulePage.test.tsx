@@ -143,44 +143,55 @@ describe("vue semaine", () => {
     expect(screen.queryByRole("button", { name: "Revenir à aujourd'hui" })).toBeNull();
   });
 
-  it("balayage horizontal : semaine suivante ou précédente ; un geste vertical ne change rien", async () => {
-    const { db } = await device();
-    renderWith(Promise.resolve(db));
-    const zone = (await screen.findByRole("region", { name: "lundi 30 nov." })).closest("div[class]")?.parentElement?.parentElement as HTMLElement;
-    const swipe = (fromX: number, toX: number, toY = 100) => {
-      fireEvent.touchStart(zone, { touches: [{ clientX: fromX, clientY: 100 }] });
-      fireEvent.touchEnd(zone, { changedTouches: [{ clientX: toX, clientY: toY }] });
-    };
-    swipe(300, 100);
-    expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
-    swipe(100, 300);
-    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
-    swipe(300, 260); // trop court
-    swipe(300, 200, 400); // vertical
-    fireEvent.touchStart(zone, { touches: [] });
-    fireEvent.touchEnd(zone, { changedTouches: [{ clientX: 0, clientY: 0 }] });
-    fireEvent.touchEnd(zone, { changedTouches: [] });
-    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
-  });
+  /** Rend la grille « défilante » ou non : jsdom ne mesure rien, on fixe les largeurs que le navigateur donnerait. */
+  const setScrolling = (container: HTMLElement, scrolling: boolean) => {
+    const scroller = container.querySelector("[data-hscroll]") as HTMLElement;
+    Object.defineProperty(scroller, "scrollWidth", { configurable: true, value: scrolling ? 500 : 300 });
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 300 });
+    return scroller;
+  };
+  const swipeOn = (el: Element, fromX: number, toX: number, toY = 100) => {
+    fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 100 }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientX: toX, clientY: toY }] });
+  };
 
-  it("un doigt qui fait défiler la grille ne change pas de semaine ; sans défilement, le balayage reste actif", async () => {
+  it("balayage : semaine suivante ou précédente ; un geste vertical, trop court ou sans point ne change rien", async () => {
     const { db } = await device();
     const { container } = renderWith(Promise.resolve(db));
     await screen.findByRole("region", { name: "lundi 30 nov." });
-    const scroller = container.querySelector("[data-hscroll]") as HTMLElement;
-    const swipe = (scrollBy: number) => {
-      fireEvent.touchStart(scroller, { touches: [{ clientX: 300, clientY: 100 }] });
-      scroller.scrollLeft += scrollBy; // jsdom ne défile pas seul : on simule le déplacement de la grille
-      fireEvent.touchEnd(scroller, { changedTouches: [{ clientX: 100, clientY: 100 }] });
-    };
-    swipe(40); // la grille a défilé : le geste appartient à la grille
-    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
-    swipe(0); // grille au bord (ou ne défilant pas) : balayage = semaine suivante
+    const dates = screen.getByText("30 nov. – 4 déc.");
+    setScrolling(container, false); // la grille tient dans l'écran : rien à faire défiler
+    swipeOn(dates, 300, 100);
     expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
-    // hors de la grille (marge autour d'elle) : aucune grille à surveiller, balayage normal
-    const outside = scroller.parentElement as HTMLElement;
-    fireEvent.touchStart(outside, { touches: [{ clientX: 100, clientY: 100 }] });
-    fireEvent.touchEnd(outside, { changedTouches: [{ clientX: 300, clientY: 100 }] });
+    swipeOn(screen.getByText("7 déc. – 11 déc."), 100, 300);
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+    swipeOn(dates, 300, 260); // trop court
+    swipeOn(dates, 300, 200, 400); // vertical
+    fireEvent.touchStart(dates, { touches: [] });
+    fireEvent.touchEnd(dates, { changedTouches: [{ clientX: 0, clientY: 0 }] });
+    fireEvent.touchEnd(dates, { changedTouches: [] });
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+  });
+
+  it("grille qui défile : un geste dans la grille ne change JAMAIS de semaine, au milieu comme aux deux bords", async () => {
+    const { db } = await device();
+    const { container } = renderWith(Promise.resolve(db));
+    await screen.findByRole("region", { name: "lundi 30 nov." });
+    const scroller = setScrolling(container, true);
+    const range = () => screen.getByText("30 nov. – 4 déc.");
+    for (const left of [0, 100, 200]) { // bord gauche, milieu, bord droit (500 − 300)
+      scroller.scrollLeft = left;
+      swipeOn(scroller, 300, 100); // vers la gauche
+      swipeOn(scroller, 100, 300); // vers la droite
+      swipeOn(screen.getByRole("region", { name: "lundi 30 nov." }), 300, 100); // en partant d'une colonne de la grille
+      expect(range()).toBeInTheDocument();
+    }
+    // la ligne des dates reste le lieu du balayage, même quand la grille défile
+    swipeOn(range(), 300, 100);
+    expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
+    // et la grille qui ne défile plus (fenêtre élargie) redevient une zone de balayage
+    setScrolling(container, false);
+    swipeOn(scroller, 100, 300);
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
   });
 

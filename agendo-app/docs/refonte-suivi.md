@@ -21,7 +21,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 |---|---|---|
 | 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
 | 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
-| 3 | Horaire (jour, semaine, fiche d'un cours) | corrections G1–G5 faites (validation visuelle : non validable avant corrections), en attente de validation |
+| 3 | Horaire (jour, semaine, fiche d'un cours) | deux passes de correction faites (G1–G5, puis durée réelle / zones tactiles / balayage / multi-établissements), en attente de validation |
 | 4 | Devoirs | à faire |
 | 5 | Matières | à faire |
 | 6 | Premier lancement | à faire |
@@ -125,21 +125,39 @@ la base, la sauvegarde, les routes ni les noms accessibles :
 
 | # | Problème constaté | Correction | Tests |
 |---|---|---|---|
-| G1 | Cours de 10 à 20 minutes dessinés sur 3 à 7 px : illisibles | Un cours est **dessiné sur 30 minutes au moins** (`placeCourses` / `gridBounds` reçoivent la durée minimale ; l'horaire réel reste dans le nom accessible et la fiche). Les bornes de la grille en tiennent compte | `schedule.test.ts`, `WeekGrid.test.tsx`, e2e |
+| G1 | Cours de 10 à 20 minutes dessinés sur 3 à 7 px : illisibles | (première passe : durée minimale de 30 minutes, **remplacée** dans la deuxième passe par la durée réelle et un texte déporté dans la zone tactile) | voir deuxième passe |
 | G2 | La salle prenait la place du nom | Nom (au moins une ligne, 3 / 2 / 1 selon la hauteur) puis salle sur une seule ligne coupée par « … » ; l'emoji disparaît d'abord ; la salle ne repousse plus le nom | `WeekGrid.test.tsx` (contrat CSS), e2e |
 | G3 | Cours simultanés trop étroits (colonnes d'environ 8 px) | Chaque jour réserve au moins 56 px **par cours simultané** ; les jours sans cours simultanés gardent un plancher de 48 px (56 px au-delà de 5 jours) | `schedule.test.ts` (`weekColumns`), e2e (≥ 52 px par cours) |
-| G4 | Semaine de 7 jours : colonnes écrasées, pas de défilement | Un seul conteneur à défilement horizontal pour l'en-tête et la grille (même gabarit de colonnes, alignement mesuré à 0,00 px avant et après défilement) ; colonne des heures figée ; ligne « maintenant » après la colonne figée ; le balayage de changement de semaine est ignoré quand le doigt a fait défiler la grille | `WeekGrid.test.tsx`, `SchedulePage.test.tsx` (geste), e2e |
-| G5 | Cibles tactiles trop petites | Plus aucun bloc sous 24 px (WCAG 2.5.8) ; pas de chevauchement ; pastilles d'état ne mordant aucun bloc | e2e (24 px, chevauchements, toucher, clavier mesurés au harnais) |
+| G4 | Semaine de 7 jours : colonnes écrasées, pas de défilement | Un seul conteneur à défilement horizontal pour l'en-tête et la grille (même gabarit de colonnes, alignement mesuré à 0,00 px avant et après défilement) ; colonne des heures figée ; ligne « maintenant » après la colonne figée ; le balayage de semaine est réglé dans la deuxième passe | `WeekGrid.test.tsx`, `SchedulePage.test.tsx` (geste), e2e |
+| G5 | Cibles tactiles trop petites | Pas de chevauchement ; pastilles d'état ne mordant aucun bloc ; zones tactiles de 44 px (deuxième passe) | voir deuxième passe |
 
-Décisions à valider par l'élève :
+Décisions de l'élève après cette première passe : colonnes de largeur variable **acceptées** ; durée minimale
+dessinée de 30 minutes **refusée** ; cibles de 44 px à étudier ; balayage à revoir ; vérification multi-établissements.
+Deuxième passe ci-dessous (elle remplace la « durée minimale dessinée » de G1 et le garde-fou de balayage de G4).
 
-1. Les colonnes avec cours simultanés sont **plus larges** (largeurs inégales) et la grille peut défiler même à
-   5 jours : cela assouplit la décision « cinq colonnes de largeur égale ». À 5 jours sans cours simultanés,
-   les colonnes restent égales.
-2. Un cours de moins de 30 minutes est dessiné sur 30 minutes (l'horaire exact reste lu et affiché dans la fiche).
-3. Les blocs de 30 à 43 px de haut restent sous la cible de 44 px (≥ 24 px respecté) ; la vue Jour offre de
-   grandes cibles pour les mêmes cours.
-4. L'indication « Balaie… » est inchangée ; au bord de la grille, le balayage change encore de semaine.
+### Étape 3 — deuxième passe (durée réelle, zones tactiles, balayage, multi-établissements)
+
+| Sujet | Solution | Tests |
+|---|---|---|
+| **Durée réelle conservée** | Plus aucune durée minimale dessinée : un cours de 10 minutes mesure 10,67 px (64 px par heure), `gridBounds` et `placeCourses` reviennent aux heures réelles. Les cours ne se chevauchent plus qu'en vrai | `schedule.test.ts`, `WeekGrid.test.tsx`, e2e (dessin = durée × 64/60) |
+| **Zone tactile séparée du dessin** | Nouveau `touch-zones.ts` (logique pure) : la zone (le bouton) grandit à part, par pas d'un pixel, chaque cours à son tour, vers le haut et le bas, jusqu'à **44 px**, **uniquement dans l'espace libre** : elle contient toujours le dessin, ne recouvre ni un autre dessin ni une autre zone, reste dans la journée ; les cours côte à côte (simultanés) ne se gênent pas | `touch-zones.test.ts` (cas + 200 journées aléatoires : pas de chevauchement, dans la journée, 44 px ou plus aucune place), `WeekGrid.test.tsx`, e2e |
+| **Texte des cours courts** | Dessin ≥ 31 px (29 minutes) : nom puis salle dans le dessin. Plus court : le texte est dans la zone, juste **au-dessous** (au-dessus s'il n'y a pas de place au-dessous), sur deux lignes (nom, salle) ou, faute de place, sur une ligne (la salle passe alors à la ligne et est coupée avant le nom), ou nulle part (le nom accessible dit tout) | idem + e2e (texte jamais sur un autre cours) |
+| **Pastille d'état** | Gardée dans la zone tactile, donc sur de l'espace libre : elle ne mord jamais un autre cours | `WeekGrid.test.tsx` |
+| **Balayage** | Règle unique : un geste horizontal **dans une grille qui défile** la fait défiler et ne change **jamais** de semaine, au milieu comme aux deux bords. Changer de semaine : les flèches (44 px) ou un balayage sur la ligne des dates ; une grille qui tient dans l'écran garde le balayage comme avant. L'indication sous la grille le dit | `SchedulePage.test.tsx` (milieu, bord gauche, bord droit), e2e (vrai toucher Chromium aux deux bords, sur la ligne des dates, grille qui ne défile pas) |
+| **Multi-établissements** | Rien n'est codé en dur : matières, salles, enseignant·es et heures viennent des données de l'élève ; seules les plages H1, H2… viennent du profil de l'établissement (sans profil, l'élève saisit ses heures). Contrôle : aucune donnée d'André-Chavanne dans `src/` hors profil, tests et commentaires | `WeekGrid.test.tsx` (établissement fictif, matières personnalisées), e2e `other-school.spec.ts` (« Lycée du Lac » : matières, salles, professeurs inventés, modification, rechargement) |
+
+**44 px, ce qui n'est pas possible et pourquoi.** Dans le jeu de test chargé (jusqu'à 25 cours dont plusieurs suites
+de cours de 10 minutes), la zone reste sous 44 px seulement quand **aucun côté ne peut grandir d'un pixel** : (1)
+trois cours de 10 minutes séparés de 5 minutes (le cours du milieu n'a que quelques pixels libres de part et
+d'autre) ; (2) un cours collé au bord inférieur de la grille (le dernier de la semaine, qui finit à l'heure pleine).
+Le test e2e vérifie ces deux faits (zone < 44 px ⇒ voisin ou bord à moins de 1,5 px des deux côtés). Un cours
+collé à la grille pourrait être aidé par une marge de grille (non faite : elle changerait la géométrie de
+l'horaire). En largeur : 44 px toujours atteints (colonne d'au moins 48 px ; 52 px par cours simultané).
+
+**Décisions à valider.** (a) Le texte des cours de moins de 29 minutes sort du dessin (dans la zone tactile) au
+lieu de rester dedans ; (b) sur une ligne, la salle disparaît avant le nom quand la colonne est très étroite
+(48 px) ; (c) cours de 10 minutes séparés de 5 minutes : seul le nom accessible dit le nom et la salle du cours du milieu ;
+(d) aucune marge ajoutée au bord de la grille.
 
 ### À traiter séparément — G6 (hors de cette passe)
 

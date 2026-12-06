@@ -428,7 +428,7 @@
   "schedule.week.unknown": "Semaine A/B ?",
   "schedule.week.holiday": "Vacances",
   "schedule.week.change": "{label} : choisir la semaine A ou B",
-  "schedule.swipeWeek": "Balaie vers la gauche ou la droite pour changer de semaine.",
+  "schedule.swipeWeek": "Pour changer de semaine : les flèches, ou balaie la ligne des dates. Une grille plus large que l'écran défile du doigt.",
   "schedule.swipeDay": "Balaie vers la gauche ou la droite pour changer de jour.",
   "schedule.notices": "À vérifier",
   "schedule.uncertain.text": "Agendo ne sait pas si cette semaine est une semaine A ou B : les cours A et B sont tous affichés, marqués « A? » ou « B? ».",
