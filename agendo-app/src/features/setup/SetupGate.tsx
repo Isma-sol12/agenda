@@ -10,13 +10,14 @@
    Une configuration interrompue reprend les réponses déjà enregistrées.
    À la fin, le stockage persistant est demandé au navigateur.
    ========================================================= */
-import { useMemo, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useDatabase } from "../../app/database";
 import type { ReadyDatabase } from "../../db/open";
+import type { Language } from "../../domain/schemas/settings";
 import { loadCatalog } from "../../profiles/catalog";
 import { requestPersistentStorage } from "../../services/storage-health";
-import { t } from "../../i18n";
+import { getLanguage, setLanguage, t } from "../../i18n";
 import { ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { Onboarding } from "./Onboarding";
@@ -63,20 +64,39 @@ function ReadyGate({ db, children }: { db: ReadyDatabase; children: ReactNode })
       </div>
     );
   }
-  if (isConfigured(state.data)) return children;
   return (
-    <Onboarding
-      db={db}
-      catalog={catalog}
-      existingSubjects={state.data.subjects}
-      initial={initialAnswers(state.data)}
-      onDone={() => {
-        // Les premières données existent : demander que le navigateur ne les efface pas de lui-même
-        // (sans effet si refusé ou non pris en charge ; l'export reste la vraie protection)
-        void requestPersistentStorage();
-        toast.show(t("setup.done"));
-        void navigate("/subjects");
-      }}
-    />
+    <LanguageGate language={state.data.settings?.language ?? "fr"}>
+      {isConfigured(state.data) ? (
+        children
+      ) : (
+        <Onboarding
+          db={db}
+          catalog={catalog}
+          existingSubjects={state.data.subjects}
+          initial={initialAnswers(state.data)}
+          onDone={() => {
+            // Les premières données existent : demander que le navigateur ne les efface pas de lui-même
+            // (sans effet si refusé ou non pris en charge ; l'export reste la vraie protection)
+            void requestPersistentStorage();
+            toast.show(t("setup.done"));
+            void navigate("/subjects");
+          }}
+        />
+      )}
+    </LanguageGate>
   );
+}
+
+/**
+ * Applique la langue AVANT d'afficher le contenu, sans effet de bord pendant le rendu : un rendu abandonné
+ * (transition, StrictMode) ne change donc jamais la langue de l'écran affiché. La clé remonte tout l'arbre
+ * quand la langue change : les textes calculés hors de React suivent aussi.
+ */
+export function LanguageGate({ language, children }: { language: Language; children: ReactNode }) {
+  const [applied, setApplied] = useState<Language>();
+  useLayoutEffect(() => {
+    setLanguage(language);
+    setApplied(getLanguage());
+  }, [language]);
+  return applied === undefined ? null : <Fragment key={applied}>{children}</Fragment>;
 }

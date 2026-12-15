@@ -10,6 +10,7 @@ import { useCallback } from "react";
 import type { Subject, Teacher } from "../../domain/schemas/subject";
 import type { ReadyDatabase } from "../../db/open";
 import { useLiveData } from "../../app/live";
+import { compareNames } from "../../i18n/collate";
 import { saveErrorMessage, subjectName, toSubjectDraft, visibleSubjects, type SubjectFormValues } from "./subjects";
 
 export interface SubjectsData {
@@ -20,11 +21,9 @@ export interface SubjectsData {
   teachers: Teacher[];
 }
 
-const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
-
 export async function loadSubjects(db: Pick<ReadyDatabase, "repositories">): Promise<SubjectsData> {
   const [subjects, teachers] = await Promise.all([db.repositories.subjects.list(), db.repositories.teachers.list()]);
-  const archived = subjects.filter((s) => s.archivedAt !== undefined).sort((a, b) => collator.compare(subjectName(a), subjectName(b)));
+  const archived = subjects.filter((s) => s.archivedAt !== undefined).sort((a, b) => compareNames(subjectName(a), subjectName(b)));
   return { visible: visibleSubjects(subjects), archived, teachers };
 }
 

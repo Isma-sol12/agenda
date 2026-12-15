@@ -19,6 +19,7 @@ import { IdSchema, type Id, type LocalDate } from "../../domain/schemas/common";
 import type { Course } from "../../domain/schemas/course";
 import type { Homework } from "../../domain/schemas/homework";
 import type { Subject } from "../../domain/schemas/subject";
+import { compareNames } from "../../i18n/collate";
 import { DUE_KINDS, dueKindOf, type DueKind, type HomeworkItem } from "../../services/queries/homework";
 import { live, liveById } from "../../services/queries/common";
 import { compareText } from "../../utils/compare";
@@ -53,7 +54,6 @@ export function compareDone(a: Homework, b: Homework): number {
 }
 
 const isDone = (h: Homework) => h.doneAt !== undefined;
-const byName = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 
 /** Devoirs actifs (non supprimés) avec leur matière, filtrés par matière si demandé. */
 function itemsOf(data: Dataset, subjectId: Id | undefined): HomeworkItem[] {
@@ -132,7 +132,7 @@ export function filterSubjects(data: Dataset): Subject[] {
   const withHomework = new Set(live(data, "homework").map((h) => h.subjectId));
   const subjects = live(data, "subjects");
   const archived = subjects.filter((s) => s.archivedAt !== undefined && withHomework.has(s.id));
-  return [...visibleSubjects(subjects), ...archived.sort((a, b) => byName.compare(subjectName(a), subjectName(b)) || compareText(a.id, b.id))];
+  return [...visibleSubjects(subjects), ...archived.sort((a, b) => compareNames(subjectName(a), subjectName(b)) || compareText(a.id, b.id))];
 }
 
 /** Matières proposées pour un devoir : visibles, plus la matière actuelle du devoir si elle est archivée. */

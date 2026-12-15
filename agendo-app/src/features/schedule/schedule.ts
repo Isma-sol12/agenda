@@ -39,11 +39,9 @@ export function weekdayLabel(weekday: number, form: "short" | "long" = "short"):
   return t(`schedule.weekday.${form}.${weekday}` as TranslationKey);
 }
 
-const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."] as const;
-
 /** « 2026-11-30 » → « 30 nov. ». */
 export function shortDate(date: LocalDate): string {
-  return `${Number(date.slice(8, 10))} ${MONTHS[Number(date.slice(5, 7)) - 1] as string}`;
+  return `${Number(date.slice(8, 10))} ${t(`schedule.month.short.${Number(date.slice(5, 7))}` as TranslationKey)}`;
 }
 
 /** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */

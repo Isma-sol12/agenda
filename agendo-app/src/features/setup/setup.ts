@@ -21,6 +21,7 @@ import { fromDayNumber, toDayNumber, tryLocalDate } from "../../domain/dates";
 import type { Draft } from "../../db/repositories/base";
 import type { PeriodPlan, YearPlan } from "../../db/repositories/years";
 import { t } from "../../i18n";
+import { compareNames } from "../../i18n/collate";
 
 /** Canton hors catalogue (autre pays, ou type d'école non listé) : pas de règles officielles. */
 export const OTHER_CANTON = "other";
@@ -62,7 +63,7 @@ export function schoolTypeChoices(catalog: ProfileCatalog, cantonKey: string): S
 export function schoolChoices(catalog: ProfileCatalog, cantonKey: string, typeKey: string): SchoolProfile[] {
   return [...catalog.schools.values()]
     .filter((s) => s.cantonKey === cantonKey && s.typeKeys.some((k) => schoolTypeKey(s.cantonKey, k) === typeKey))
-    .sort((a, b) => a.name.localeCompare(b.name, "fr"));
+    .sort((a, b) => compareNames(a.name, b.name));
 }
 
 /** Degrés proposés : ceux du type d'école, sinon 1 à 8 (aucune durée d'études supposée au-delà). */
