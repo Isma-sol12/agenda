@@ -8,37 +8,37 @@
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* Filtres (maquette : pastilles « À faire », « En retard · 1 », « Faits », « Matière ▾ ») */
-.filters { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
-.statusGroup { display: flex; gap: 6px; flex-shrink: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.statusGroup { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  flex-shrink: 0; min-height: var(--tap-min); padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
-  background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); cursor: pointer;
+  min-height: var(--tap-min); padding: 6px 10px; border-radius: var(--radius-sm); font-size: 14px; font-weight: var(--weight-semibold);
+  background: var(--color-surface); border: 1px solid var(--color-border-strong); color: var(--color-text); cursor: pointer;
 }
-/* Texte violet légèrement foncé (clair) ou éclairci (sombre) : contraste AA sur le fond teinté */
-.chip[aria-pressed="true"] { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+/* Choisi = trait d'encre double et fond teinté (comme ChoiceGroup) : jamais la couleur seule, le contour s'épaissit */
+.chip[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
 .chip:focus-visible, .select:focus-visible, .check:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .select {
-  flex-shrink: 0; min-height: var(--tap-min); max-width: 60vw; padding: 6px 28px 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
-  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239a9cc0' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid var(--color-border); color: var(--color-text); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer;
+  min-height: var(--tap-min); max-width: 100%; padding: 6px 32px 6px 14px; border-radius: var(--radius-sm); font-size: var(--text-callout); font-weight: var(--weight-semibold);
+  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a90a0' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 14px center;
+  border: 1px solid var(--color-border-strong); color: var(--color-text); appearance: none; -webkit-appearance: none; text-overflow: ellipsis; cursor: pointer;
 }
-.select.active { border-color: var(--color-accent); color: color-mix(in srgb, var(--color-accent) 75%, var(--color-text)); background-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-solid)); }
+.select.active { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
 
 /* Groupes */
 .section { margin: 20px 4px 6px; font-size: var(--text-callout); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
 .section.late { color: var(--color-danger); }
 .list { list-style: none; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--color-border); }
-.row { position: relative; display: flex; align-items: center; gap: 11px; padding: 11px 13px 11px 4px; background: var(--color-surface-solid); }
+.row { position: relative; display: flex; align-items: center; gap: 8px; padding: 11px 13px 11px 4px; background: var(--color-surface-solid); box-shadow: inset 4px 0 0 var(--c, var(--color-border-strong)); }
 .row + .row { border-top: 1px solid var(--color-border); }
-.row.late { box-shadow: inset 3px 0 0 var(--color-danger); }
+.row.late { box-shadow: inset 4px 0 0 var(--color-danger); }
 
 /* Case « Fait » : case native (clavier, lecteurs d'écran) habillée comme la maquette, zone tactile de 44 px */
 .checkArea { flex-shrink: 0; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); }
 .check {
   appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0;
-  border-radius: 9px; border: 2.5px solid var(--c, var(--color-accent)); background: transparent; cursor: pointer;
+  border-radius: var(--radius-sm); border: 2px solid var(--color-border-strong); background: transparent; cursor: pointer;
 }
-.check:checked { background: var(--c, var(--color-accent)); }
+.check:checked { background: var(--color-accent-fill); border-color: var(--color-accent-fill); }
 .check:checked::after { content: "✓"; color: #fff; font-weight: 800; font-size: 14px; line-height: 1; }
 .check:disabled { cursor: progress; }
 
@@ -47,9 +47,9 @@
 .text small { display: block; margin-top: 2px; font-size: 12px; color: var(--color-text-muted); }
 .row.done .text b { text-decoration: line-through; color: var(--color-text-muted); }
 
-.tag { flex-shrink: 0; font-size: 10px; font-weight: 800; padding: 3px 7px; border-radius: 7px; white-space: nowrap; }
+.tag { flex-shrink: 0; font-size: var(--text-caption); font-weight: var(--weight-bold); padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
 .tag.high { background: var(--color-accent-fill); color: #fff; }
-.tag.low { background: var(--color-surface); border: 1px solid var(--color-border); color: var(--color-text); }
+.tag.low { background: var(--color-surface); border: 1px solid var(--color-border-strong); color: var(--color-text); }
 
 .when { flex-shrink: 0; text-align: right; font-size: 12px; color: var(--color-text-muted); white-space: nowrap; }
 .when b { display: block; font-size: 13px; color: var(--color-text); }
@@ -80,20 +80,20 @@
 .legend { display: block; padding: 0; margin: 0 2px 6px; font-size: var(--text-callout); font-weight: var(--weight-semibold); color: var(--color-text-muted); }
 .error { margin: 6px 4px 0; font-size: 14px; font-weight: 600; color: var(--color-danger); }
 .notice {
-  margin-top: 8px; padding: 10px 12px; border-radius: 14px; font-size: 14px;
+  margin-top: 8px; padding: 10px 12px; border-radius: var(--radius-md); font-size: 14px;
   border: 1px solid color-mix(in srgb, var(--color-warning) 60%, transparent);
   background: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface-solid));
 }
 .actions { display: grid; gap: 10px; margin-top: 16px; }
 
 /* Pastilles de matière (.puces-matieres) : radios natifs, la couleur ne sert que de repère */
-.subjectPills { display: flex; gap: 7px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px 4px; }
+.subjectPills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px 4px; }
 .subjectPill {
-  position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 8px 12px; border-radius: 14px;
-  font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; color: var(--color-text);
-  background: color-mix(in srgb, var(--c) 14%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 40%, transparent);
+  position: relative; flex-shrink: 0; display: flex; align-items: center; gap: 6px; min-height: var(--tap-min); padding: 8px 12px; border-radius: var(--radius-sm);
+  font-size: var(--text-callout); font-weight: var(--weight-semibold); white-space: nowrap; cursor: pointer; color: var(--color-text);
+  border: 1px solid var(--color-border-strong); background: color-mix(in srgb, var(--c) 10%, var(--color-surface-solid));
 }
-.subjectPill:has(input:checked) { background: color-mix(in srgb, var(--c) 35%, transparent); border-color: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 40%, transparent); }
+.subjectPill:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in srgb, var(--c) 16%, var(--color-surface-solid)); }
 /* Le choix ne repose pas sur la couleur seule : bordure épaisse + coche */
 /* Texte de remplacement vide : la coche n'est pas lue (le bouton radio dit déjà « coché ») */
 .subjectPill:has(input:checked)::after { content: "✓"; content: "✓" / ""; font-weight: 800; }
@@ -101,20 +101,20 @@
 /* Dates rapides (.dates-rapides) */
 .dueCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 7px; }
 .dueCard {
-  position: relative; display: block; min-height: var(--tap-min); padding: 9px 4px; border-radius: 14px; text-align: center; cursor: pointer;
-  font-size: 14px; font-weight: 700; background: var(--color-surface); border: 1.5px solid var(--color-border);
+  position: relative; display: block; min-height: var(--tap-min); padding: 9px 4px; border-radius: var(--radius-sm); text-align: center; cursor: pointer;
+  font-size: var(--text-callout); font-weight: var(--weight-semibold); background: var(--color-surface); border: 1px solid var(--color-border-strong);
 }
 .dueCard small { display: block; font-size: 12px; font-weight: 500; color: var(--color-text-muted); }
-.dueCard:has(input:checked) { border-color: transparent; background: linear-gradient(var(--color-surface-solid), var(--color-surface-solid)) padding-box, var(--color-accent-fill) border-box; }
+.dueCard:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
 .dueCard:has(input:checked) small { color: var(--color-text); }
 
 /* Priorité (.priorite) */
 .priorities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .priority {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tap-min); padding: 10px 4px; border-radius: 14px;
-  font-size: 14px; font-weight: 700; cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-border);
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 4px; min-height: var(--tap-min); padding: 10px 4px; border-radius: var(--radius-sm);
+  font-size: var(--text-callout); font-weight: var(--weight-semibold); cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-border-strong);
 }
-.priority:has(input:checked) { background: var(--color-accent-fill); color: #fff; border-color: transparent; }
+.priority:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
 
 /* Radios natifs invisibles qui couvrent la pastille ou la carte (clavier, lecteurs d'écran) */
 .subjectPill input, .dueCard input, .priority input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
@@ -137,9 +137,9 @@
 /* Message dans la fiche du cours (devoir fait, ajouté, modifié, supprimé), avec « Annuler » */
 .courseNoticeRegion:empty { display: none; }
 .courseNotice {
-  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 600;
+  display: flex; align-items: center; gap: 6px; padding: 4px 4px 4px 12px; border-radius: var(--radius-md); font-size: 14px; font-weight: 600;
   background: var(--color-surface); border: 1px solid var(--color-border);
 }
 .courseNotice span { flex: 1; }
-.courseNoticeAction { flex: none; min-height: var(--tap-min); padding: 0 12px; border: 0; border-radius: 12px; background: none; color: var(--color-accent); font-weight: 800; cursor: pointer; }
+.courseNoticeAction { flex: none; min-height: var(--tap-min); padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-accent); font-weight: var(--weight-bold); cursor: pointer; }
 .courseNoticeAction:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

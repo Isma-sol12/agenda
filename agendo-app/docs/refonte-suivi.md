@@ -22,7 +22,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 | 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
 | 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
 | 3 | Horaire (jour, semaine, fiche d'un cours) | deux passes de correction faites (G1–G5, puis durée réelle / zones tactiles / balayage / multi-établissements), en attente de validation |
-| 4 | Devoirs | à faire |
+| 4 | Devoirs | faite (présentation seulement), en attente de validation |
 | 5 | Matières | à faire |
 | 6 | Premier lancement | à faire |
 | 7 | Réglages et Sauvegarde | à faire |
@@ -115,7 +115,7 @@ de largeur égale en vue semaine.
 - **Tests** : `Icon.test.tsx` (onze dessins distincts), `SchedulePage.test.tsx` (heure · salle · enseignant,
   date de la fiche, légende de la vue semaine) ; l'assertion « 8h00–8h45 · B204 · Mme Keller » devient « 8h00–8h45
   B204 Mme Keller » (même contenu et même ordre, sans les points).
-- **Restes** : fiche de devoir et formulaires de l'Horaire (étape 4 et suivantes), chevron « ‹ » de Sauvegarde.
+- **Restes** : fiche de devoir et formulaires de l'Horaire (traités à l'étape 4 pour les devoirs), chevron « ‹ » de Sauvegarde.
 
 ### Étape 3 — passe de correction G1 à G5 (grille de la vue semaine)
 
@@ -158,6 +158,24 @@ l'horaire). En largeur : 44 px toujours atteints (colonne d'au moins 48 px ; 52 
 lieu de rester dedans ; (b) sur une ligne, la salle disparaît avant le nom quand la colonne est très étroite
 (48 px) ; (c) cours de 10 minutes séparés de 5 minutes : seul le nom accessible dit le nom et la salle du cours du milieu ;
 (d) aucune marge ajoutée au bord de la grille.
+
+## Étape 4 — Devoirs (liste, filtres, ligne, feuille d'ajout et de modification, bloc de la fiche de cours)
+
+Présentation seulement : aucune logique, route, nom accessible, base ni sauvegarde modifié. Un seul fichier source
+change, `src/features/homework/Homework.module.css` (les composants gardent leur structure ; `app/` régénéré par le build).
+
+| Écart constaté (captures « avant ») | Correction |
+|---|---|
+| Filtres en capsules (999 px), rangée coupée à droite (« Toutes l… » à 390 px) | Rectangles à rayon 8 px et contour renforcé ; la rangée passe à la ligne (plus rien de caché) ; choisi = contour d'encre double + fond teinté, comme `ChoiceGroup` ; liste « Matière » sur le même modèle |
+| Case « Fait » au contour de la couleur de la matière (contraste non garanti) | Contour neutre renforcé (3:1), remplie d'encre une fois cochée ; la matière est dite par le texte et l'icône |
+| Ligne sans repère de matière | Liseré de 4 px de la couleur de la matière (comme les cartes de l'Horaire) ; en retard : liseré rouge + titre « En retard » (jamais la couleur seule) |
+| Pastilles de matière à lueur (`box-shadow` flou) | Plus de lueur : teinte plate, contour renforcé ; choisie = contour d'encre double + coche (texte de remplacement vide) |
+| Dates rapides (contour dégradé) et priorité (plein bleu) | Même état choisi que les filtres (encre double + fond teinté) ; rayons 14 px → 8 px |
+| Rayons 12/14 px isolés (avis, message de la fiche, « Annuler ») | Ramenés aux jetons (8 / 12 px) |
+
+- **Conservé** : rangée de pastilles de matière à défilement horizontal dans la feuille (décision 3.4.3), FAB, groupes,
+  états vide/erreur/chargement, comportements au clavier.
+- **Reste** : bloc « Devoirs pour ce cours » partage les lignes et styles ci-dessus (non capturé séparément).
 
 ### Contraintes de navigateur (audit Codex, décembre 2026)
 
