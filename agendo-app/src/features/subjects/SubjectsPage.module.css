@@ -4,40 +4,40 @@
 
 .grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
 .subject {
-  position: relative; padding: 13px; border-radius: 22px; min-height: 112px; overflow: hidden;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 42%, var(--color-surface-solid)), color-mix(in srgb, var(--c) 12%, var(--color-surface-solid)));
-  border: 1px solid color-mix(in srgb, var(--c) 50%, transparent);
+  position: relative; padding: 13px; border-radius: var(--radius-md); min-height: 112px; overflow: hidden;
+  /* Teinte plate et trait plein à gauche, comme Card « accent » (ni dégradé, ni halo) */
+  background: color-mix(in srgb, var(--c) 16%, var(--color-surface-solid));
+  border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); border-left: 4px solid var(--c);
 }
-.subject::after { content: ""; position: absolute; width: 90px; height: 90px; border-radius: 50%; right: -30px; top: -30px; background: var(--c); opacity: 0.25; filter: blur(20px); pointer-events: none; }
-.icon { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: rgba(255, 255, 255, 0.14); }
-.name { display: block; font-size: 15px; margin-top: 10px; overflow-wrap: anywhere; }
+.icon { width: 42px; height: 42px; border-radius: var(--radius-sm); display: grid; place-items: center; font-size: 22px; background: var(--color-surface-solid); border: 1px solid var(--color-border); }
+.name { display: block; font-size: var(--text-body); font-weight: var(--weight-semibold); margin-top: 10px; overflow-wrap: anywhere; }
 .addCard {
-  width: 100%; height: 100%; min-height: 112px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: 22px;
-  background: var(--color-surface); border: 1.5px dashed var(--color-border); color: var(--color-accent); font-weight: 700;
+  width: 100%; height: 100%; min-height: 112px; display: grid; place-items: center; align-content: center; gap: 4px; border-radius: var(--radius-md);
+  background: var(--color-surface); border: 1px solid var(--color-border-strong); color: var(--color-accent); font-weight: var(--weight-semibold); cursor: pointer;
 }
+.addCard:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 .label { display: block; font-size: var(--text-callout); font-weight: var(--weight-semibold); color: var(--color-text-muted); margin: 14px 2px 8px; }
 .fieldset { border: 0; margin-top: 10px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .swatch, .iconChoice { position: relative; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: 50%; cursor: pointer; }
 .swatch { background: var(--c); }
-.iconChoice { border-radius: 14px; background: var(--color-surface-solid); border: 1px solid var(--color-border); font-size: 22px; }
+.iconChoice { border-radius: var(--radius-sm); background: var(--color-surface-solid); border: 1px solid var(--color-border-strong); font-size: 22px; }
 .swatch input, .iconChoice input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
 .swatch:has(input:checked) { box-shadow: 0 0 0 3px var(--color-bg), 0 0 0 5px var(--color-text); }
-.iconChoice:has(input:checked) { border: 2px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.iconChoice:has(input:checked) { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface-solid)); }
 .swatch:has(input:focus-visible), .iconChoice:has(input:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .actions { display: grid; gap: 10px; margin-top: 18px; }
-.plus::before { content: "＋"; font-size: 22px; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settingsLink { flex: none; display: grid; place-items: center; width: var(--tap-min); height: var(--tap-min); border-radius: var(--radius-sm); background: none; border: 0; color: var(--color-accent); text-decoration: none; }
 .settingsLink:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
 
 /* Étape 3.3 : carte touchable (modifier), matières archivées */
 .subject { padding: 0; }
-.subjectButton { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: 112px; padding: 13px; text-align: left; color: inherit; background: none; border: 0; border-radius: 22px; cursor: pointer; }
+.subjectButton { position: relative; z-index: 1; display: block; width: 100%; height: 100%; min-height: 112px; padding: 13px; text-align: left; color: inherit; background: none; border: 0; border-radius: var(--radius-md); cursor: pointer; }
 .subjectButton:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -3px; }
 .error { margin-top: 10px; font-size: 14px; font-weight: 600; color: var(--color-danger); }
 .archived { margin-top: 22px; }
 .archivedList { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
-.archivedItem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--color-surface); border: 1px solid var(--color-border); }
+.archivedItem { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-surface); border: 1px solid var(--color-border); }
 .archivedName { flex: 1; overflow-wrap: anywhere; }

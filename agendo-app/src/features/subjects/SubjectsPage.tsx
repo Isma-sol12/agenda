@@ -114,7 +114,7 @@ function SubjectsList({ db }: { db: ReadyDatabase }) {
             ))}
             <li>
               <button type="button" className={styles.addCard} onClick={openForm}>
-                <span className={styles.plus} aria-hidden="true" />
+                <Icon name="plus" />
                 {t("subjects.add")}
               </button>
             </li>

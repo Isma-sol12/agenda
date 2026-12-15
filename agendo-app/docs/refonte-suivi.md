@@ -23,7 +23,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 | 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
 | 3 | Horaire (jour, semaine, fiche d'un cours) | deux passes de correction faites (G1–G5, puis durée réelle / zones tactiles / balayage / multi-établissements), en attente de validation |
 | 4 | Devoirs | faite (présentation seulement), en attente de validation |
-| 5 | Matières | à faire |
+| 5 | Matières | faite (présentation seulement), en attente de validation |
 | 6 | Premier lancement | à faire |
 | 7 | Réglages et Sauvegarde | à faire |
 
@@ -78,8 +78,7 @@ accessible. Couleurs des matières inchangées.
 - **Icônes** : nouveau composant `Icon` (`settings`, `plus`), trait de 2 px, décoratif. Il remplace l'emoji ⚙️
   (Horaire, Matières) et le « ＋ » de l'en-tête de l'Horaire et du bouton flottant ; boutons d'en-tête sans
   cercle ni bordure, en encre. Clé de texte `homework.addIcon` retirée (plus utilisée).
-- **Restes, prévus aux étapes suivantes** : chevron « ‹ » en texte du retour de Sauvegarde, « ＋ » de la carte « Ajouter une matière », lueur et cercle de
-  sélection des pastilles de matière, halos flous des cartes de matières, mot en couleur dans les titres du
+- **Restes, prévus aux étapes suivantes** : chevron « ‹ » en texte du retour de Sauvegarde, « ＋ » de la carte « Ajouter une matière » et halos flous des cartes de matières (traités à l'étape 5), mot en couleur dans les titres du
   premier lancement, pastilles de filtre en forme de capsule, rangée de filtres coupée à droite.
 
 ## Étape 3 — Horaire (vue jour, vue semaine, fiche d'un cours)
@@ -176,6 +175,23 @@ change, `src/features/homework/Homework.module.css` (les composants gardent leur
 - **Conservé** : rangée de pastilles de matière à défilement horizontal dans la feuille (décision 3.4.3), FAB, groupes,
   états vide/erreur/chargement, comportements au clavier.
 - **Reste** : bloc « Devoirs pour ce cours » partage les lignes et styles ci-dessus (non capturé séparément).
+
+## Étape 5 — Matières (grille, ajout, modification, archivées)
+
+Présentation seulement : aucune logique, route, nom accessible, base ni sauvegarde modifié. Fichiers : `SubjectsPage.module.css`
+et une ligne de `SubjectsPage.tsx` (l'icône `plus` remplace le texte « ＋ ») ; `app/` régénéré par le build.
+`AppearanceFields` (couleur et icône) est partagé avec la configuration : il suit donc le même style.
+
+| Écart constaté (captures « avant ») | Correction |
+|---|---|
+| Cartes en dégradé, halo flou et rayon de 22 px | Teinte plate de la matière (16 %), trait plein de 4 px à gauche et rayon 12 px, comme `Card` « accent » de l'Horaire ; couleurs des matières inchangées |
+| Pastille d'icône translucide blanche | Fond de surface et fine bordure, rayon 8 px |
+| Carte « Ajouter une matière » : « ＋ » en texte, bordure pointillée | Icône `plus` (trait de 2 px), contour renforcé plein, focus visible |
+| Choix d'icône : contour fin, état choisi sans trait épais | Contour renforcé ; choisi = contour d'encre double et fond teinté (comme `ChoiceGroup`) |
+| Rayons 14 / 16 / 22 px isolés (archivées, bouton de carte) | Ramenés aux jetons (8 / 12 px) |
+
+- **Conservé** : pastilles de couleur rondes (anneau de sélection), grille à deux colonnes, matières archivées, états vide/erreur.
+- **Restes** : halo des matières supprimé ici ; les étapes 6 (premier lancement) et 7 (Réglages) restent à faire.
 
 ### Contraintes de navigateur (audit Codex, décembre 2026)
 
