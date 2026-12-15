@@ -794,6 +794,12 @@ Chaque lot se termine par une **démonstration et ta validation**, avant de pass
 9. **CI GitHub Actions** sur chaque Pull Request et sur `main` : typage, règles de code, tests, données, cohérence de `app/`, Playwright. Protection de `main` à activer par toi.
 10. **Confidentialité** : tout sur l'appareil, police locale, CSP, aucun service tiers.
 
+**Version iOS minimale supportée : iOS 16** (Safari 16, sortie septembre 2022). Raisons techniques :
+`container-type: size` (container queries de la grille Horaire) et `overscroll-behavior-x: contain`
+(confinement du scroll horizontal) ne sont supportés qu'à partir de Safari 16. Sur iOS 15 et antérieur,
+la grille s'affiche sans adaptation du texte à la hauteur des blocs. Validation couverte : Chromium
+(émulation iPhone 13) ; validation non couverte : Safari iOS réel. À tester manuellement avant production.
+
 **Points encore ouverts** (ils ne bloquent pas les lots 1 à 4) :
 - les directives genevoises sur la note de période, les arrondis intermédiaires, le sens de l'arrondi, les disciplines comptées et les périodes (§7.0). Ils doivent être levés **avant le lot 10 (Moyennes)** ; le moteur, lui, peut être construit dès maintenant puisqu'il est configurable.
 

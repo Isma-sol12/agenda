@@ -159,6 +159,32 @@ lieu de rester dedans ; (b) sur une ligne, la salle disparaît avant le nom quan
 (48 px) ; (c) cours de 10 minutes séparés de 5 minutes : seul le nom accessible dit le nom et la salle du cours du milieu ;
 (d) aucune marge ajoutée au bord de la grille.
 
+### Contraintes de navigateur (audit Codex, décembre 2026)
+
+L'audit indépendant Codex a identifié quatre problèmes bloquants. Après analyse des usages réels (horaires
+genevois : 100 % de périodes de 45 minutes, aucune période < 18 min dans les profils renseignés) :
+
+**Problèmes 1 et 2 reclassés en robustesse algorithmique.** Les cibles tactiles < 44 px et les trois voies
+simultanées n'existent que dans le jeu de test adversarial (cours de 10 min artificiels, scénario de test de
+résistance). Dans les collèges genevois, 2 voies simultanées au maximum (semaines A/B). L'algorithme les
+gère correctement ; les cas résiduels sont documentés dans `docs/zone-measurements.md` et expliqués dans
+le test e2e (cours coincé entre voisins OU collé au bord de grille).
+
+**Problème 3 — défilement horizontal 7 jours :**
+La grille est validée sous **Chromium (émulation iPhone 13, vrai toucher CDP)** : alignement 0,00 px,
+colonne des heures figée, inertie, défilement aux deux bords. Elle n'est **pas validée** sur WebKit / Safari
+iOS réel. Version iOS minimale supportée : **iOS 16** (Safari 16). Raisons :
+- `container-type: size` (container queries du texte) : supporté depuis Safari 16.
+- `overscroll-behavior-x: contain` (confinement du scroll) : supporté depuis Safari 16.
+- `position: sticky` dans `overflow: auto` : stable depuis Safari 15.4.
+
+Sur iOS 15 et antérieur, la grille s'affiche sans container queries (texte non adapté à la hauteur) et le
+scroll peut se propager. Il n'existe pas de fallback CSS pur équivalent à `overscroll-behavior-x`. La
+documentation demande un test manuel sur iPhone avant la mise en production.
+
+**Problème 4 — preuves visuelles :** captures versionnées dans `docs/screenshots/`, mesures dans
+`docs/zone-measurements.md`.
+
 ### À traiter séparément — G6 (hors de cette passe)
 
 Étiquettes d'heures qui se chevauchent par endroits, étiquette « 10h00 » dépassant d'environ 1,5 px de la

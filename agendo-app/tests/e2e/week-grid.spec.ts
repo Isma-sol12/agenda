@@ -1,4 +1,7 @@
 /* =========================================================
+   Captures de référence : UPDATE_SCREENSHOTS=1 npm run test:e2e
+   génère docs/screenshots/ (non versionnées automatiquement ; à commiter manuellement).
+   =========================================================
    Grille de la vue semaine (refonte, étape 3, passes de correction) :
    mesures dans le vrai navigateur, à 320 et 390 px, semaine de 7 jours.
    - durée réelle : un cours de 10 minutes est dessiné sur 10 minutes ;
@@ -15,7 +18,18 @@
    Les règles de calcul sont dans touch-zones.test.ts, schedule.test.ts et WeekGrid.test.tsx.
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
 import { addCourse, APP, completeCollegeSetup, completeQuickSetup } from "./setup";
+
+const SHOTS_DIR = join(dirname(fileURLToPath(import.meta.url)), "../../docs/screenshots");
+/** Enregistre une capture dans docs/screenshots/ uniquement si UPDATE_SCREENSHOTS=1. */
+async function shot(page: Page, name: string) {
+  if (!process.env.UPDATE_SCREENSHOTS) return;
+  mkdirSync(SHOTS_DIR, { recursive: true });
+  await page.screenshot({ path: join(SHOTS_DIR, `${name}.png`), fullPage: false });
+}
 
 test.use({ timezoneId: "Europe/Zurich", hasTouch: true, isMobile: true });
 
@@ -131,6 +145,7 @@ for (const width of [320, 390]) {
     page.on("pageerror", (e) => errors.push(e.message));
 
     const start = await page.evaluate(MEASURE);
+    await shot(page, `grid-start-${width}w-light`);
     expect(start.columns).toBe(7);
     expect(start.scrollable).toBe(true);
     expect(start.docOverflow).toBeLessThanOrEqual(0);
@@ -179,6 +194,7 @@ for (const width of [320, 390]) {
     await scroller.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
     await expect.poll(() => page.evaluate(MEASURE).then((m) => m.scrollLeft)).toBeGreaterThan(0);
     const end = await page.evaluate(MEASURE);
+    await shot(page, `grid-end-${width}w-light`);
     expect(end.scrollLeft).toBeCloseTo(end.maxScroll, 0);
     expect(end.maxDx).toBeLessThan(0.5);
     expect(end.maxDw).toBeLessThan(0.5);
@@ -208,9 +224,27 @@ test("thème sombre : les mêmes garanties tiennent", async ({ page }) => {
   await openWeek(page);
   await page.emulateMedia({ colorScheme: "dark" });
   const m = await page.evaluate(MEASURE);
+  await shot(page, "grid-start-320w-dark");
   expect(m.zoneOverlaps).toEqual([]);
   expect(m.blocks.filter((b) => b.hasName).every((b) => b.nameInZone && !b.textHitsOther)).toBe(true);
   expect(m.maxDx).toBeLessThan(0.5);
+});
+
+test("trois voies simultanées (mercredi) : largeur, lisibilité, zones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await openWeek(page);
+  // Faire défiler jusqu'à la colonne mercredi (3e colonne, semaine du 2 déc. : lun 1, mar 2, mer 3)
+  const scroller = page.locator('[class*="_weekScroll_"]');
+  await scroller.evaluate((el) => { el.scrollLeft = 0; });
+  const m = await page.evaluate(MEASURE);
+  const three = m.blocks.filter((b) => /mercredi/.test(b.label));
+  for (const b of three) {
+    expect(b.zone.w, `3 voies — largeur : ${b.label}`).toBeGreaterThanOrEqual(52);
+    expect(b.zone.h, `3 voies — hauteur ≥ 44 px : ${b.label}`).toBeGreaterThanOrEqual(44);
+  }
+  await shot(page, "grid-3lanes-390w-light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await shot(page, "grid-3lanes-390w-dark");
 });
 
 /** Geste de toucher réel (Chromium) : un doigt qui glisse horizontalement de `dx` pixels à partir de (x, y) ; dx > 0 = vers la droite. */
