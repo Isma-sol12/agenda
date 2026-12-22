@@ -13,14 +13,14 @@ export async function continueStep(page: Page, name: string | RegExp = "Continue
   await page.getByRole("button", { name }).click();
 }
 
-/** Premier lancement minimal : prénom passé, autre canton, établissement saisi, une période, aucune matière. */
-export async function completeQuickSetup(page: Page) {
+/** Premier lancement minimal : prénom passé, autre canton, établissement saisi (fictif par défaut), une période, aucune matière. */
+export async function completeQuickSetup(page: Page, school = "Mon école") {
   await page.goto(APP);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Comment t'appelles-tu ?");
   await continueStep(page, "Passer");
   await page.getByRole("combobox", { name: "Canton" }).selectOption("other");
   await continueStep(page);
-  await page.getByRole("textbox", { name: "Nom de l'établissement" }).fill("Mon école");
+  await page.getByRole("textbox", { name: "Nom de l'établissement" }).fill(school);
   await page.getByRole("radio", { name: "1re" }).check();
   await continueStep(page);
   await page.getByLabel("Premier jour").fill("24.08.2026");

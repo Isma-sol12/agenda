@@ -22,6 +22,7 @@ import { nextWeekLetters, withoutCorrection, type WeekLetterScope, type WeekLett
 
 type ScheduleDb = Pick<ReadyDatabase, "repositories" | "transaction">;
 
+// Règle métier (deux noms identiques) : toujours en français, quelle que soit la langue affichée
 const sameName = (a: string, b: string) => a.localeCompare(b, "fr", { sensitivity: "base" }) === 0;
 
 /** Enseignant de ce nom (non archivé), créé s'il n'existe pas ; `created` : il vient d'être créé. À appeler DANS une transaction. */

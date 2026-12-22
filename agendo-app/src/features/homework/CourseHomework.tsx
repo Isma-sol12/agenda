@@ -30,9 +30,8 @@ import { courseHomework, filterToParams } from "./homework";
 import { homeworkErrorMessage } from "./homework-form";
 import { excerpt } from "./homework-text";
 import { HomeworkRow } from "./HomeworkRow";
+import { Icon } from "../../ui/components/Icon";
 import styles from "./Homework.module.css";
-
-const ADD_ICON = "＋";
 
 /** Message affiché dans la fiche, avec « Annuler » si l'écriture peut être défaite. */
 export interface CourseHomeworkNotice {
@@ -93,7 +92,7 @@ export function CourseHomework({ db, data, course, subject, sessionDate, today, 
         <h3 id="course-homework-title" className={styles.courseHomeworkTitle}>{t("course.homework.title")}</h3>
         {canAdd && (
           <button type="button" className={styles.courseHomeworkAdd} onClick={onAdd} aria-label={t("course.homework.add")}>
-            <span aria-hidden="true">{ADD_ICON}</span>
+            <Icon name="plus" />
           </button>
         )}
       </div>

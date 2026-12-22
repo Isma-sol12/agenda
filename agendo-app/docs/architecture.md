@@ -642,6 +642,11 @@ La couverture de `src/engine/` doit atteindre **100 %** des lignes et des branch
 
 ## 9. Design system (identité Néon, sans refonte)
 
+> **Mise à jour (refonte « Encre et ardoise », après le lot 3.4)** : direction validée par le propriétaire du
+> projet ; les jetons et les composants passent progressivement à un fond neutre, une seule couleur d'action
+> (encre bleue) et les couleurs de matières inchangées. Les maquettes Néon restent archivées dans `agendo/`.
+> Suivi : `agendo-app/docs/refonte-suivi.md`. Le texte ci-dessous décrit la version d'origine.
+
 ✅ **Jetons vérifiés** dans la V2 et le kit : `--fond #0B0D17`, `--carte rgba(255,255,255,.06)`, `--carte-pleine #151827`, `--bord rgba(255,255,255,.12)`, `--texte #F4F5FB`, `--texte-2 #9A9CC0`, `--degrade (violet #7C5CFF → rose #FF5CA8)`, `--neon (cyan #22D3EE → violet → rose)`, accents vert, orange, rouge, jaune et violet, plus une **variante claire**. Police **Outfit**. Rayons de 13 à 28 px.
 
 💡 Les jetons deviennent `ui/tokens.css`, avec les mêmes valeurs et des noms anglais (`--color-bg`, `--color-surface`, `--gradient-brand`…). Le thème se change avec `data-theme` sur la page, comme dans les maquettes.
@@ -788,6 +793,12 @@ Chaque lot se termine par une **démonstration et ta validation**, avant de pass
 8. **i18n** maison typée, 6 langues, pluriels, aucun texte en dur.
 9. **CI GitHub Actions** sur chaque Pull Request et sur `main` : typage, règles de code, tests, données, cohérence de `app/`, Playwright. Protection de `main` à activer par toi.
 10. **Confidentialité** : tout sur l'appareil, police locale, CSP, aucun service tiers.
+
+**Version iOS minimale supportée : iOS 16** (Safari 16, sortie septembre 2022). Raisons techniques :
+`container-type: size` (container queries de la grille Horaire) et `overscroll-behavior-x: contain`
+(confinement du scroll horizontal) ne sont supportés qu'à partir de Safari 16. Sur iOS 15 et antérieur,
+la grille s'affiche sans adaptation du texte à la hauteur des blocs. Validation couverte : Chromium
+(émulation iPhone 13) ; validation non couverte : Safari iOS réel. À tester manuellement avant production.
 
 **Points encore ouverts** (ils ne bloquent pas les lots 1 à 4) :
 - les directives genevoises sur la note de période, les arrondis intermédiaires, le sens de l'arrondi, les disciplines comptées et les périodes (§7.0). Ils doivent être levés **avant le lot 10 (Moyennes)** ; le moteur, lui, peut être construit dès maintenant puisqu'il est configurable.

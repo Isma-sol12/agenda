@@ -9,9 +9,6 @@
 import type { LocalDate } from "./schemas/common";
 import { localDateOf, tryLocalDate } from "./dates";
 
-/** Format montré à l'élève (aide de saisie). */
-export const DISPLAY_DATE_PATTERN = "JJ.MM.AAAA";
-
 /** « 2026-08-24 » → « 24.08.2026 ». */
 export function formatDisplayDate(date: LocalDate): string {
   return `${date.slice(8, 10)}.${date.slice(5, 7)}.${date.slice(0, 4)}`;

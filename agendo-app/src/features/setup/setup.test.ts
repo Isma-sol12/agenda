@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { make } from "../../../tests/fixtures/domain";
 import { loadCatalog, resolveProfile } from "../../profiles/catalog";
+import type { SchoolProfile } from "../../profiles/schemas";
 import type { Color, Icon, LocalDate } from "../../domain/schemas/common";
 import {
   cantonChoices,
@@ -58,6 +59,23 @@ describe("choix de l'école", () => {
     const ecg = schoolChoices(catalog, "geneve", "geneve-ecg").map((s) => s.key);
     expect(ecg).toEqual(["madame-de-stael", "ella-maillart", "henry-dunant", "jean-piaget", "aimee-stitelmann"]);
     expect(schoolChoices(catalog, "suisse", "suisse-generique")).toEqual([]);
+  });
+  it("ordre français inchangé : tous les établissements du catalogue, comme avec l'ancien tri (localeCompare « fr »)", () => {
+    let compared = 0;
+    for (const type of catalog.schoolTypes.values()) {
+      if (type.cantonKey === undefined) continue;
+      const names = schoolChoices(catalog, type.cantonKey, type.key).map((s) => s.name);
+      expect(names, type.key).toEqual([...names].sort((a, b) => a.localeCompare(b, "fr")));
+      compared += names.length;
+    }
+    // garde-fou : des noms ont réellement été comparés (une clé de type fausse donnerait des listes vides)
+    expect(compared).toBeGreaterThan(10);
+  });
+  it("tri par nom d'affichage : sans tenir compte des accents ni de la casse, nombres lus comme des nombres", () => {
+    const base = catalog.schools.get("calvin") as SchoolProfile;
+    const fake = (key: string, name: string): [string, SchoolProfile] => [key, { ...base, key, name }];
+    const custom = { ...catalog, schools: new Map([fake("a", "Lycée 10"), fake("b", "Lycée 2"), fake("c", "école Zéro"), fake("d", "Ecole Alpha"), fake("e", "Émile")]) };
+    expect(schoolChoices(custom, "geneve", "geneve-college").map((s) => s.name)).toEqual(["Ecole Alpha", "école Zéro", "Émile", "Lycée 2", "Lycée 10"]);
   });
   it("degrés : durée du type d'école, sinon 1 à 8 (rien de supposé au-delà)", () => {
     expect(gradeLevelChoices(catalog.schoolTypes.get("geneve-college"))).toEqual([1, 2, 3, 4]);

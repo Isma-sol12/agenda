@@ -13,6 +13,7 @@ import type { Color, Icon } from "../../domain/schemas/common";
 import type { Draft } from "../../db/repositories/base";
 import { RepositoryError } from "../../db/errors";
 import { isTranslationKey, t } from "../../i18n";
+import { compareNames } from "../../i18n/collate";
 import { compareText } from "../../utils/compare";
 
 /** Longueur maximale d'un nom de matière (schéma Subject.customName). */
@@ -50,13 +51,11 @@ export function subjectName(subject: Pick<Subject, "customName" | "catalogKey">)
   return isTranslationKey(key) ? t(key) : String(subject.catalogKey);
 }
 
-const collator = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
-
 /** Matières affichées : actives et non archivées, par ordre alphabétique (puis identifiant). */
 export function visibleSubjects(subjects: readonly Subject[]): Subject[] {
   return subjects
     .filter((s) => s.archivedAt === undefined && s.deletedAt === undefined)
-    .sort((a, b) => collator.compare(subjectName(a), subjectName(b)) || compareText(a.id, b.id));
+    .sort((a, b) => compareNames(subjectName(a), subjectName(b)) || compareText(a.id, b.id));
 }
 
 export interface SubjectFormValues {

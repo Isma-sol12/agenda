@@ -76,7 +76,7 @@ test("l'app fonctionne hors ligne après une première visite", async ({ page, c
 
 test("pas d'éclair sombre en mode clair : couleurs correctes avant tout JavaScript", async ({ browser }) => {
   // JavaScript désactivé = état de la page avant l'exécution du script
-  for (const [scheme, fond] of [["light", "rgb(244, 245, 251)"], ["dark", "rgb(11, 13, 23)"]] as const) {
+  for (const [scheme, fond] of [["light", "rgb(245, 246, 248)"], ["dark", "rgb(22, 25, 31)"]] as const) {
     const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: scheme });
     const page = await context.newPage();
     await page.goto(APP);

@@ -1,4 +1,4 @@
-/* Barre d'onglets du bas (identique aux maquettes Néon) */
+/* Barre d'onglets du bas « Encre et ardoise » : fond opaque, onglet actif en encre, compteur rouge */
 .bar {
   position: fixed;
   z-index: 30;
@@ -7,14 +7,12 @@
   bottom: 0;
   min-height: var(--tabbar-height);
   /* Sur grand écran, les onglets restent groupés au-dessus du contenu (max 720 px),
-     le fond flouté occupe toute la largeur comme sur téléphone */
+     le fond occupe toute la largeur comme sur téléphone */
   padding: 8px max(4px, calc((100% - var(--content-max-width)) / 2)) calc(env(safe-area-inset-bottom) + 10px);
   display: flex;
   justify-content: space-around;
   align-items: flex-start;
-  background: color-mix(in srgb, var(--color-bg) 82%, transparent);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--color-bg);
   border-top: 1px solid var(--color-border);
 }
 .tab {
@@ -26,15 +24,14 @@
   min-height: var(--tap-min);
   width: 70px;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
   color: var(--color-text-muted);
   text-decoration: none;
 }
-.pill { position: relative; padding: 4px 16px; border-radius: 14px; display: grid; place-items: center; }
-/* Compteur (maquette : rose, en haut à droite de l'icône). Texte foncé : contraste suffisant (AA) sur le rose */
-.count { position: absolute; top: -3px; right: 5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; color: #0b0d17; background: #ff5ca8; }
+.pill { position: relative; padding: 3px 16px; display: grid; place-items: center; }
+/* Compteur : rouge « stylo du prof », texte de la couleur du fond (contraste AA dans les deux thèmes) */
+.count { position: absolute; top: -3px; right: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font-size: 11px; font-weight: var(--weight-bold); line-height: 17px; text-align: center; color: var(--color-bg); background: var(--color-danger); }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.icon { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.active { color: var(--color-text); }
-.active .pill { background: var(--gradient-brand); }
-.active .icon { stroke: #fff; }
+.icon { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.active { color: var(--color-accent); }
+.active .icon { stroke-width: 2.4; }

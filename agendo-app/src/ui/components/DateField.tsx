@@ -7,7 +7,7 @@
    qu'elle est complète et valide, sinon le texte tapé (refusé ensuite
    par le contrôle du formulaire). Clavier numérique avec séparateur.
    ========================================================= */
-import { dateFieldText, dateFieldValue, DISPLAY_DATE_PATTERN } from "../../domain/display-date";
+import { dateFieldText, dateFieldValue } from "../../domain/display-date";
 import { t } from "../../i18n";
 import { TextField } from "./TextField";
 
@@ -28,7 +28,7 @@ export function DateField({ label, value, onChange, error, hint = t("common.date
       hint={hint === false ? undefined : hint}
       error={error}
       value={dateFieldText(value)}
-      placeholder={DISPLAY_DATE_PATTERN}
+      placeholder={t("common.datePattern")}
       inputMode="decimal"
       autoComplete="off"
       maxLength={10}

@@ -1,15 +1,17 @@
 /* Aiguillage du premier lancement (étape 3.1) : onboarding tant que rien n'est configuré, puis l'application */
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { StrictMode, Suspense, startTransition, useState } from "react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider, createMemoryRouter } from "react-router";
+import { setLanguage } from "../../i18n";
 import { openReady, testEnv } from "../../../tests/fixtures/db";
 import { DatabaseProvider } from "../../app/database";
 import { routes } from "../../app/router";
 import type { OpenResult } from "../../db/open";
 import type { LocalDate, Timestamp } from "../../domain/schemas/common";
 import { completeSetup } from "./save";
-import { initialAnswers } from "./SetupGate";
+import { initialAnswers, LanguageGate } from "./SetupGate";
 import { loadConfiguration } from "./useConfiguration";
 
 function renderApp(opening: Promise<OpenResult>, path = "/") {
@@ -86,6 +88,79 @@ describe("aiguillage du premier lancement", () => {
     get.mockRestore();
     await userEvent.click(screen.getByRole("button", { name: "Réessayer" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Comment t'appelles-tu ?" })).toBeInTheDocument();
+  });
+});
+
+describe("langue de l'interface", () => {
+  afterEach(() => setLanguage("fr"));
+
+  const configured = async (language: "fr" | "de") => {
+    const db = await openReady(testEnv());
+    await completeSetup(db, { firstName: undefined, school: { cantonKey: "geneve", schoolTypeKey: "geneve-college", schoolKey: "calvin", gradeLevel: 2 }, year: { label: "A", start: d("2026-08-24"), end: d("2027-06-25"), periods: [{ start: d("2026-08-24"), end: d("2027-06-25") }] }, subjects: [] }, NOW);
+    const settings = (await db.repositories.settings.get()) as NonNullable<Awaited<ReturnType<typeof db.repositories.settings.get>>>;
+    await db.repositories.settings.save({ language, theme: settings.theme, ...(settings.currentYearId === undefined ? {} : { currentYearId: settings.currentYearId }) });
+    return db;
+  };
+
+  it("réglage « fr » : interface en français, <html lang> « fr »", async () => {
+    renderApp(Promise.resolve(await configured("fr")), "/subjects");
+    expect(await screen.findByText("Aucune matière pour l'instant")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("fr");
+  });
+
+  it("réglage « de » (valide, mais sans dictionnaire) : interface en français, <html lang> « fr »", async () => {
+    renderApp(Promise.resolve(await configured("de")), "/subjects");
+    expect(await screen.findByText("Aucune matière pour l'instant")).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("fr");
+  });
+});
+
+describe("LanguageGate : la langue est appliquée sans effet de bord pendant le rendu", () => {
+  afterEach(() => setLanguage("fr"));
+
+  // <html lang> sert de témoin : seule setLanguage l'écrit ; « xx » est une valeur que personne d'autre ne produit
+  it("appliquée avant le premier rendu du contenu, y compris en StrictMode (double rendu et double effet)", () => {
+    document.documentElement.lang = "xx";
+    const seen: string[] = [];
+    const Probe = () => {
+      seen.push(document.documentElement.lang);
+      return <p>contenu</p>;
+    };
+    render(
+      <StrictMode>
+        <LanguageGate language="de">
+          <Probe />
+        </LanguageGate>
+      </StrictMode>,
+    );
+    expect(screen.getByText("contenu")).toBeInTheDocument();
+    expect(seen.length).toBeGreaterThan(0);
+    expect([...new Set(seen)]).toEqual(["fr"]);
+  });
+
+  it("un rendu abandonné (transition suspendue, jamais validée) n'applique aucune langue", async () => {
+    document.documentElement.lang = "xx";
+    const never = new Promise<void>(() => undefined);
+    const Hang = () => {
+      throw never;
+    };
+    let show!: () => void;
+    function Harness() {
+      const [on, setOn] = useState(false);
+      show = () => startTransition(() => setOn(true));
+      return on ? (
+        <Suspense fallback={<p>chargement</p>}>
+          <LanguageGate language="fr">
+            <p>contenu</p>
+          </LanguageGate>
+          <Hang />
+        </Suspense>
+      ) : null;
+    }
+    render(<Harness />);
+    await act(async () => show());
+    expect(screen.queryByText("contenu")).toBeNull();
+    expect(document.documentElement.lang).toBe("xx");
   });
 });
 

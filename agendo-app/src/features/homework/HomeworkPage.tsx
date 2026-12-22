@@ -25,6 +25,7 @@ import type { Homework } from "../../domain/schemas/homework";
 import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
+import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { weekdayLabel } from "../schedule/schedule";
@@ -258,7 +259,7 @@ function HomeworkContent({ db }: { db: ReadyDatabase }) {
         <>
           <div className={styles.fabSpace} />
           <button type="button" className={styles.fab} aria-label={t("homework.add")} onClick={add} data-floating-action="">
-            <span aria-hidden="true">{t("homework.addIcon")}</span>
+            <Icon name="plus" />
           </button>
         </>
       )}

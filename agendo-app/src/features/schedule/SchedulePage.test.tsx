@@ -117,6 +117,9 @@ describe("vue semaine", () => {
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
     expect(screen.getByText("semaine 49")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" })).toBeInTheDocument();
+    // Légende des formes : seul « Annulé » est présent cette semaine (cours de maths annulé)
+    expect(screen.getByText("Annulé")).toBeInTheDocument();
+    expect(screen.queryByText("Déplacé")).toBeNull();
     const notices = screen.getByRole("list", { name: "À vérifier" });
     expect(notices).toHaveTextContent("Agendo ne sait pas si cette semaine est une semaine A ou B");
     // Plages vérifiées (André-Chavanne) : aucun avertissement à leur sujet
@@ -140,23 +143,55 @@ describe("vue semaine", () => {
     expect(screen.queryByRole("button", { name: "Revenir à aujourd'hui" })).toBeNull();
   });
 
-  it("balayage horizontal : semaine suivante ou précédente ; un geste vertical ne change rien", async () => {
+  /** Rend la grille « défilante » ou non : jsdom ne mesure rien, on fixe les largeurs que le navigateur donnerait. */
+  const setScrolling = (container: HTMLElement, scrolling: boolean) => {
+    const scroller = container.querySelector("[data-hscroll]") as HTMLElement;
+    Object.defineProperty(scroller, "scrollWidth", { configurable: true, value: scrolling ? 500 : 300 });
+    Object.defineProperty(scroller, "clientWidth", { configurable: true, value: 300 });
+    return scroller;
+  };
+  const swipeOn = (el: Element, fromX: number, toX: number, toY = 100) => {
+    fireEvent.touchStart(el, { touches: [{ clientX: fromX, clientY: 100 }] });
+    fireEvent.touchEnd(el, { changedTouches: [{ clientX: toX, clientY: toY }] });
+  };
+
+  it("balayage : semaine suivante ou précédente ; un geste vertical, trop court ou sans point ne change rien", async () => {
     const { db } = await device();
-    renderWith(Promise.resolve(db));
-    const zone = (await screen.findByRole("region", { name: "lundi 30 nov." })).closest("div[class]")?.parentElement?.parentElement as HTMLElement;
-    const swipe = (fromX: number, toX: number, toY = 100) => {
-      fireEvent.touchStart(zone, { touches: [{ clientX: fromX, clientY: 100 }] });
-      fireEvent.touchEnd(zone, { changedTouches: [{ clientX: toX, clientY: toY }] });
-    };
-    swipe(300, 100);
+    const { container } = renderWith(Promise.resolve(db));
+    await screen.findByRole("region", { name: "lundi 30 nov." });
+    const dates = screen.getByText("30 nov. – 4 déc.");
+    setScrolling(container, false); // la grille tient dans l'écran : rien à faire défiler
+    swipeOn(dates, 300, 100);
     expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
-    swipe(100, 300);
+    swipeOn(screen.getByText("7 déc. – 11 déc."), 100, 300);
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
-    swipe(300, 260); // trop court
-    swipe(300, 200, 400); // vertical
-    fireEvent.touchStart(zone, { touches: [] });
-    fireEvent.touchEnd(zone, { changedTouches: [{ clientX: 0, clientY: 0 }] });
-    fireEvent.touchEnd(zone, { changedTouches: [] });
+    swipeOn(dates, 300, 260); // trop court
+    swipeOn(dates, 300, 200, 400); // vertical
+    fireEvent.touchStart(dates, { touches: [] });
+    fireEvent.touchEnd(dates, { changedTouches: [{ clientX: 0, clientY: 0 }] });
+    fireEvent.touchEnd(dates, { changedTouches: [] });
+    expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
+  });
+
+  it("grille qui défile : un geste dans la grille ne change JAMAIS de semaine, au milieu comme aux deux bords", async () => {
+    const { db } = await device();
+    const { container } = renderWith(Promise.resolve(db));
+    await screen.findByRole("region", { name: "lundi 30 nov." });
+    const scroller = setScrolling(container, true);
+    const range = () => screen.getByText("30 nov. – 4 déc.");
+    for (const left of [0, 100, 200]) { // bord gauche, milieu, bord droit (500 − 300)
+      scroller.scrollLeft = left;
+      swipeOn(scroller, 300, 100); // vers la gauche
+      swipeOn(scroller, 100, 300); // vers la droite
+      swipeOn(screen.getByRole("region", { name: "lundi 30 nov." }), 300, 100); // en partant d'une colonne de la grille
+      expect(range()).toBeInTheDocument();
+    }
+    // la ligne des dates reste le lieu du balayage, même quand la grille défile
+    swipeOn(range(), 300, 100);
+    expect(screen.getByText("7 déc. – 11 déc.")).toBeInTheDocument();
+    // et la grille qui ne défile plus (fenêtre élargie) redevient une zone de balayage
+    setScrolling(container, false);
+    swipeOn(scroller, 100, 300);
     expect(screen.getByText("30 nov. – 4 déc.")).toBeInTheDocument();
   });
 
@@ -179,7 +214,8 @@ describe("vue jour", () => {
     expect(today).toHaveAttribute("aria-current", "date");
     expect(today).toHaveAttribute("aria-pressed", "true");
     const maths = await course(MATHS_MONDAY);
-    expect(maths).toHaveTextContent("8h00–8h45 · B204 · Mme Keller");
+    // Heure, salle, enseignant : trois infos à icône (plus de « · »), dans cet ordre
+    expect(maths).toHaveTextContent("8h00–8h45 B204 Mme Keller");
     expect(maths).toHaveTextContent("Annulé");
     // Le seul cours en cours est annulé : la ligne « maintenant » est montrée
     expect(screen.getByText("Maintenant · 8h20")).toBeInTheDocument();
@@ -254,6 +290,8 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     await userEvent.click(await course(MATHS_MONDAY));
     const sheet = await screen.findByRole("dialog", { name: "Mathématiques" });
     expect(sheet).toHaveTextContent("lundi · Semaine A");
+    // Date du jour écrite comme partout ailleurs (plus de « 30.11.2026 »)
+    expect(within(sheet).getByRole("heading", { name: "Le lundi 30 nov." })).toBeInTheDocument();
     expect(within(sheet).getByText("B204")).toBeInTheDocument();
     expect(within(sheet).getByText("Mme Keller")).toBeInTheDocument();
     expect(within(sheet).getByText("8h00–8h45")).toBeInTheDocument();
@@ -318,6 +356,7 @@ describe("fiche d'un cours et exceptions d'un jour", () => {
     await userEvent.click(within(form).getByRole("button", { name: "Enregistrer" }));
     expect(await screen.findByText("Cours de Français déplacé.")).toBeInTheDocument();
     expect(await course(/^Français B104 B\?, 13h30–14h15, Déplacé/)).toBeInTheDocument();
+    expect(screen.getByText("Déplacé")).toBeInTheDocument();
     const [moved] = await db.repositories.courseExceptions.listByCourse(ids.frenchCourse.id);
     expect(moved).toMatchObject({ kind: "moved", date: "2026-12-01", newStart: "13:30", newEnd: "14:15", newRoom: "B104" });
   });

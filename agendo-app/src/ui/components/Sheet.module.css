@@ -5,11 +5,11 @@
 .sheet {
   position: relative; width: 100%; max-width: var(--content-max-width); margin: 0 auto; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
   padding: 10px 16px calc(22px + env(safe-area-inset-bottom)); border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  background: var(--color-surface-solid); border-top: 1px solid var(--color-border); box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.35);
+  background: var(--color-surface-solid); border-top: 1px solid var(--color-border);
   animation: rise 0.22s ease-out;
 }
 .sheet:focus { outline: none; }
-.handle { width: 40px; height: 5px; border-radius: 3px; background: var(--color-border); margin: 0 auto 12px; }
-.title { font-size: 20px; font-weight: 800; }
+.handle { width: 36px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--color-text-muted) 45%, transparent); margin: 0 auto 12px; }
+.title { font-size: var(--text-heading); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }

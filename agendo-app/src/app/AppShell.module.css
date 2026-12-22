@@ -1,8 +1,5 @@
-/* Coquille de l'app : fond Néon avec halos, zone de contenu au-dessus de la barre d'onglets */
+/* Coquille de l'app : fond uni (papier ou ardoise, refonte « Encre et ardoise »), zone de contenu au-dessus de la barre d'onglets */
 .shell { position: relative; min-height: 100%; overflow-x: hidden; }
-.shell::before, .shell::after { content: ""; position: fixed; border-radius: 50%; filter: blur(60px); pointer-events: none; z-index: 0; }
-.shell::before { width: 300px; height: 300px; background: var(--color-halo-1); top: -100px; left: -110px; }
-.shell::after { width: 260px; height: 260px; background: var(--color-halo-2); top: 300px; right: -140px; }
 .main {
   position: relative;
   z-index: 1;
