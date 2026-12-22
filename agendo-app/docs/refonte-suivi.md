@@ -24,7 +24,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 | 3 | Horaire (jour, semaine, fiche d'un cours) | deux passes de correction faites (G1–G5, puis durée réelle / zones tactiles / balayage / multi-établissements), en attente de validation |
 | 4 | Devoirs | faite (présentation seulement), en attente de validation |
 | 5 | Matières | faite (présentation seulement), en attente de validation |
-| 6 | Premier lancement | à faire |
+| 6 | Premier lancement | lot A fait (présentation), en attente de validation ; lot B (brouillon des réponses) à analyser séparément |
 | 7 | Réglages et Sauvegarde | à faire |
 
 ## Étape 1 — Jetons, hiérarchie typographique, fond de l'app
@@ -79,7 +79,7 @@ accessible. Couleurs des matières inchangées.
   (Horaire, Matières) et le « ＋ » de l'en-tête de l'Horaire et du bouton flottant ; boutons d'en-tête sans
   cercle ni bordure, en encre. Clé de texte `homework.addIcon` retirée (plus utilisée).
 - **Restes, prévus aux étapes suivantes** : chevron « ‹ » en texte du retour de Sauvegarde, « ＋ » de la carte « Ajouter une matière » et halos flous des cartes de matières (traités à l'étape 5), mot en couleur dans les titres du
-  premier lancement, pastilles de filtre en forme de capsule, rangée de filtres coupée à droite.
+  premier lancement (traité à l'étape 6), pastilles de filtre en forme de capsule, rangée de filtres coupée à droite.
 
 ## Étape 3 — Horaire (vue jour, vue semaine, fiche d'un cours)
 
@@ -192,6 +192,27 @@ et une ligne de `SubjectsPage.tsx` (l'icône `plus` remplace le texte « ＋ »)
 
 - **Conservé** : pastilles de couleur rondes (anneau de sélection), grille à deux colonnes, matières archivées, états vide/erreur.
 - **Restes** : halo des matières supprimé ici ; les étapes 6 (premier lancement) et 7 (Réglages) restent à faire.
+
+## Étape 6 — Premier lancement, lot A (présentation)
+
+Présentation seulement : aucune logique, sauvegarde (`completeSetup`), route, base ni clé de texte modifiée. Décisions de l'élève :
+mot du titre en couleur d'accent pleine, emojis d'étape retirés, brouillon des réponses **non traité** (lot B, à analyser
+séparément), français par défaut sans détection ni écran de langue, une seule aide de format de date.
+Fichiers : `Setup.module.css` (classes du premier lancement seulement ; Réglages et `.gate` inchangés), `Onboarding.tsx`, `YearFields.tsx`.
+
+| Écart constaté (captures « avant ») | Correction |
+|---|---|
+| Mot du titre en dégradé à texte transparent (illisible en couleurs forcées, coupe bancale dans « t'appelles-tu ») | `color: var(--color-accent)` plein ; le balisage `*mot*` des textes ne change pas |
+| Emojis de 40 px au-dessus des titres | Retirés (décoratifs) ; titre remonté d'un cran |
+| Bouton retour : glyphe « ‹ » en texte dans un cercle | Icône `chevron-left`, rayon 8 px, contour renforcé, focus visible ; nom accessible « Étape précédente » inchangé |
+| Progression : barre de 6 px, libellé de 12 px | Barre de 8 px avec contour, libellé de 13 px (`--text-footnote`, graisse 600) |
+| Lignes de matières en dégradé, rayon de 18 px | Teinte plate de la matière (16 %) et liseré de 4 px à gauche, rayon 12 px, comme `Card` « accent » et la page Matières ; pastille d'icône sur fond de surface, rayon 8 px |
+| Pied de page en dégradé vers la transparence | Fond uni et filet supérieur |
+| Aide « Format JJ.MM.AAAA… » répétée sous chaque date (3 lignes à 320 px) | Une seule aide sous le groupe (reliée par `aria-describedby`), suivie de la phrase existante |
+| Message d'erreur d'un champ de date décalait l'autre champ | Colonnes alignées en haut (`align-items: start`) |
+
+- **Conservé** : les six étapes, les validations et leurs messages, « Passer », « Terminer · matières : n », le focus sur le titre.
+- **Reste (lot B)** : les réponses ne sont gardées qu'en mémoire (un rechargement recommence à l'étape 1, voir `onboarding.spec.ts`).
 
 ### Contraintes de navigateur (audit Codex, décembre 2026)
 

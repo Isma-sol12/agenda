@@ -17,6 +17,7 @@ import type { ProfileCatalog } from "../../profiles/catalog";
 import { useNow, useToday } from "../../app/clock";
 import { t, type TranslationKey } from "../../i18n";
 import { Button } from "../../ui/components/Button";
+import { Icon } from "../../ui/components/Icon";
 import { TextField } from "../../ui/components/TextField";
 import { CantonTypeFields, RulesCard, SchoolGradeFields } from "./SchoolFields";
 import { PeriodsFields, YearDatesFields } from "./YearFields";
@@ -25,13 +26,13 @@ import { catalogPicks, checkFirstName, checkSchool, checkYear, MAX_FIRST_NAME, s
 import { buildSetupDraft, completeSetup, setupErrorMessage } from "./save";
 import styles from "./Setup.module.css";
 
-const STEPS: ReadonlyArray<{ title: TranslationKey; text: TranslationKey; icon: string }> = [
-  { title: "setup.name.title", text: "setup.name.text", icon: "👋" },
-  { title: "setup.school.title", text: "setup.school.text", icon: "🏫" },
-  { title: "setup.schoolDetail.title", text: "setup.schoolDetail.text", icon: "📍" },
-  { title: "setup.year.title", text: "setup.year.text", icon: "🎒" },
-  { title: "setup.periods.title", text: "setup.periods.text", icon: "🗓️" },
-  { title: "setup.subjects.title", text: "setup.subjects.text", icon: "📚" },
+const STEPS: ReadonlyArray<{ title: TranslationKey; text: TranslationKey }> = [
+  { title: "setup.name.title", text: "setup.name.text" },
+  { title: "setup.school.title", text: "setup.school.text" },
+  { title: "setup.schoolDetail.title", text: "setup.schoolDetail.text" },
+  { title: "setup.year.title", text: "setup.year.text" },
+  { title: "setup.periods.title", text: "setup.periods.text" },
+  { title: "setup.subjects.title", text: "setup.subjects.text" },
 ];
 
 /** Texte d'un titre sans les marques de mise en valeur. */
@@ -126,7 +127,7 @@ export function Onboarding({ db, catalog, existingSubjects, initial, onDone }: P
       <header className={styles.top}>
         {step > 0 ? (
           <button type="button" className={styles.back} aria-label={t("setup.back")} disabled={saving} onClick={() => setStep(step - 1)}>
-            <span aria-hidden="true" className={styles.arrow} />
+            <Icon name="chevron-left" />
           </button>
         ) : (
           <span className={styles.backPlaceholder} />
@@ -149,7 +150,6 @@ export function Onboarding({ db, catalog, existingSubjects, initial, onDone }: P
           else next();
         }}
       >
-        <span className={styles.stepIcon} aria-hidden="true">{info.icon}</span>
         {/* Nom accessible sans le découpage visuel (certains lecteurs ajoutent un espace entre les morceaux) */}
         <h1 id="setup-title" ref={heading} tabIndex={-1} className={styles.title} aria-label={plainText(t(info.title))}>
           <Emphasis text={t(info.title)} />

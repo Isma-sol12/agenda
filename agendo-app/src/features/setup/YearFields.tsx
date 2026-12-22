@@ -32,11 +32,15 @@ export function YearDatesFields({ values, onChange, errors }: Props) {
   return (
     <>
       <TextField label={t("setup.year.label")} hint={t("setup.year.labelHint")} value={values.label} maxLength={MAX_YEAR_LABEL * 2} autoComplete="off" error={errors.label} onChange={(e) => onChange({ ...values, label: e.target.value })} />
-      <div className={styles.dates}>
-        <DateField label={t("setup.year.start")} value={values.start} error={errors.start} onChange={(start) => update({ start, end: values.end })} />
-        <DateField label={t("setup.year.end")} value={values.end} error={errors.end} onChange={(end) => update({ start: values.start, end })} />
+      {/* Une seule aide de format pour les deux champs, reliée au groupe (lecteurs d'écran) */}
+      <div role="group" aria-describedby="year-dates-hint" className={styles.dates}>
+        <DateField label={t("setup.year.start")} hint={false} value={values.start} error={errors.start} onChange={(start) => update({ start, end: values.end })} />
+        <DateField label={t("setup.year.end")} hint={false} value={values.end} error={errors.end} onChange={(end) => update({ start: values.start, end })} />
       </div>
-      <p className={styles.note}>{t("setup.year.datesHint")}</p>
+      <div id="year-dates-hint">
+        <p className={styles.note}>{t("common.dateHint")}</p>
+        <p className={styles.note}>{t("setup.year.datesHint")}</p>
+      </div>
     </>
   );
 }
