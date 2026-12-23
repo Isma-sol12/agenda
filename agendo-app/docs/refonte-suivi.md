@@ -250,5 +250,5 @@ décrit son portage dans l'app ; elle remplace l'étape 3 et la partie G6 ci-des
 
 Réglages, « Apparence » : automatique (comme le téléphone, au départ), clair ou sombre. Le choix vaut pour toute l'app,
 reste sur l'appareil et suit une restauration de sauvegarde. Une copie dans `localStorage` l'applique dès le démarrage
-(`src/app/theme.ts`). Limite : si le choix est contraire au téléphone, le fond du téléphone peut se voir un instant à
-l'ouverture.
+(`src/app/theme.ts`),
+lue avant le premier affichage par `public/theme-start.js` : le fond du téléphone n'apparaît pas à l'ouverture.

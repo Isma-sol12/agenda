@@ -6,8 +6,8 @@
    localStorage permet de l'appliquer dès le démarrage, avant que la
    base soit ouverte. Sans elle (stockage refusé), l'app démarre comme
    le téléphone puis prend le choix de la base.
-   shortcut: un choix contraire au téléphone peut laisser voir le fond du
-   téléphone un instant au démarrage ; un petit script chargé avant la page l'éviterait.
+   public/theme-start.js lit la même copie avant le premier affichage : sinon le
+   fond du téléphone se verrait un instant quand le choix lui est contraire.
    ========================================================= */
 import type { Theme as ThemeChoice } from "../domain/schemas/settings";
 

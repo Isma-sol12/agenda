@@ -96,8 +96,10 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
 
   async function chooseTheme(theme: Theme) {
     try {
-      // Relus juste avant d'écrire : les autres réglages ne reviennent jamais en arrière
-      await db.repositories.settings.save({ ...settingsInputOf(await db.repositories.settings.get()), theme });
+      // Lus et écrits d'un seul bloc : les autres réglages ne reviennent jamais en arrière
+      await db.transaction(async () => {
+        await db.repositories.settings.save({ ...settingsInputOf(await db.repositories.settings.get()), theme });
+      });
     } catch (error) {
       toast.show(setupErrorMessage(error));
     }

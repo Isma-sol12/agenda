@@ -24,6 +24,16 @@ for (const [scheme, label, chosen] of [["light", "Sombre", "dark"], ["dark", "Cl
     expect(await theme(page)).toBe(chosen);
     await expect(group.getByRole("radio", { name: label })).toBeChecked();
 
+    // Même avant que l'app soit chargée : aucun éclair du fond du téléphone
+    // (contexte neuf : le service worker servirait l'app malgré le blocage)
+    const fresh = await browser.newContext({ colorScheme: scheme, serviceWorkers: "block", storageState: await context.storageState() });
+    const early = await fresh.newPage();
+    await early.route(/assets\/.*\.js$/, (route) => route.abort());
+    await early.goto(APP);
+    expect(await early.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe(chosen === "dark" ? "rgb(22, 25, 31)" : "rgb(245, 246, 248)");
+    await expect(early.locator("#root")).toBeEmpty();
+    await fresh.close();
+
     await group.getByRole("radio", { name: "Automatique" }).click();
     await expect.poll(() => theme(page)).toBe(scheme);
     await page.emulateMedia({ colorScheme: chosen });
