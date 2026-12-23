@@ -36,11 +36,11 @@ self.addEventListener("install", e => {
   self.skipWaiting();
 });
 
-/* Activation : on supprime les anciens caches */
+/* Activation : on supprime les anciens caches de CETTE app (Agendo, dans app/, a les siens sur le même site) */
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys().then(cles =>
-      Promise.all(cles.filter(c => c !== VERSION).map(c => caches.delete(c))))
+      Promise.all(cles.filter(c => c.startsWith("agenda-") && c !== VERSION).map(c => caches.delete(c))))
   );
   self.clients.claim();
 });
