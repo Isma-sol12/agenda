@@ -15,29 +15,30 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `edit.ts` | Modifier (nom du catalogue gardé traduit s'il n'est pas changé ; enseignant retrouvé ou créé dans la même transaction), archiver, réactiver ; rien n'est supprimé |
 | `AppearanceFields.tsx` | Choix de la couleur et de l'icône (boutons radio), partagé avec la configuration ; garde une valeur hors palette |
 
-## `schedule/` — Horaire (étape 3.3)
+## `schedule/` — Horaire (étape 3.3 ; présentation validée par Bao en décembre 2026)
 
 | Fichier | Rôle |
 |---|---|
-| `schedule.ts` | Logique pure : semaine affichée (Lu–Ve, plus Sa/Di s'ils ont des cours, y compris un cours déplacé là), lettre A/B (référence et corrections datées) ou « inconnue », numéro de semaine, pauses, bornes de la grille, colonnes côte à côte, ligne « maintenant », salle et enseignant affichés (déplacement > cours > matière), badges (Annulé, Déplacé, « Déplacé au … », « Déplacé ici (du …) », En cours, « A? semaine inconnue »), avertissements d'un déplacement (vacances, conflit), exceptions présentées avant un changement de jour |
+| `schedule.ts` | Logique pure : semaine affichée (Lu–Ve, plus Sa/Di s'ils ont des cours, y compris un cours déplacé là), lettre A/B (référence et corrections datées) ou « inconnue », cours du moment / suivants / passés (`splitDay`), cases du matin et de l'après-midi (`dayCells`), dates en toutes lettres, salle et enseignant affichés (déplacement > cours > matière), badges (Annulé, Déplacé, « Déplacé au … », « Déplacé ici (du …) », En cours, « A? semaine inconnue »), avertissements d'un déplacement (vacances, conflit), exceptions présentées avant un changement de jour |
 | `slots.ts` | Plages horaires : source honnête (les tiennes, profil **vérifié**, profil **à confirmer**, aucune — jamais inventées), générateur H1…Hn, saisie plage par plage, cours ↔ plages |
 | `course-form.ts` | Formulaire d'un cours (plages ou heures libres sur 24 h, semaines A/B/AB, salle, enseignant), avertissement de chevauchement, contrôle d'un déplacement (même jour, ou autre jour de l'année scolaire), messages d'échec (« rien n'a été enregistré ») |
 | `actions.ts` | Écritures par les dépôts, en transactions : cours (ajouter, modifier, supprimer, restaurer ; changer sa matière retire, dans la même transaction, le lien des devoirs liés, qui sont gardés avec leur matière), changement de jour avec les exceptions confirmées (matière changée en même temps : liens retirés aussi), `CourseChange` et `undoCourseChange` (« Annuler » en une transaction : champs du cours, exceptions, et liens des devoirs restés à la même version `rev`, jamais écrasés), annulé ou déplacé une date précise (même jour ou autre jour), semaine A/B (référence, corrections datées, retrait, « Annuler »), plages, vacances saisies |
 | `useSchedule.ts` | Données de l'horaire (année en cours, matières visibles, enseignants, plages), relues après chaque écriture |
-| `SchedulePage.tsx` | Écran `#/schedule` : bascule Jour/Semaine, navigation et balayage, « Revenir à aujourd'hui » (suit minuit), avertissements « À vérifier », états vides, panneaux ; feuille d'un devoir ouverte depuis la fiche, qui y ramène avec son message ; messages d'une modification annulable (exceptions et liens retirés) et résultat de « Annuler » (complet ou partiel) |
-| `WeekGrid.tsx` | Vue semaine : grille horaire, blocs-boutons, vacances, ligne « maintenant » |
-| `DayView.tsx` | Vue jour : bande des jours, liste des cours avec pauses et ligne « Maintenant » |
-| `CourseDetail.tsx` | Fiche d'un cours : salle, enseignant, horaire, « Devoirs pour ce cours », état du jour ; annuler, déplacer, rétablir, modifier, supprimer |
+| `SchedulePage.tsx` | Écran `#/schedule` (vue jour ; `?view=week` : vue semaine) : bascule Jour/Semaine, bande des jours, flèches et balayage entre semaines ; suit minuit tant que l'élève n'a pas choisi un autre jour ; avertissements « À vérifier », états vides, panneaux ; feuille d'un devoir ouverte depuis la fiche, qui y ramène avec son message ; messages d'une modification annulable (exceptions et liens retirés) et résultat de « Annuler » (complet ou partiel) |
+| `WeekGrid.tsx` | Vue semaine : une colonne par jour, cases égales (matin en haut, après-midi alignée), aujourd'hui en couleur pleine et entouré ; cours à la même heure dans une même case, un bouton chacun ; « annulé » et « déplacé » écrits ; taille des noms mesurée (`fitNames`) |
+| `DayView.tsx` | Vue jour : les jours côte à côte, on glisse de l'un à l'autre ; grande carte du cours en cours ou du prochain, puis « Ensuite » et « Déjà passé » |
+| `CourseDetail.tsx` | Fiche d'un cours : salle, enseignant, horaire, « Devoirs pour ce cours », état du jour ; annuler, déplacer, rétablir, modifier ; supprimer en maintenant le bouton (« Annuler » ensuite) |
 | `CourseForm.tsx` | Feuille « Ajouter / Modifier un cours » ; changer la matière d'un cours qui a des devoirs liés : avertissement d'abord (D13), puis « Annuler » proposé dans le message |
 | `MoveForm.tsx` | Feuille « Déplacé ce jour-là » : le même jour ou un autre jour (samedi, dimanche compris), nouvel horaire et/ou nouvelle salle, pour UNE séance ; avertissements vacances (case à cocher) et conflit |
 | `week-letter.ts` | Logique pure des semaines A/B : portée « à partir de cette semaine » (par défaut) ou « pour toute l'année », corrections datées, semaines de reprise après des vacances et rappel, semaine entièrement en vacances |
 | `WeekLetterSheet.tsx` | Choisir si la semaine affichée est A ou B (ou « je ne sais pas »), avec la portée ; « Annuler » dans le message |
-| `touch-zones.ts` | Logique pure : zone à toucher des cours de la vue semaine, agrandie à part (44 px visés, durée réelle du dessin conservée), sans chevauchement entre cours rapprochés ou simultanés, et place du texte des cours trop courts (dans le dessin, au-dessous, au-dessus ou nulle part) |
-| `status-class.ts` | Classe d'affichage d'un cours selon son état (annulé, parti un autre jour, déplacé) et forme qui l'accompagne (croix, flèches) |
 | `ScheduleSettingsPage.tsx` | Écran `#/schedule/settings` : semaine A ou B et corrections datées (« Retirer », « Annuler »), plages horaires, vacances (avec « Annuler ») |
 | `SlotsEditor.tsx` | Saisie des plages : générateur et lignes H1…Hn |
 | `HolidayForm.tsx` | Feuille « Ajouter des vacances » (dates au format suisse, nom facultatif) |
-| `Schedule.module.css` | Styles (grille Néon, blocs, pastilles, feuilles) |
+| `SubjectIcon.tsx` | Dessin au trait (Lucide) d'une matière à partir de son emoji ; un emoji sans dessin est affiché tel quel ; les données ne changent pas |
+| `subject-color.ts` | Couleur d'une matière adoucie pour l'Horaire (même teinte ; les données ne changent pas) |
+| `course-name.ts` | Nom court d'une matière du catalogue dans la vue semaine (« Maths », « Franç. ») ; un nom choisi par l'élève n'est jamais abrégé |
+| `Schedule.module.css` | Styles de l'Horaire, de ses feuilles et de ses réglages ; couleurs : jetons `data-look="horaire"` de `src/ui/tokens.css` |
 
 Règles de l'horaire :
 - Rien n'est inventé : plages d'un profil non vérifié marquées « à confirmer » ; semaine A/B inconnue tant

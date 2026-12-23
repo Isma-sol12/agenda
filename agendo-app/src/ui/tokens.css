@@ -27,6 +27,7 @@
   /* Encre : texte et icônes d'action ; remplissage (texte blanc dessus) un ton plus foncé */
   --color-accent: #93a6ff;
   --color-accent-fill: #3f5ae0;
+  --color-on-accent: #ffffff;
 
   --font-family: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
 
@@ -95,4 +96,60 @@
     --color-accent-fill: #2747d6;
     color-scheme: light;
   }
+}
+
+/* =========================================================
+   Horaire validé (décembre 2026) : fond neutre, une seule teinte forte
+   par matière, noir et blanc pour tout le reste, police Figtree.
+   Ces valeurs ne s'appliquent que lorsque l'Horaire est à l'écran
+   (attribut data-look, posé par SchedulePage), feuilles et messages
+   compris. Quand les autres écrans seront validés dans ce style, elles
+   remplaceront les jetons ci-dessus et l'attribut disparaîtra.
+   ========================================================= */
+:root:has([data-look="horaire"]) {
+  --font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --weight-bold: 600;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --space-page: 20px;
+  --space-sheet: 20px;
+
+  --color-bg: #141415;
+  --color-surface: #232325;
+  --color-surface-solid: #141415;
+  --color-soft: #232325;
+  --color-border: #343437;
+  --color-border-strong: #7c7c82;
+  --color-separator: #4a4a4e;
+  --color-text: #ededed;
+  --color-text-muted: #a1a1a6;
+  --color-danger: #ff8f87;
+  --color-danger-soft: #4a2523;
+  --color-accent: #ededed;
+  --color-accent-fill: #ededed;
+  --color-on-accent: #171717;
+  /* Case d'un autre jour : part de la couleur de la matière, et de cette couleur dans son texte */
+  --cell-tint: 26%;
+  --cell-ink: 50%;
+  --cell-base: #ffffff;
+}
+:root[data-theme="light"]:has([data-look="horaire"]) {
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-solid: #fafafa;
+  --color-soft: #eeeef0;
+  --color-border: #dedee1;
+  --color-border-strong: #85858b;
+  --color-separator: #c9c9ce;
+  --color-text: #171717;
+  --color-text-muted: #6b6b70;
+  --color-danger: #b3261e;
+  --color-danger-soft: #f3dcda;
+  --color-accent: #171717;
+  --color-accent-fill: #171717;
+  --color-on-accent: #ffffff;
+  --cell-tint: 38%;
+  --cell-ink: 0%;
+  --cell-base: #171717;
 }

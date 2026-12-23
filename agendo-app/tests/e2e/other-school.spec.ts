@@ -25,7 +25,7 @@ test("Lycée du Lac : matières, salles et professeurs personnalisés, rien d'An
   await completeQuickSetup(page, "Lycée du Lac");
   await addSubject(page, "Robotique", "⚛️");
   await addSubject(page, "Théâtre d'improvisation", "🏛️");
-  await page.goto(`${APP}#/schedule`);
+  await page.goto(`${APP}#/schedule?view=week`);
 
   // Aucune plage horaire d'un autre établissement n'est proposée : l'élève saisit ses heures
   await page.getByRole("button", { name: "Ajouter un cours" }).first().click();

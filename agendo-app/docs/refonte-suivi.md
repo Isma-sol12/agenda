@@ -21,7 +21,7 @@ n'est pas touchée. L'étape 3.5 reprendra après la refonte.
 |---|---|---|
 | 1 | Jetons, hiérarchie typographique, fond de l'app | validée (PR #4 en brouillon, CI réussie) |
 | 2 | Composants communs (boutons, champs, choix, feuille, message, barre d'onglets, titres de section) | validée |
-| 3 | Horaire (jour, semaine, fiche d'un cours) | deux passes de correction faites (G1–G5, puis durée réelle / zones tactiles / balayage / multi-établissements), en attente de validation |
+| 3 | Horaire (jour, semaine, fiche d'un cours) | remplacé par la présentation validée le 23.12.2026 (voir la dernière section) |
 | 4 | Devoirs | faite (présentation seulement), en attente de validation |
 | 5 | Matières | faite (présentation seulement), en attente de validation |
 | 6 | Premier lancement | à faire |
@@ -225,3 +225,23 @@ documentation demande un test manuel sur iPhone avant la mise en production.
 colonne figée, pastille « maintenant » qui peut recouvrir une étiquette d'heure voisine. Constatées à la validation
 visuelle ; **non corrigées** volontairement (instruction de la passe de correction). À reprendre dans une passe
 dédiée après validation de cette étape.
+
+## Horaire validé (23 décembre 2026)
+
+Bao a refusé la direction « Encre et ardoise » le 22 décembre, puis validé un prototype de l'Horaire. Cette section
+décrit son portage dans l'app ; elle remplace l'étape 3 et la partie G6 ci-dessus. `docs/zone-measurements.md` et
+`docs/screenshots/` montrent l'ANCIENNE grille, gardés pour mémoire.
+
+- **Vue jour** (à l'ouverture) : on glisse d'un jour à l'autre ; grande carte du cours en cours ou du prochain, puis
+  « Ensuite » et « Déjà passé ». **Vue semaine** : cases égales, matin et après-midi, aujourd'hui en couleur et entouré.
+- **Portée** : les couleurs et la police Figtree ne s'appliquent qu'à l'Horaire (`data-look="horaire"`) ; les autres
+  onglets gardent leur style, sauf la barre d'onglets, commune. Aucune donnée, sauvegarde ni route modifiée.
+- **Couleurs** : la teinte enregistrée de chaque matière, adoucie. Les maths sont donc bleu clair, pas jaunes comme
+  dans le prototype. Emojis remplacés à l'écran par des dessins au trait (données inchangées).
+- **Retiré**, comme dans le prototype : « Revenir à aujourd'hui », flèches de jour, pauses, ligne « Maintenant »,
+  numéro de semaine. L'enseignant·e est dans la fiche du cours.
+- **Gardé** alors que le prototype ne le montre pas : boutons « + » et réglages, avertissements « À vérifier »,
+  lettre de la semaine en vue semaine.
+- **Supprimer un cours** : maintenir le bouton 0,9 s (deux appuis au clavier), puis « Annuler » possible.
+- **Texte agrandi** : vérifié à 320, 375 et 393 px avec le texte à 100, 125 et 150 % (`week-grid.spec.ts`).
+- **Reste** : essai sur un vrai iPhone (tests faits sous Chromium seulement).

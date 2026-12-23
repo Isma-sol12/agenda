@@ -11,14 +11,14 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 
 | Fichier | Rôle |
 |---|---|
-| `tokens.css` | Couleurs « Encre et ardoise », échelle typographique, rayons, espacements, thèmes sombre et clair |
-| `global.css` | Police locale Outfit, styles de base, focus visible, mouvements réduits |
+| `tokens.css` | Couleurs « Encre et ardoise », échelle typographique, rayons, espacements, thèmes sombre et clair ; nouvelle direction (neutre, noir et blanc, Figtree) limitée à l'Horaire par `data-look="horaire"` |
+| `global.css` | Polices locales Outfit et Figtree (Horaire), styles de base, focus visible, mouvements réduits |
 
 ## Composants (`components/`)
 
 | Fichier | Rôle | Maquette |
 |---|---|---|
-| `TabBar.tsx` | Barre des 5 onglets, onglet actif annoncé (`aria-current`) ; pastille rouge facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue ; texte de la couleur du fond pour le contraste AA) ; fond opaque, onglet actif en encre | `.onglets`, `.compteur` |
+| `TabBar.tsx` | Barre noire flottante des 5 onglets : seul l'onglet actif montre son nom, dans une pastille blanche qui glisse ; onglet actif annoncé (`aria-current`) ; se réduit quand on descend dans une zone `data-shrinks-bar`, rouverte en remontant, au premier toucher ou au clavier ; pastille facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue) | prototype de décembre 2026 |
 | `Button.tsx` | `primary` (encre unie), `secondary`, `danger`, `ghost` ; `block` ; `busy` (désactivé, annoncé occupé) ; `type="button"` par défaut | `.bouton-principal`, `.bouton-second` |
 | `Icon.tsx` | Icônes d'interface au trait (`settings`, `plus`, `chevron-left`, `chevron-right`, `clock`, `pin`, `person`, `calendar`, `coffee`, `close`, `swap`), décoratives (`aria-hidden`), couleur du texte courant ; les emoji restent réservés aux matières | — |
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |
@@ -29,7 +29,8 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `SelectField.tsx` | Liste déroulante native (menu du téléphone), première ligne « Choisis… », aide et erreur reliées | `.champ` (canton, établissement) |
 | `ChoiceGroup.tsx` | Choix unique en cartes ou en pastilles : boutons radio natifs habillés (flèches du clavier), rien de choisi d'office | `.choix`, `.puce` (type d'école, année, périodes) |
 | `States.tsx` | `LoadingState` (`role="status"`), `EmptyState`, `ErrorState` (`role="alert"`, Réessayer) | — |
-| `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) ; toujours au-dessus du message temporaire | `.voile`, `.feuille`, `.tirette` |
+| `Sheet.tsx` | Feuille du bas modale : focus piégé puis rendu, arrière-plan inerte et figé, Échap et voile (sauf `dismissible={false}`) ; `icon` facultatif : en-tête avec pictogramme et bouton « Fermer » ; toujours au-dessus du message temporaire | `.voile`, `.feuille`, `.tirette` |
+| `HoldButton.tsx` | Bouton à maintenir 0,9 s pour une suppression annulable ensuite ; un toucher court ne fait rien ; au clavier, deux appuis | prototype de décembre 2026 |
 | `ConfirmDialog.tsx` | Confirmation (`alertdialog`) ; focus sur « Annuler » ; boutons bloqués pendant l'action | `.feuille` |
 | `Toast.tsx` | `ToastProvider` / `useToast()` : message temporaire (5 s, 8 s avec « Annuler »), une zone d'annonce unique ; placé juste au-dessus de la barre d'onglets, ou au-dessus du bouton flottant s'il y en a un (attribut `data-floating-action`, tailles `--fab-size` et `--fab-gap`) : il ne masque jamais l'un ni l'autre | — |
 

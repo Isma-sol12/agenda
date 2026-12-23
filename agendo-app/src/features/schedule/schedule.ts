@@ -12,12 +12,12 @@
      affichée par le téléphone.
    ========================================================= */
 import type { Dataset } from "../../domain/dataset";
-import { addDays, diffDays, isoWeekday, mondayOf, weekLetterOf } from "../../domain/dates";
+import { addDays, isoWeekday, mondayOf, weekLetterOf } from "../../domain/dates";
 import type { LocalDate, LocalTime, WeekLetter, WeekPattern } from "../../domain/schemas/common";
 import type { Teacher } from "../../domain/schemas/subject";
-import { formatShortTime, formatTimeRange } from "../../domain/display-time";
+import { formatTimeRange } from "../../domain/display-time";
 import { formatDisplayDate } from "../../domain/display-date";
-import { timeRangesOverlap, toMinutes } from "../../domain/times";
+import { timeRangesOverlap } from "../../domain/times";
 import { daySchedule, isAbsent, type DaySchedule, type ScheduledCourse } from "../../services/queries/schedule";
 import type { Course, CourseException } from "../../domain/schemas/course";
 import { t, type TranslationKey } from "../../i18n";
@@ -34,21 +34,14 @@ export type Weekday = (typeof WEEKDAYS)[number];
 /** Jours toujours montrés dans la semaine. */
 const SCHOOL_DAYS = 5;
 
-/** Abréviation du jour (« Lu ») ou nom complet (« lundi »). */
-export function weekdayLabel(weekday: number, form: "short" | "long" = "short"): string {
+/** Abréviation du jour (« Lu », ou « lun. ») ou nom complet (« lundi »). */
+export function weekdayLabel(weekday: number, form: "short" | "medium" | "long" = "short"): string {
   return t(`schedule.weekday.${form}.${weekday}` as TranslationKey);
 }
 
 /** « 2026-11-30 » → « 30 nov. ». */
 export function shortDate(date: LocalDate): string {
   return `${Number(date.slice(8, 10))} ${t(`schedule.month.short.${Number(date.slice(5, 7))}` as TranslationKey)}`;
-}
-
-/** Numéro de semaine ISO 8601 (la semaine 1 contient le premier jeudi de l'année). */
-export function isoWeekNumber(date: LocalDate): number {
-  const thursday = addDays(mondayOf(date), 3);
-  const firstJanuary = `${thursday.slice(0, 4)}-01-01` as LocalDate;
-  return Math.floor(diffDays(firstJanuary, thursday) / 7) + 1;
 }
 
 export interface WeekDay {
@@ -62,7 +55,6 @@ export interface WeekView {
   /** Lundi à vendredi, puis samedi et dimanche s'ils ont des cours. */
   days: WeekDay[];
   weekLetter: WeekLetter | null;
-  weekNumber: number;
   /** Au moins un cours A ou B affiché alors que la semaine A/B n'est pas connue. */
   uncertain: boolean;
 }
@@ -94,7 +86,6 @@ export function weekView(data: Dataset, date: LocalDate): WeekView {
     monday,
     days,
     weekLetter: weekLetterOf(monday, { reference: data.settings?.weekAReference, corrections: data.settings?.weekLetterCorrections }),
-    weekNumber: isoWeekNumber(monday),
     uncertain: days.some((d) => coursesOf(d.schedule).some((c) => c.weekUncertain)),
   };
 }
@@ -115,132 +106,41 @@ export function timingOf(date: LocalDate, course: { start: LocalTime; end: Local
   return now.time >= course.start ? "current" : "upcoming";
 }
 
-/* ---------- Vue jour : cours et pauses ---------- */
-
-/** Écart minimal entre deux cours pour afficher une pause (5 minutes = simple changement de salle). */
+/** Écart minimal entre deux plages horaires pour parler de pause (5 minutes = simple changement de salle). */
 export const MIN_BREAK_MINUTES = 10;
 
-export type DayEntry = { kind: "course"; item: ScheduledCourse } | { kind: "break"; start: LocalTime; end: LocalTime; minutes: number };
+/* ---------- Vue jour ---------- */
 
-/** Cours dans l'ordre, avec les pauses entre deux cours (d'au moins 10 minutes). */
-export function dayEntries(courses: readonly ScheduledCourse[]): DayEntry[] {
-  const entries: DayEntry[] = [];
-  let lastEnd: LocalTime | undefined;
+export interface DaySplit {
+  /** Cours en cours, sinon le prochain qui a vraiment lieu : la grande carte. */
+  first: ScheduledCourse | undefined;
+  next: ScheduledCourse[];
+  done: ScheduledCourse[];
+}
+
+/** Répartit les cours d'un jour : celui qui compte maintenant, les suivants, ceux qui sont finis. */
+export function splitDay(courses: readonly ScheduledCourse[], date: LocalDate, now: Moment): DaySplit {
+  const isPast = (item: ScheduledCourse) => timingOf(date, item, now) === "past";
+  const todo = courses.filter((item) => !isPast(item));
+  const first = todo.find((item) => !isAbsent(item));
+  return { first, next: todo.filter((item) => item !== first), done: courses.filter(isPast) };
+}
+
+/* ---------- Vue semaine : cases égales, matin en haut, après-midi en bas ---------- */
+
+/** Un cours qui commence à partir de cette heure est dans la partie « après-midi » de la grille. */
+const AFTERNOON = "13:00";
+
+/** Cases d'un jour, dans l'ordre ; les cours qui commencent à la même heure partagent une case. */
+export function dayCells(courses: readonly ScheduledCourse[]): { morning: ScheduledCourse[][]; afternoon: ScheduledCourse[][] } {
+  const cells: ScheduledCourse[][] = [];
   for (const item of courses) {
-    if (lastEnd !== undefined && toMinutes(item.start) - toMinutes(lastEnd) >= MIN_BREAK_MINUTES) {
-      entries.push({ kind: "break", start: lastEnd, end: item.start, minutes: toMinutes(item.start) - toMinutes(lastEnd) });
-    }
-    entries.push({ kind: "course", item });
-    if (lastEnd === undefined || item.end > lastEnd) lastEnd = item.end;
+    const last = cells.at(-1);
+    if (last?.[0]?.start === item.start) last.push(item);
+    else cells.push([item]);
   }
-  return entries;
-}
-
-/* ---------- Vue semaine : placement proportionnel à la durée ---------- */
-
-export interface GridBounds {
-  /** Minutes depuis minuit. */
-  start: number;
-  end: number;
-}
-
-/** Journée affichée par défaut sans aucun cours (aucun horaire supposé : simple cadre vide). */
-const EMPTY_BOUNDS: GridBounds = { start: 8 * 60, end: 17 * 60 };
-
-/** Du début du premier cours à la fin du dernier, à l'heure pleine près. */
-export function gridBounds(days: readonly WeekDay[]): GridBounds {
-  const courses = days.flatMap((d) => coursesOf(d.schedule));
-  if (courses.length === 0) return EMPTY_BOUNDS;
-  const start = Math.min(...courses.map((c) => toMinutes(c.start)));
-  const end = Math.max(...courses.map((c) => toMinutes(c.end)));
-  return { start: Math.floor(start / 60) * 60, end: Math.ceil(end / 60) * 60 };
-}
-
-export interface Placed {
-  item: ScheduledCourse;
-  /** Position et hauteur en fraction de la journée affichée (0 à 1). */
-  top: number;
-  height: number;
-  /** Colonne et nombre de colonnes quand des cours se chevauchent. */
-  lane: number;
-  lanes: number;
-}
-
-/**
- * Place les cours d'un jour ; deux cours qui se chevauchent sont mis côte à côte. La hauteur est toujours
- * proportionnelle à la durée réelle (un cours de 10 minutes reste dessiné sur 10 minutes) : la lisibilité et la
- * zone à toucher des cours courts sont réglées à part (voir `touch-zones.ts`).
- */
-export function placeCourses(courses: readonly ScheduledCourse[], bounds: GridBounds): Placed[] {
-  const span = bounds.end - bounds.start;
-  const placed: Placed[] = [];
-  const ends = new Map<Placed, number>();
-  let group: Placed[] = [];
-  let groupEnd = -1;
-  const close = () => {
-    const lanes = Math.max(...group.map((p) => p.lane)) + 1;
-    for (const p of group) p.lanes = lanes;
-    group = [];
-  };
-  for (const item of courses) {
-    const start = toMinutes(item.start);
-    const end = toMinutes(item.end);
-    if (group.length > 0 && start >= groupEnd) close();
-    // Première colonne libre à cette heure
-    const busy = new Set(group.filter((p) => (ends.get(p) as number) > start).map((p) => p.lane));
-    let lane = 0;
-    while (busy.has(lane)) lane += 1;
-    const entry: Placed = { item, top: (start - bounds.start) / span, height: (end - start) / span, lane, lanes: 1 };
-    ends.set(entry, end);
-    group.push(entry);
-    placed.push(entry);
-    groupEnd = Math.max(groupEnd, end);
-  }
-  if (group.length > 0) close();
-  return placed;
-}
-
-/* ---------- Colonnes de la vue semaine (largeurs et défilement horizontal) ---------- */
-
-/** Colonne des heures, écart entre colonnes (pixels) et largeur minimale d'une colonne de cours (par colonne de cours côte à côte). */
-export const HOURS_COLUMN = 32;
-export const COLUMN_GAP = 3;
-export const LANE_MIN_WIDTH = 56;
-/** Largeur minimale d'un jour sans cours simultanés (jamais écrasé par ses voisins) : 48 px jusqu'à cinq jours, `LANE_MIN_WIDTH` au-delà. */
-export const DAY_MIN_WIDTH = 48;
-
-export interface WeekColumns {
-  /** `grid-template-columns` commun à l'en-tête et à la grille (ils défilent ensemble : même gabarit). */
-  template: string;
-  /** Largeur minimale de la grille ; au-delà de la largeur disponible, elle défile horizontalement. */
-  minWidth: number;
-}
-
-/**
- * Gabarit des colonnes de jours d'après le nombre de cours côte à côte de chaque jour (`lanes`).
- * Les jours sans cours simultanés restent de largeur égale (jamais moins de `DAY_MIN_WIDTH`) ; une colonne où des
- * cours se chevauchent prend `LANE_MIN_WIDTH` par cours (nom et salle lisibles) ; une semaine de plus de cinq
- * jours donne aussi cette largeur à chaque jour. Si la somme dépasse la largeur disponible, la grille défile
- * horizontalement, en-tête compris.
- */
-export function weekColumns(lanes: readonly number[]): WeekColumns {
-  const single = lanes.length > 5 ? LANE_MIN_WIDTH : DAY_MIN_WIDTH;
-  const mins = lanes.map((n) => (n > 1 ? n * LANE_MIN_WIDTH : single));
-  const template = [`${HOURS_COLUMN}px`, ...lanes.map((n, i) => `minmax(${mins[i] as number}px, ${n}fr)`)].join(" ");
-  return { template, minWidth: HOURS_COLUMN + mins.reduce((sum, m) => sum + m, 0) + COLUMN_GAP * lanes.length };
-}
-
-/** Heures repères de la grille : début de chaque cours de la semaine (« 8h15 »), sans doublon. */
-export function gridMarks(days: readonly WeekDay[], bounds: GridBounds): Array<{ label: string; top: number }> {
-  const starts = [...new Set(days.flatMap((d) => coursesOf(d.schedule).map((c) => c.start)))].sort();
-  return starts.map((s) => ({ label: formatShortTime(s), top: (toMinutes(s) - bounds.start) / (bounds.end - bounds.start) }));
-}
-
-/** Position de la ligne « maintenant », ou undefined si l'heure est hors de la grille. */
-export function nowPosition(time: LocalTime, bounds: GridBounds): number | undefined {
-  const minutes = toMinutes(time);
-  if (minutes < bounds.start || minutes > bounds.end) return undefined;
-  return (minutes - bounds.start) / (bounds.end - bounds.start);
+  const isMorning = (cell: ScheduledCourse[]) => (cell[0] as ScheduledCourse).start < AFTERNOON;
+  return { morning: cells.filter(isMorning), afternoon: cells.filter((cell) => !isMorning(cell)) };
 }
 
 /* ---------- Textes ---------- */
@@ -250,10 +150,28 @@ export function patternLabel(pattern: WeekPattern): string {
   return t(`schedule.pattern.${pattern}`);
 }
 
-/** « 30 nov. – 4 déc. » */
+/** « 1er », « 2 »… */
+function dayOfMonth(date: LocalDate): string {
+  const day = Number(date.slice(8, 10));
+  return day === 1 ? t("schedule.dayOfMonth.first") : String(day);
+}
+
+/** « 30 nov. au 4 déc. », « 7 au 11 déc. » (mois écrit une seule fois quand il ne change pas). */
 export function weekRangeLabel(week: WeekView): string {
-  const last = week.days.at(-1) as WeekDay;
-  return `${shortDate(week.monday)} – ${shortDate(last.date)}`;
+  const month = (date: LocalDate) => t(`schedule.month.short.${Number(date.slice(5, 7))}` as TranslationKey);
+  const last = (week.days.at(-1) as WeekDay).date;
+  const from = month(week.monday) === month(last) ? dayOfMonth(week.monday) : `${dayOfMonth(week.monday)} ${month(week.monday)}`;
+  return t("schedule.weekRange", { from, to: `${dayOfMonth(last)} ${month(last)}` });
+}
+
+/** « Mardi 1er décembre » */
+export function longDate(date: LocalDate): string {
+  return `${capitalized(weekdayLabel(weekdayOf(date), "long"))} ${dayOfMonth(date)} ${t(`schedule.month.long.${Number(date.slice(5, 7))}` as TranslationKey)}`;
+}
+
+/** « mardi » → « Mardi » */
+export function capitalized(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Jour ISO d'une date (raccourci typé pour l'interface). */
@@ -294,7 +212,6 @@ export function courseBadges(item: ScheduledCourse, timing: Timing): string[] {
   return badges;
 }
 
-/** Nom accessible d'un cours : matière, jour, horaire, salle, enseignant, états. */
 /** Espace entre deux textes visibles d'un même bouton (lus à la suite). */
 export const SPACE = " ";
 
@@ -310,7 +227,7 @@ export function courseLabel(name: string, date: LocalDate, item: ScheduledCourse
   return [name, courseLine(item, teachers), ...courseBadges(item, timing), dayLabelOf(date)].join(", ");
 }
 
-/** Nom lu d'un bloc de la vue semaine : son texte visible (« Mathématiques D305 B? ») d'abord, puis le détail. */
+/** Nom lu d'un bloc de la vue semaine : son texte visible (« Maths D305 B? ») d'abord, puis le détail. */
 export function blockLabel(name: string, date: LocalDate, item: ScheduledCourse, teachers: readonly Teacher[], timing: Timing): string {
   const visible = [name, roomOf(item), item.weekUncertain ? uncertainFlag(item.course.week) : undefined].filter((x) => x !== undefined).join(" ");
   return [visible, formatTimeRange(item.start, item.end), teacherOf(item, teachers), ...courseBadges(item, timing), dayLabelOf(date)].filter((x) => x !== undefined).join(", ");

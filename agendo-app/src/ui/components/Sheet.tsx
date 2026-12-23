@@ -11,11 +11,15 @@
    ========================================================= */
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { t } from "../../i18n";
+import { Icon } from "./Icon";
 import styles from "./Sheet.module.css";
 
 export interface SheetProps {
   open: boolean;
   title: string;
+  /** Pictogramme devant le titre : l'en-tête reçoit alors aussi un bouton « Fermer ». */
+  icon?: ReactNode;
   onClose: () => void;
   children: ReactNode;
   role?: "dialog" | "alertdialog";
@@ -34,7 +38,7 @@ export function Sheet(props: SheetProps) {
   return createPortal(<SheetPanel {...props} />, document.body);
 }
 
-function SheetPanel({ title, onClose, children, role = "dialog", dismissible = true, describedBy, initialFocus }: SheetProps) {
+function SheetPanel({ title, icon, onClose, children, role = "dialog", dismissible = true, describedBy, initialFocus }: SheetProps) {
   const id = useId();
   const host = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -99,7 +103,17 @@ function SheetPanel({ title, onClose, children, role = "dialog", dismissible = t
         onKeyDown={onKeyDown}
       >
         <div className={styles.handle} aria-hidden="true" />
-        <h2 id={`${id}-title`} className={styles.title}>{title}</h2>
+        {icon === undefined ? (
+          <h2 id={`${id}-title`} className={styles.title}>{title}</h2>
+        ) : (
+          <div className={styles.head}>
+            {icon}
+            <h2 id={`${id}-title`} className={styles.headTitle}>{title}</h2>
+            <button type="button" className={styles.close} aria-label={t("common.close")} disabled={!dismissible} onClick={onClose}>
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </div>

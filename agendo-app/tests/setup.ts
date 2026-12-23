@@ -7,3 +7,16 @@ afterEach(() => cleanup());
 
 // jsdom ne fait pas défiler la page (window.scrollTo y signale « not implemented ») : sans effet ici
 Object.defineProperty(window, "scrollTo", { value: () => undefined, writable: true });
+
+// jsdom ne calcule aucune mise en page : largeur fixe, défilement immédiat et annoncé, ResizeObserver muet
+export const TEST_WIDTH = 300;
+Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => TEST_WIDTH });
+Element.prototype.scrollTo = function scrollTo(this: Element, options?: ScrollToOptions | number) {
+  this.scrollLeft = (options as ScrollToOptions).left ?? 0;
+  this.dispatchEvent(new Event("scroll"));
+};
+globalThis.ResizeObserver = class implements ResizeObserver {
+  observe() { /* rien à mesurer */ }
+  unobserve() { /* rien à mesurer */ }
+  disconnect() { /* rien à mesurer */ }
+};

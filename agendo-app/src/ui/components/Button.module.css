@@ -4,7 +4,7 @@
   font-size: var(--text-body); font-weight: var(--weight-semibold); line-height: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
 }
 .block { width: 100%; padding: 14px; }
-.primary { background: var(--color-accent-fill); color: #fff; }
+.primary { background: var(--color-accent-fill); color: var(--color-on-accent); }
 .primary:active:not(:disabled) { filter: brightness(0.9); }
 .secondary { background: var(--color-surface); border-color: var(--color-border-strong); }
 .secondary:active:not(:disabled) { background: var(--color-bg); }
