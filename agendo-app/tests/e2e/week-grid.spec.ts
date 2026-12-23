@@ -179,6 +179,22 @@ test("vue jour : glisser change de jour, toucher un jour y va ; un seul jour est
   await expect(page.getByRole("button", { name: /^Math(?:s|ématiques)/ })).toBeInViewport();
 });
 
+test("vue jour, téléphone lent : toucher un jour éloigné y va, sans s'arrêter ni revenir en route", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await open(page, SCHOOL_WEEK);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 20 });
+  const title = page.getByRole("heading", { level: 2 });
+  for (const [day, shown] of [["lun. 30", "Lundi 30 novembre"], ["ven. 4", "Vendredi 4 décembre"], ["lun. 30", "Lundi 30 novembre"], ["ven. 4", "Vendredi 4 décembre"]] as const) {
+    await page.getByRole("button", { name: day }).tap();
+    await expect(title).toHaveText(shown);
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.querySelector("section[data-shrinks-bar]")?.parentElement as HTMLElement;
+      return el.scrollLeft / el.clientWidth;
+    })).toBe(day === "lun. 30" ? 0 : 4);
+  }
+});
+
 test("barre d'onglets : réduite en descendant, le premier toucher la rouvre, le second change d'onglet", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 560 });
   const hours = [["8h15", "9h00"], ["9h05", "9h50"], ["10h10", "10h55"], ["11h00", "11h45"], ["13h30", "14h15"], ["14h20", "15h05"]] as const;

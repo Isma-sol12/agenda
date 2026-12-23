@@ -39,6 +39,16 @@ describe("HoldButton", () => {
     expect(button).toHaveTextContent("Maintenir");
   });
 
+  it("deux doigts, relâchés trop tôt : rien", () => {
+    const { button, onConfirm } = setup();
+    fireEvent.pointerDown(button);
+    fireEvent.pointerDown(button);
+    fireEvent.pointerUp(button);
+    fireEvent.pointerUp(button);
+    wait(HOLD_MS);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
   it("bouton droit, menu du système, feuille fermée pendant le maintien : rien", () => {
     const { button, onConfirm, unmount } = setup();
     fireEvent(button, new MouseEvent("pointerdown", { bubbles: true, button: 2 })); // jsdom n'a pas PointerEvent.button

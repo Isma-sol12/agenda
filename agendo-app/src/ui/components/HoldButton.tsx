@@ -29,6 +29,7 @@ export function HoldButton({ label, holdingLabel, againLabel, disabled = false, 
 
   function start(event: PointerEvent) {
     if (event.button > 0) return;
+    clearTimeout(timer.current); // deuxième doigt : un seul maintien à la fois
     setState("holding");
     timer.current = setTimeout(() => {
       setState("idle");

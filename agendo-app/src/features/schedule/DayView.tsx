@@ -44,6 +44,8 @@ interface Props {
 export function DayView({ handle, week, date, now, teachers, notices, empty, onSelectDay, onProgress, onOpen }: Props) {
   const pager = useRef<HTMLDivElement>(null);
   const index = week.days.findIndex((d) => d.date === date);
+  /** Jour où en est le défilement : s'aligner dessus l'arrêterait en route quand le téléphone est lent. */
+  const scrolledTo = useRef(-1);
 
   const position = () => {
     const el = pager.current as HTMLDivElement;
@@ -60,8 +62,10 @@ export function DayView({ handle, week, date, now, teachers, notices, empty, onS
   // Jour changé sans défilement (ouverture, minuit, autre semaine) ou écran tourné : on s'aligne sans animation
   useLayoutEffect(() => {
     const el = pager.current as HTMLDivElement;
+    let aligned = scrolledTo.current === index ? el.clientWidth : -1; // largeur pour laquelle le jour est en place
     const align = () => {
-      if (Math.round(position()) !== index) el.scrollTo({ left: index * el.clientWidth, behavior: "instant" });
+      if (el.clientWidth !== aligned && Math.round(position()) !== index) el.scrollTo({ left: index * el.clientWidth, behavior: "instant" });
+      aligned = el.clientWidth;
       onProgress(position());
     };
     align();
@@ -76,6 +80,7 @@ export function DayView({ handle, week, date, now, teachers, notices, empty, onS
     const at = position();
     onProgress(at);
     const next = Math.round(at);
+    scrolledTo.current = next;
     if (next === index) return;
     ((pager.current as HTMLDivElement).children[next] as HTMLElement).scrollTop = 0;
     onSelectDay((week.days[next] as WeekDay).date);
