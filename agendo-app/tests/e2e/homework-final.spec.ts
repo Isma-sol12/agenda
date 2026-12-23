@@ -8,7 +8,7 @@
    ========================================================= */
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { addCourse, APP, completeCollegeSetup, readStore } from "./setup";
+import { addCourse, APP, completeCollegeSetup, HOLD, readStore } from "./setup";
 
 test.use({ timezoneId: "Europe/Zurich" });
 
@@ -28,7 +28,7 @@ interface StoredCourse {
   deletedAt?: string;
 }
 
-const MATHS = /^Mathématiques\b.*, mardi 1 déc\.$/;
+const MATHS = /^Math(?:s|ématiques)\b.*, mardi 1 déc\.$/;
 const sections = (page: Page) => page.getByRole("heading", { level: 2 });
 const live = async (page: Page) => (await readStore<StoredHomework>(page, "homework")).filter((h) => h.deletedAt === undefined);
 /** Ce qui compte pour l'élève, sans les champs de suivi. */
@@ -225,8 +225,7 @@ test("hors ligne : fiche du cours (ajout lié, « Fait », suppression du cours 
   await expect(section.getByRole("listitem")).toHaveCount(1);
 
   // Suppression du cours puis « Annuler » : le lien revient
-  await sheet.getByRole("button", { name: "Supprimer le cours" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+  await sheet.getByRole("button", { name: "Maintenir pour supprimer" }).click(HOLD);
   await page.getByRole("button", { name: "Annuler" }).tap();
   await expect(page.getByRole("button", { name: MATHS })).toBeVisible();
   const course = (await readStore<StoredCourse>(page, "courses"))[0];

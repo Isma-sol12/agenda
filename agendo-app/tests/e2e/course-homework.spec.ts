@@ -10,7 +10,7 @@
    puis « Annuler » (le lien revient).
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
-import { addCourse, APP, completeCollegeSetup, insertHomework, readStore } from "./setup";
+import { addCourse, APP, completeCollegeSetup, HOLD, insertHomework, readStore } from "./setup";
 
 test.use({ timezoneId: "Europe/Zurich" });
 
@@ -28,7 +28,7 @@ interface StoredCourse {
   subjectId: string;
 }
 
-const MATHS = /^Mathématiques\b.*, mardi 1 déc\.$/;
+const MATHS = /^Math(?:s|ématiques)\b.*, mardi 1 déc\.$/;
 
 /** Mardi 1er décembre 2026, 8h00 : un cours de maths le mardi (H3–H4) et un devoir de maths pour ce jour, sans lien. */
 async function openSchedule(page: Page) {
@@ -156,8 +156,7 @@ test("cours : changement de matière prévenu puis confirmé (liens retirés) ; 
   await expect(section.getByRole("listitem")).toHaveCount(2);
 
   // Suppression du cours, puis « Annuler » : le devoir reste, puis retrouve son lien
-  await sheet.getByRole("button", { name: "Supprimer le cours" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+  await sheet.getByRole("button", { name: "Maintenir pour supprimer" }).click(HOLD);
   await expect(page.getByRole("status").filter({ hasText: "Cours de Mathématiques supprimé." })).toBeVisible();
   expect((await live(page)).find((h) => h.text === "Exercices 4 à 7")?.courseId).toBeUndefined();
   await page.getByRole("button", { name: "Annuler" }).click();

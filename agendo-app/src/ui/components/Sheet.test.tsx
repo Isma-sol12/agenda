@@ -31,6 +31,16 @@ describe("Sheet", () => {
     render(<Harness />);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+  it("avec pictogramme : bouton « Fermer » dans l'en-tête, désactivé pendant un enregistrement", async () => {
+    const onClose = vi.fn();
+    const sheet = (dismissible: boolean) => <Sheet open title="Maths" icon={<i data-testid="icon" />} onClose={onClose} dismissible={dismissible}>Contenu</Sheet>;
+    const { rerender } = render(sheet(false));
+    expect(screen.getByRole("dialog", { name: "Maths" })).toContainElement(screen.getByTestId("icon"));
+    expect(screen.getByRole("button", { name: "Fermer" })).toBeDisabled();
+    rerender(sheet(true));
+    await userEvent.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
   it("ouverte : dialogue modal titré, focus dedans, arrière-plan inerte et figé ; fermée : tout est rendu", async () => {
     const { container } = render(<Harness />);
     const opener = screen.getByRole("button", { name: "Ouvrir" });

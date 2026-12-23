@@ -1,52 +1,29 @@
 /* =========================================================
-   Vue semaine (maquette agendo/21-horaire.html, écran 1)
+   Vue semaine (Horaire validé, décembre 2026)
 
-   Une colonne par jour, hauteur proportionnelle à la durée ; le jour
-   actuel est mis en avant, la ligne rouge montre l'heure actuelle. Cours
-   finis estompés, cours annulé barré avec une croix, cours déplacé en
-   pointillés avec deux flèches (une légende dit ce que ces formes
-   signifient), cours A/B d'une semaine inconnue marqué « ? ».
-
-   Lisibilité et toucher (correctifs de l'étape 3) :
-   - la hauteur d'un cours est TOUJOURS sa durée réelle (10 minutes = 11 px) ;
-   - sa zone à toucher (le bouton) est agrandie à part, jusqu'à 44 px, dans
-     l'espace libre autour du dessin (voir touch-zones.ts) : jamais de
-     chevauchement, y compris entre cours rapprochés ou simultanés ;
-   - le nom puis la salle sont dans le dessin quand il est assez haut (31 px,
-     soit 29 minutes) ; sinon dans la zone, au-dessous du dessin (au-dessus s'il
-     n'y a pas de place au-dessous), sur deux lignes ou une seule ;
-   - la salle tient sur une ligne et ne prend jamais la place du nom ;
-   - une colonne où des cours se chevauchent prend une largeur minimale par
-     cours, et une semaine de plus de cinq jours donne la même largeur à chaque
-     jour : la grille défile alors horizontalement, en-tête et colonne des
-     heures comprises (même gabarit, donc colonnes toujours alignées).
+   Une colonne par jour, des cases égales dans l'ordre des cours : matin en
+   haut, après-midi alignée en bas. Chaque case dit la matière et l'heure de
+   début ; aujourd'hui est en couleur pleine et entouré, les autres jours en
+   teinte claire.
+   - Cours à la même heure (semaine A/B inconnue, option…) : ils partagent
+     la case, chacun avec son bouton.
+   - Annulé ou parti un autre jour : barré, sans fond, et le mot est écrit.
+   - Noms entiers tant qu'ils restent lisibles, sinon abrégés partout : la
+     taille est mesurée, car le téléphone peut agrandir le texte.
    Chaque cours est un bouton dont le nom accessible dit tout (jour, heure,
-   salle, enseignant, état).
+   salle, enseignant, état) et commence par le nom affiché (« Maths »),
+   pour la commande vocale.
    ========================================================= */
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { LocalDate } from "../../domain/schemas/common";
 import type { Teacher } from "../../domain/schemas/subject";
 import { formatShortTime } from "../../domain/display-time";
-import type { ScheduledCourse } from "../../services/queries/schedule";
+import { isAbsent, type ScheduledCourse } from "../../services/queries/schedule";
 import { t } from "../../i18n";
-import { Icon } from "../../ui/components/Icon";
-import { subjectName } from "../subjects/subjects";
-import { blockLabel, COLUMN_GAP, HOURS_COLUMN, SPACE, gridBounds, gridMarks, itemKey, nowPosition, placeCourses, roomOf, shortDate, timingOf, uncertainFlag, weekColumns, weekdayLabel, type Moment, type WeekView } from "./schedule";
-import { statusClass, statusIcon } from "./status-class";
-import { touchZones, type LabelSide } from "./touch-zones";
+import { cellName } from "./course-name";
+import { blockLabel, coursesOf, dayCells, dayLabelOf, itemKey, timingOf, uncertainFlag, type Moment, type WeekView } from "./schedule";
+import { softColor } from "./subject-color";
 import styles from "./Schedule.module.css";
-
-/** Hauteur d'une heure dans la grille (pixels). */
-const HOUR_HEIGHT = 64;
-
-/** Diamètre de la pastille d'état (pixels, voir `.blockStatus`) : elle reste dans la zone à toucher, donc sur de l'espace libre. */
-const STATUS_SIZE = 16;
-
-/** Position du texte déporté : une ligne juste au-dessous du dessin, ou juste au-dessus s'il n'y a pas de place au-dessous. */
-function outsideStyle(side: Exclude<LabelSide, "inside" | "none">, up: number, drawn: number, zoneHeight: number): CSSProperties {
-  return side === "below" ? { top: `${Number((up + drawn + 1).toFixed(2))}px` } : { bottom: `${Number((zoneHeight - up + 1).toFixed(2))}px` };
-}
-
 
 interface Props {
   week: WeekView;
@@ -55,120 +32,102 @@ interface Props {
   onOpen: (item: ScheduledCourse, date: LocalDate) => void;
 }
 
+/** Taille normale d'un nom et plus petite taille acceptée avant d'abréger (pixels). */
+const NAME_SIZE = 15;
+const NAME_MIN = 12;
+/** Hauteur maximale d'une case (pixels) : au-delà, la grille laisse du vide en bas au lieu de s'étirer. */
+const ROW_MAX = 92;
+/** Marge gauche + droite d'une case (pixels, voir .cell). */
+const CELL_PADDING = 8;
+
+/** Une seule taille pour toute la grille : la plus grande où chaque nom tient sur sa ligne. */
+export function fitNames(grid: HTMLElement): void {
+  const names = [...grid.querySelectorAll<HTMLElement>("[data-fit]")];
+  const setSize = (size: number) => grid.style.setProperty("--name", `${size.toFixed(2)}px`);
+  const ratio = () => Math.min(1, ...names.map((n) => ((n.parentElement as HTMLElement).clientWidth - CELL_PADDING) / (n.offsetWidth || 1)));
+  delete grid.dataset.abbr;
+  setSize(NAME_SIZE);
+  let k = ratio();
+  if (k * NAME_SIZE < NAME_MIN) {
+    grid.dataset.abbr = "";
+    k = ratio();
+  }
+  if (k < 1) setSize(NAME_SIZE * k * 0.98);
+}
+
 export function WeekGrid({ week, now, teachers, onOpen }: Props) {
-  const bounds = gridBounds(week.days);
-  const height = ((bounds.end - bounds.start) / 60) * HOUR_HEIGHT;
-  const marks = gridMarks(week.days, bounds);
-  const nowTop = week.days.some((d) => d.date === now.date) ? nowPosition(now.time, bounds) : undefined;
-  const pct = (fraction: number) => `${(fraction * 100).toFixed(3)}%`;
-  const px = (value: number) => `${Number(value.toFixed(2))}px`;
-  const placedDays = week.days.map((d) => (d.schedule.kind === "outsideYear" ? [] : placeCourses(d.schedule.courses, bounds)));
-  // Zones à toucher de chaque jour : le dessin garde la durée réelle, la zone est agrandie à part
-  const zonesByDay = placedDays.map((placed) => touchZones(placed.map((p) => ({ top: p.top * height, height: p.height * height, left: p.lane / p.lanes, right: (p.lane + 1) / p.lanes })), height));
-  const columns = weekColumns(placedDays.map((placed) => Math.max(1, ...placed.map((p) => p.lanes))));
-  const gridStyle = { gridTemplateColumns: columns.template, columnGap: COLUMN_GAP } as CSSProperties;
-  // Légende : seulement les formes présentes cette semaine
-  const statuses = week.days.flatMap((d) => (d.schedule.kind === "outsideYear" ? [] : d.schedule.courses.map((item) => statusIcon(item)))).filter((x) => x !== undefined);
-  const legend = [
-    { icon: "close" as const, text: t("schedule.status.cancelled") },
-    { icon: "swap" as const, text: t("schedule.status.moved") },
-  ].filter((entry) => statuses.includes(entry.icon));
+  const grid = useRef<HTMLDivElement>(null);
+  const today = week.days.findIndex((d) => d.date === now.date);
+  const days = week.days.map((d) => {
+    const cells = dayCells(coursesOf(d.schedule));
+    // Vacances avec un cours déplacé ici : le mot « Vacances » prend la première case
+    const noted = d.schedule.kind === "holiday" && coursesOf(d.schedule).length > 0 ? 1 : 0;
+    return { ...d, ...cells, noted };
+  });
+  const morning = Math.max(1, ...days.map((d) => d.morning.length + d.noted));
+  const afternoon = Math.max(1, ...days.map((d) => d.afternoon.length));
+  // Cases en plus prises par des cours simultanés, le jour où il y en a le plus
+  const extra = Math.max(...days.map((d) => coursesOf(d.schedule).length - d.morning.length - d.afternoon.length));
+
+  useLayoutEffect(() => {
+    const el = grid.current as HTMLDivElement;
+    fitNames(el);
+    const observer = new ResizeObserver(() => fitNames(el));
+    observer.observe(el);
+    const name = el.querySelector("[data-fit]");
+    if (name !== null) observer.observe(name); // texte agrandi, police chargée après coup
+    return () => observer.disconnect();
+  }, [week]);
+
+  const course = (item: ScheduledCourse, date: LocalDate, isToday: boolean) => {
+    const name = cellName(item.subject);
+    const absent = isAbsent(item);
+    const Name = absent ? "s" : "b";
+    const word = item.status === "cancelled" ? t("schedule.cell.cancelled") : item.status === "scheduled" ? undefined : t("schedule.cell.moved");
+    return (
+      <button
+        key={itemKey(item)}
+        type="button"
+        className={[styles.cell, isToday ? styles.full : "", absent ? styles.absent : ""].filter(Boolean).join(" ")}
+        style={{ "--c": softColor(item.subject.color) } as CSSProperties}
+        onClick={() => onOpen(item, date)}
+      >
+        <span className={styles.srOnly}>{blockLabel(name.text, date, item, teachers, timingOf(date, item, now))}</span>
+        <Name className={name.wrap ? `${styles.cellName} ${styles.wrap}` : styles.cellName} aria-hidden="true" {...(name.wrap ? {} : { "data-fit": "" })}>
+          <span className={styles.whole}>{name.text}</span>
+          <span className={styles.abbr}>{name.abbr}</span>
+        </Name>
+        {!absent && <small aria-hidden="true">{formatShortTime(item.start)}{item.weekUncertain && ` ${uncertainFlag(item.course.week)}`}</small>}
+        {word !== undefined && <small aria-hidden="true">{word}</small>}
+      </button>
+    );
+  };
 
   return (
-    <div className={styles.week}>
-      {/* Un seul conteneur défile : l'en-tête, la colonne des heures et la grille bougent ensemble */}
-      <div className={styles.weekScroll} data-hscroll="">
-        <div className={styles.weekInner} style={{ minWidth: columns.minWidth }}>
-          <div className={styles.weekHead} style={gridStyle} aria-hidden="true">
-            <span className={styles.corner} />
-            {week.days.map((d) => (
-              <span key={d.date} className={d.date === now.date ? `${styles.dayHead} ${styles.today}` : styles.dayHead}>
-                <small>{weekdayLabel(d.weekday)}</small>
-                <b>{Number(d.date.slice(8, 10))}</b>
-              </span>
-            ))}
-          </div>
-          <div className={styles.weekBody} style={{ ...gridStyle, height }}>
-            <div className={styles.hours} aria-hidden="true">
-              {marks.map((m) => (
-                <span key={m.label} style={{ top: pct(m.top) }}>{m.label}</span>
-              ))}
-              {nowTop !== undefined && <b className={styles.nowPill} style={{ top: pct(nowTop) }}>{formatShortTime(now.time)}</b>}
-            </div>
-            {week.days.map((d, dayIndex) => (
-              <section key={d.date} className={styles.column} aria-label={`${weekdayLabel(d.weekday, "long")} ${shortDate(d.date)}`}>
-                {d.schedule.kind === "holiday" && <p className={styles.columnNote}>{t("schedule.holidayShort")}</p>}
-                {d.schedule.kind !== "outsideYear" && (
-                  <ul className={styles.columnList}>
-                    {(placedDays[dayIndex] as typeof placedDays[number]).map((p, index) => {
-                      const timing = timingOf(d.date, p.item, now);
-                      const room = roomOf(p.item);
-                      const icon = statusIcon(p.item);
-                      const zone = (zonesByDay[dayIndex] as typeof zonesByDay[number])[index] as typeof zonesByDay[number][number];
-                      const drawn = p.height * height; // hauteur réelle du cours
-                      const zoneHeight = drawn + zone.up + zone.down;
-                      const classes = [styles.block, timing === "past" ? styles.past : "", statusClass(p.item)].filter(Boolean).join(" ");
-                      const text = (
-                        <>
-                          <span className={styles.blockIcon} aria-hidden="true">{p.item.subject.icon}</span>
-                          <b className={styles.blockName}>{subjectName(p.item.subject)}</b>
-                          {/* Espaces : le texte lu à la suite reste « Mathématiques D305 B? » (nom accessible = texte visible) */}
-                          {(room !== undefined || p.item.weekUncertain) && (
-                            <span className={styles.blockMeta}>
-                              {room !== undefined && <>{SPACE}<small className={styles.blockRoom}>{room}</small></>}
-                              {p.item.weekUncertain && <>{SPACE}<span className={styles.blockFlag}>{uncertainFlag(p.item.course.week)}</span></>}
-                            </span>
-                          )}
-                        </>
-                      );
-                      return (
-                        <li
-                          key={itemKey(p.item)}
-                          className={styles.blockItem}
-                          style={{ top: px(p.top * height - zone.up), height: px(zoneHeight), left: pct(p.lane / p.lanes), width: pct(1 / p.lanes), "--c": p.item.subject.color } as CSSProperties}
-                        >
-                          <button type="button" className={styles.zone} onClick={() => onOpen(p.item, d.date)} aria-label={blockLabel(subjectName(p.item.subject), d.date, p.item, teachers, timing)}>
-                            {/* Dessin : durée réelle du cours (décalé de la hauteur ajoutée au-dessus de la zone) */}
-                            <span className={classes} style={{ top: px(zone.up), height: px(drawn) }}>{zone.label === "inside" && <span className={styles.blockBody}>{text}</span>}</span>
-                            {zone.label !== "inside" && zone.label !== "none" && (
-                              <span
-                                className={[styles.blockOutside, zone.lines === 2 ? styles.outsideTwo : "", icon === undefined ? "" : styles.outsideStatus, timing === "past" ? styles.past : "", p.item.status === "cancelled" ? styles.cancelled : ""].filter(Boolean).join(" ")}
-                                style={outsideStyle(zone.label, zone.up, drawn, zoneHeight)}
-                              >
-                                {text}
-                              </span>
-                            )}
-                          </button>
-                          {icon !== undefined && (
-                            <span
-                              className={`${styles.blockStatus} ${icon === "close" ? styles.statusCancelled : styles.statusMoved}`}
-                              style={{ top: px(Math.max(0, Math.min(zone.up - 5, zoneHeight - STATUS_SIZE))) }}
-                              aria-hidden="true"
-                            >
-                              <Icon name={icon} />
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-            ))}
-            {nowTop !== undefined && <div className={styles.nowLine} style={{ top: pct(nowTop), left: HOURS_COLUMN + COLUMN_GAP }} aria-hidden="true" />}
-          </div>
-        </div>
-      </div>
-      {legend.length > 0 && (
-        <ul className={styles.legend}>
-          {legend.map((entry) => (
-            <li key={entry.icon}>
-              <Icon name={entry.icon} />
-              {entry.text}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div
+      ref={grid}
+      className={styles.grid}
+      style={{ gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${morning}, minmax(auto, 1fr)) 8px repeat(${afternoon}, minmax(auto, 1fr))`, maxHeight: (morning + afternoon + extra) * ROW_MAX }}
+    >
+      {days.map((d, column) => {
+        const isToday = column === today;
+        // Un trait fin sépare les jours, sauf autour d'aujourd'hui (déjà entouré)
+        const line = column > 0 && !isToday && (today < 0 || column !== today + 1);
+        const cell = (items: ScheduledCourse[], row: number) => (
+          <li key={itemKey(items[0] as ScheduledCourse)} className={styles.slot} style={{ gridRow: row }}>
+            {items.map((item) => course(item, d.date, isToday))}
+          </li>
+        );
+        return (
+          <section key={d.date} className={[styles.column, isToday ? styles.ring : "", line ? styles.line : ""].filter(Boolean).join(" ")} aria-label={dayLabelOf(d.date)}>
+            {d.schedule.kind === "holiday" && <p className={styles.columnNote} style={{ gridRow: d.noted === 1 ? "1" : "1 / -1" }}>{t("schedule.holidayShort")}</p>}
+            <ul className={styles.columnList}>
+              {d.morning.map((items, i) => cell(items, i + 1 + d.noted))}
+              {d.afternoon.map((items, i) => cell(items, morning + 2 + i))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

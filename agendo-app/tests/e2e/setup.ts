@@ -128,6 +128,14 @@ export async function readStore<T = Record<string, unknown>>(page: Page, store: 
   }, store) as Promise<T[]>;
 }
 
+/** Horaire : passer à la vue semaine (l'onglet s'ouvre sur le jour). */
+export async function showWeek(page: Page) {
+  await page.getByRole("button", { name: "Semaine", exact: true }).click();
+}
+
+/** Bouton à maintenir (0,9 s) : maintien complet. */
+export const HOLD = { delay: 1100 };
+
 export interface CourseEntry {
   subject: string;
   day: string;

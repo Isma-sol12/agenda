@@ -19,14 +19,16 @@ import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { compareText } from "../../utils/compare";
 import { Button } from "../../ui/components/Button";
-import { Icon } from "../../ui/components/Icon";
+import { HoldButton } from "../../ui/components/HoldButton";
 import { Sheet } from "../../ui/components/Sheet";
 import { CourseHomework, type CourseHomeworkNotice } from "../homework/CourseHomework";
 import { subjectName } from "../subjects/subjects";
 import { clearException, setException } from "./actions";
 import { scheduleErrorMessage } from "./course-form";
-import { dayLabelOf, patternLabel, roomOf, sessionDateOf, teacherOf, weekdayLabel } from "./schedule";
+import { capitalized, dayLabelOf, patternLabel, roomOf, sessionDateOf, teacherOf, weekdayLabel } from "./schedule";
 import { slotSpanLabel, slotsMatching } from "./slots";
+import { SubjectIcon } from "./SubjectIcon";
+import { softColor } from "./subject-color";
 import type { ScheduleData } from "./useSchedule";
 import styles from "./Schedule.module.css";
 
@@ -54,7 +56,7 @@ export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, 
   const { course, subject } = item;
   const name = subjectName(subject);
   const names = course.slotNames ?? slotsMatching(schedule.slots.slots, course.start, course.end);
-  const when = [weekdayLabel(course.weekday, "long"), names === undefined ? undefined : slotSpanLabel(names), patternLabel(course.week)].filter((x) => x !== undefined).join(" · ");
+  const when = [capitalized(weekdayLabel(course.weekday, "long")), names === undefined ? undefined : slotSpanLabel(names)].filter((x) => x !== undefined).join(", ");
   const others = live(schedule.data, "courses")
     .filter((c) => c.subjectId === course.subjectId && c.id !== course.id && c.yearId === course.yearId)
     .sort((a, b) => a.weekday - b.weekday || compareText(a.start, b.start));
@@ -94,29 +96,39 @@ export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, 
   }
 
   return (
-    <Sheet open title={name} onClose={onClose} dismissible={!busy}>
-      <div className={styles.detail} style={{ "--c": subject.color } as CSSProperties}>
-        <div className={styles.detailHead}>
-          <span className={styles.detailIcon} aria-hidden="true">{subject.icon}</span>
-          <p>{when}</p>
-        </div>
+    <Sheet
+      open
+      title={name}
+      icon={<span className={styles.tile} style={{ "--c": softColor(subject.color) } as CSSProperties}><SubjectIcon icon={subject.icon} /></span>}
+      onClose={onClose}
+      dismissible={!busy}
+    >
+      <div className={styles.detail}>
         <dl className={styles.facts}>
           <div>
-            <dt><Icon name="pin" />{t("course.room")}</dt>
-            <dd>{room ?? t("course.unknown")}</dd>
-          </div>
-          <div>
-            <dt><Icon name="person" />{t("course.teacher")}</dt>
-            <dd>{teacher ?? t("course.unknown")}</dd>
-          </div>
-          <div>
-            <dt><Icon name="clock" />{t("course.time")}</dt>
+            <dt>{when}</dt>
             <dd>{formatTimeRange(course.start, course.end)}</dd>
           </div>
           <div>
-            <dt><Icon name="calendar" />{t("course.also")}</dt>
-            <dd>{others.length === 0 ? t("course.alsoNone") : others.map((c) => `${weekdayLabel(c.weekday)} ${formatShortTime(c.start)}`).join(", ")}</dd>
+            <dt>{t("course.room")}</dt>
+            <dd>{room ?? t("course.unknown")}</dd>
           </div>
+          <div>
+            <dt>{t("course.with")}</dt>
+            <dd>{teacher ?? t("course.unknown")}</dd>
+          </div>
+          {course.week !== "AB" && (
+            <div>
+              <dt>{t("course.week")}</dt>
+              <dd>{patternLabel(course.week)}</dd>
+            </div>
+          )}
+          {others.length > 0 && (
+            <div>
+              <dt>{t("course.also")}</dt>
+              <dd>{others.map((c) => `${weekdayLabel(c.weekday)} ${formatShortTime(c.start)}`).join(", ")}</dd>
+            </div>
+          )}
         </dl>
 
         {item.weekUncertain && <p className={styles.notice}>{t("course.uncertain", { letter: course.week })}</p>}
@@ -148,8 +160,8 @@ export function CourseDetail({ db, schedule, item, date, today, homeworkNotice, 
         <h3 className={styles.sectionTitle}>{t("course.actions")}</h3>
         <div className={styles.actions}>
           <Button variant="secondary" disabled={busy} onClick={onEdit}>{t("course.edit")}</Button>
-          <Button variant="danger" disabled={busy} onClick={onDelete}>{t("course.delete.open")}</Button>
-          <Button variant="ghost" disabled={busy} onClick={onClose}>{t("common.close")}</Button>
+          <HoldButton label={t("course.delete.hold")} holdingLabel={t("course.delete.holding")} againLabel={t("course.delete.again")} disabled={busy} onConfirm={onDelete} />
+          <p className={styles.note}>{t("course.delete.text")}</p>
         </div>
       </div>
     </Sheet>

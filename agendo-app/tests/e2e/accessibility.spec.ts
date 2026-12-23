@@ -10,7 +10,7 @@
    ========================================================= */
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { addCourse, APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade, insertHomework } from "./setup";
+import { addCourse, APP, completeCollegeSetup, completeQuickSetup, continueStep, insertGrade, insertHomework, showWeek } from "./setup";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 
 async function expectNoViolations(page: Page, label: string) {
@@ -229,12 +229,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.clock.install({ time: new Date("2026-12-01T10:48:00+01:00") });
       await completeCollegeSetup(page);
       await page.getByRole("link", { name: "Horaire" }).click();
+      await showWeek(page);
       await expect(page.getByRole("heading", { name: "Ton horaire est vide" })).toBeVisible();
       await expectNoViolations(page, "horaire vide");
       await addCourse(page, { subject: "📐 Mathématiques", day: "mardi", from: "H3", to: "H4", room: "D305", teacher: "M. Rossi" });
       await addCourse(page, { subject: "📖 Français", day: "mardi", from: "H1", to: "H2", week: "Semaine B" });
       await addCourse(page, { subject: "🌍 Géographie", day: "lundi", from: "H5", to: "H5" });
-      await page.getByRole("button", { name: /^Géographie\b/ }).click();
+      await page.getByRole("button", { name: /^Géo(?:graphie)?\b/ }).click();
       await page.getByRole("dialog").getByRole("button", { name: "Annulé ce jour-là" }).click();
       await expect(page.getByRole("dialog").getByText(/Cours annulé le/)).toBeVisible();
       await page.getByRole("dialog").getByRole("button", { name: "Fermer", exact: true }).click();
@@ -242,10 +243,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectNoViolations(page, "vue semaine");
 
       await page.getByRole("button", { name: "Jour", exact: true }).click();
-      await expect(page.getByRole("heading", { name: "mardi 1 déc.", level: 2 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Mardi 1er décembre", level: 2 })).toBeVisible();
       await expectNoViolations(page, "vue jour");
 
-      await page.getByRole("button", { name: /^Mathématiques\b/ }).click();
+      await page.getByRole("button", { name: /^Math(?:s|ématiques)\b/ }).click();
       await expect(page.getByRole("dialog", { name: "Mathématiques" })).toBeVisible();
       await expectNoViolations(page, "fiche d'un cours");
       await page.getByRole("button", { name: "Déplacé ce jour-là…" }).click();
@@ -262,6 +263,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await form.getByRole("button", { name: "Annuler" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
+      await showWeek(page);
       await page.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await expectNoViolations(page, "feuille semaine A/B");
@@ -302,7 +304,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.goto(`${APP}#/schedule`);
       await page.reload();
       await addCourse(page, { subject: "📐 Mathématiques", day: "mardi", from: "H3", to: "H4" });
-      await page.getByRole("button", { name: /^Mathématiques\b.*, mardi 1 déc\.$/ }).click();
+      await page.getByRole("button", { name: /^Math(?:s|ématiques)\b.*, mardi 1 déc\.$/ }).click();
       const section = page.getByRole("dialog", { name: "Mathématiques" }).getByRole("region", { name: "Devoirs pour ce cours" });
       await expect(section.getByRole("listitem")).toHaveCount(1);
       await expectNoViolations(page, "fiche d'un cours avec ses devoirs");
@@ -341,6 +343,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.clock.install({ time: new Date("2026-12-14T09:00:00+01:00") });
       await completeCollegeSetup(page);
       await page.getByRole("link", { name: "Horaire" }).click();
+      await showWeek(page);
       await addCourse(page, { subject: "📐 Mathématiques", day: "lundi", from: "H1", to: "H2", room: "D305", week: "Semaine A" });
       await addCourse(page, { subject: "📖 Français", day: "mardi", from: "H1", to: "H2" });
       await page.getByRole("button", { name: "Semaine A/B ? : choisir la semaine A ou B" }).click();
@@ -354,6 +357,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await holiday.getByRole("textbox", { name: "Dernier jour" }).fill("01.01.2027");
       await holiday.getByRole("button", { name: "Enregistrer" }).click();
       await page.getByRole("link", { name: "Horaire", exact: true }).first().click();
+      await showWeek(page);
       await expect(page.getByRole("list", { name: "À vérifier" })).toContainText("Vacances de Noël");
       await expectNoViolations(page, "rappel de reprise");
 
@@ -387,7 +391,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(page.getByRole("button", { name: /Déplacé ici/ })).toBeVisible();
       await expectNoViolations(page, "vue semaine : vacances avec un cours déplacé ici");
       await page.getByRole("button", { name: "Jour", exact: true }).click();
-      await page.getByRole("button", { name: /^Ma 22 / }).click();
+      await page.getByRole("button", { name: /^mar\. 22 / }).click();
       await expect(page.getByRole("button", { name: /Déplacé ici/ })).toBeVisible();
       await expectNoViolations(page, "vue jour : vacances avec un cours déplacé ici");
       await page.getByRole("button", { name: /Déplacé ici/ }).click();

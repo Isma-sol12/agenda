@@ -1,19 +1,19 @@
 /* =========================================================
-   Onglet Horaire (étape 3.3, maquette agendo/21-horaire.html)
+   Onglet Horaire (étape 3.3 ; présentation validée en décembre 2026)
 
-   Vue semaine (hauteur proportionnelle à la durée) et vue jour (cours
-   détaillés, pauses, ligne « maintenant »). On change de semaine ou de
-   jour avec les flèches ou en balayant. Toucher un cours ouvre sa fiche
-   (annulé ou déplacé ce jour-là, modifier, supprimer) et ses devoirs
-   (étape 3.4.4) : la feuille d'un devoir, ouverte depuis la fiche, y
-   ramène une fois fermée, avec son message (et « Annuler ») dans la fiche.
+   Vue jour (à l'ouverture) : on glisse d'un jour à l'autre. Vue semaine :
+   grille, flèches ou balayage pour changer de semaine, toucher un jour
+   l'ouvre. Toucher un cours ouvre sa fiche (annulé ou déplacé ce jour-là,
+   modifier, supprimer) et ses devoirs (étape 3.4.4) : la feuille d'un
+   devoir, ouverte depuis la fiche, y ramène une fois fermée, avec son
+   message (et « Annuler ») dans la fiche.
    - Le jour affiché SUIT la date du téléphone tant que l'élève n'a pas
      navigué : à minuit, l'horaire passe seul au jour suivant.
    - Semaine A/B inconnue : les cours A et B sont tous affichés et
-     marqués « A ? » / « B ? » ; rien n'est deviné.
+     marqués « A? » / « B? » ; rien n'est deviné.
    - Plages ou vacances non vérifiées : toujours signalées.
    ========================================================= */
-import { useRef, useState, type TouchEvent } from "react";
+import { forwardRef, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { useDatabase } from "../../app/database";
 import { useNow, useToday } from "../../app/clock";
@@ -29,7 +29,6 @@ import type { ScheduledCourse } from "../../services/queries/schedule";
 import { live } from "../../services/queries/common";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
-import { ConfirmDialog } from "../../ui/components/ConfirmDialog";
 import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
@@ -42,9 +41,9 @@ import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoCou
 import { CourseDetail } from "./CourseDetail";
 import { CourseForm } from "./CourseForm";
 import { scheduleErrorMessage } from "./course-form";
-import { DayView } from "./DayView";
+import { DayView, type DayViewHandle } from "./DayView";
 import { MoveForm } from "./MoveForm";
-import { dayInWeek, sessionDateOf, shortDate, weekdayOf, weekRangeLabel, weekView, type Moment } from "./schedule";
+import { dayInWeek, dayLabelOf, longDate, sessionDateOf, shortDate, weekdayLabel, weekdayOf, weekRangeLabel, weekView, type Moment, type WeekDay } from "./schedule";
 import { isHolidayWeek, otherLetter, resumptionNotice, type Resumption, type WeekLetterSettings } from "./week-letter";
 import { useSchedule, type ScheduleData } from "./useSchedule";
 import { WeekGrid } from "./WeekGrid";
@@ -58,30 +57,38 @@ const SWIPE_MIN = 60;
 export function SchedulePage() {
   const db = useDatabase();
   return (
-    <section aria-labelledby="page-title">
-      {db.status === "loading" && <Header />}
-      {db.status === "loading" && <LoadingState label={t("db.opening")} />}
-      {db.status === "rescue" && <Header />}
-      {db.status === "rescue" && <RescueNotice rescue={db} />}
+    <section className={styles.page} data-look="horaire" aria-labelledby="page-title">
+      {db.status === "loading" && <Plain><LoadingState label={t("db.opening")} /></Plain>}
+      {db.status === "rescue" && <Plain><RescueNotice rescue={db} /></Plain>}
       {db.status === "ready" && <ScheduleContent db={db} />}
     </section>
   );
 }
 
-function Header({ onAdd }: { onAdd?: (() => void) | undefined }) {
+/** Horaire pas encore affichable (chargement, erreur, aucune année…) : titre et message. */
+function Plain({ children }: { children: ReactNode }) {
   return (
-    <div className={styles.header}>
-      <h1 id="page-title" className={styles.title}>{t("nav.schedule")}</h1>
-      <div className={styles.headerActions}>
-        {onAdd !== undefined && (
-          <button type="button" className={styles.round} onClick={onAdd} aria-label={t("course.add")}>
-            <Icon name="plus" />
-          </button>
-        )}
-        <Link to={SCHEDULE_SETTINGS_PATH} className={styles.round} aria-label={t("schedule.settings.open")}>
-          <Icon name="settings" />
-        </Link>
+    <div className={styles.plain}>
+      <div className={styles.top}>
+        <h1 id="page-title" className={styles.title}>{t("nav.schedule")}</h1>
+        <Actions />
       </div>
+      {children}
+    </div>
+  );
+}
+
+function Actions({ onAdd }: { onAdd?: (() => void) | undefined }) {
+  return (
+    <div className={styles.headerActions}>
+      {onAdd !== undefined && (
+        <button type="button" className={styles.round} onClick={onAdd} aria-label={t("course.add")}>
+          <Icon name="plus" />
+        </button>
+      )}
+      <Link to={SCHEDULE_SETTINGS_PATH} className={styles.round} aria-label={t("schedule.settings.open")}>
+        <Icon name="settings" />
+      </Link>
     </div>
   );
 }
@@ -94,7 +101,6 @@ type Panel =
   | { kind: "homework"; item: ScheduledCourse; date: LocalDate; homework?: Homework }
   | { kind: "form"; course?: Course; weekday?: number | undefined }
   | { kind: "move"; item: ScheduledCourse; date: LocalDate }
-  | { kind: "delete"; course: Course }
   | { kind: "weekLetter" }
   | undefined;
 
@@ -103,16 +109,17 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const now = useNow();
   const today = useToday();
   const [params, setParams] = useSearchParams();
-  const view: View = params.get("view") === "day" ? "day" : "week";
+  const view: View = params.get("view") === "week" ? "week" : "day";
   // undefined : on suit la date du téléphone (minuit compris)
   const [chosen, setChosen] = useState<LocalDate>();
   const [panel, setPanel] = useState<Panel>();
   const toast = useToast();
-  // Début d'un toucher ; `inScrollingGrid` : il commence dans la grille de la vue semaine ET celle-ci défile (elle est plus large que l'écran)
-  const touch = useRef<{ x: number; y: number; inScrollingGrid: boolean }>(undefined);
+  const touch = useRef<{ x: number; y: number }>(undefined);
+  const pager = useRef<DayViewHandle>(null);
+  const strip = useRef<HTMLDivElement>(null);
 
-  if (state.status === "loading") return <><Header /><LoadingState label={t("schedule.loading")} /></>;
-  if (state.status === "error") return <><Header /><ErrorState message={t("schedule.error.load")} onRetry={retry} /></>;
+  if (state.status === "loading") return <Plain><LoadingState label={t("schedule.loading")} /></Plain>;
+  if (state.status === "error") return <Plain><ErrorState message={t("schedule.error.load")} onRetry={retry} /></Plain>;
 
   const schedule: ScheduleData = state.data;
   const moment: Moment = { date: today, time: localTimeOf(now) };
@@ -122,30 +129,28 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const close = () => setPanel(undefined);
   const addCourse = schedule.year === undefined || schedule.subjects.length === 0 ? undefined : () => setPanel({ kind: "form", weekday: view === "day" ? weekdayOf(shownDate) : undefined });
 
-  const setView = (next: View) => setParams(next === "day" ? { view: "day" } : {}, { replace: true });
-  const step = (direction: 1 | -1) => {
-    const next = view === "week" ? addDays(date, 7 * direction) : addDays(shownDate, direction);
-    setChosen(next === today ? undefined : next);
-  };
+  const setView = (next: View) => setParams(next === "week" ? { view: "week" } : {}, { replace: true });
   const goTo = (day: LocalDate) => setChosen(day === today ? undefined : day);
+  const step = (direction: 1 | -1) => goTo(addDays(date, 7 * direction));
+  const openDay = (day: LocalDate, index: number) => {
+    if (view === "day") {
+      pager.current?.goTo(index); // le défilement change ensuite le jour choisi (voir DayView)
+      return;
+    }
+    goTo(day);
+    setView("day");
+  };
 
-  /*
-   Un geste horizontal fait UNE chose, toujours la même :
-   - dans une grille qui défile (semaine de 7 jours, cours simultanés…) : il la fait défiler, jamais changer de
-     semaine, y compris quand elle est déjà au bord (pas de chaînage accidentel) ;
-   - ailleurs (ligne des dates, flèches, grille qui tient dans l'écran, vue jour) : un balayage change de semaine (ou de jour).
-   Les flèches changent toujours de semaine.
-  */
+  // Vue semaine : un balayage horizontal change de semaine, comme les flèches
   const onTouchStart = (e: TouchEvent) => {
     const p = e.touches[0];
-    const scroller = (e.target as HTMLElement).closest<HTMLElement>("[data-hscroll]");
-    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY, inScrollingGrid: scroller !== null && scroller.scrollWidth > scroller.clientWidth };
+    touch.current = p === undefined ? undefined : { x: p.clientX, y: p.clientY };
   };
   const onTouchEnd = (e: TouchEvent) => {
     const start = touch.current;
     const p = e.changedTouches[0];
     touch.current = undefined;
-    if (start === undefined || p === undefined || start.inScrollingGrid) return;
+    if (start === undefined || p === undefined) return;
     const dx = p.clientX - start.x;
     if (Math.abs(dx) >= SWIPE_MIN && Math.abs(dx) > Math.abs(p.clientY - start.y)) step(dx < 0 ? 1 : -1);
   };
@@ -207,58 +212,66 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
     });
   }
 
+  const notices = <Notices schedule={schedule} weekUncertain={week.uncertain} resumption={resumptionNotice(schedule.data, today, shownDate)} onWeekLetter={() => setPanel({ kind: "weekLetter" })} onResumption={confirmResumption} />;
+
+  if (schedule.year === undefined) {
+    return <Plain>{notices}<EmptyState title={t("schedule.noYear.title")} text={t("schedule.noYear.text")} action={<Link className={styles.textLink} to="/settings">{t("schedule.noYear.action")}</Link>} /></Plain>;
+  }
+  if (schedule.subjects.length === 0 && !hasCourses) {
+    return <Plain>{notices}<EmptyState title={t("schedule.noSubjects.title")} text={t("schedule.noSubjects.text")} action={<Link className={styles.textLink} to="/subjects">{t("schedule.noSubjects.action")}</Link>} /></Plain>;
+  }
+  // Sans cours, il y a forcément des matières (sinon l'état « aucune matière ») : ajout possible
+  const empty = hasCourses ? undefined : <EmptyState title={t("schedule.empty.title")} text={t("schedule.empty.text")} action={<Button onClick={addCourse}>{t("course.add")}</Button>} />;
+  const openDetail = (item: ScheduledCourse, day: LocalDate) => setPanel({ kind: "detail", item, date: day });
+
   return (
     <>
-      <Header onAdd={addCourse} />
-      <div className={styles.segmented} role="group" aria-label={t("schedule.view.label")}>
-        <button type="button" aria-pressed={view === "day"} onClick={() => setView("day")}>{t("schedule.view.day")}</button>
-        <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>{t("schedule.view.week")}</button>
-      </div>
-
-      <Notices schedule={schedule} weekUncertain={week.uncertain} resumption={resumptionNotice(schedule.data, today, shownDate)} onWeekLetter={() => setPanel({ kind: "weekLetter" })} onResumption={confirmResumption} />
-
-      {schedule.year === undefined ? (
-        <EmptyState title={t("schedule.noYear.title")} text={t("schedule.noYear.text")} action={<Link className={styles.textLink} to="/settings">{t("schedule.noYear.action")}</Link>} />
-      ) : schedule.subjects.length === 0 && !hasCourses ? (
-        <EmptyState title={t("schedule.noSubjects.title")} text={t("schedule.noSubjects.text")} action={<Link className={styles.textLink} to="/subjects">{t("schedule.noSubjects.action")}</Link>} />
-      ) : (
-        <>
-          <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-            <div className={styles.weekNav}>
-              <button type="button" className={styles.navButton} onClick={() => step(-1)} aria-label={view === "week" ? t("schedule.previousWeek") : t("schedule.previousDay")}>
-                <Icon name="chevron-left" />
-              </button>
-              <div className={styles.weekInfo}>
-                <p className={styles.weekRange}>
-                  <span>{weekRangeLabel(week)}</span>
-                  <WeekBadge letter={week.weekLetter} holiday={isHolidayWeek(schedule.data, week.monday)} onClick={() => setPanel({ kind: "weekLetter" })} />
-                </p>
-                <p className={styles.weekNumber}>{t("schedule.weekNumber", { n: week.weekNumber })}</p>
-              </div>
-              <button type="button" className={styles.navButton} onClick={() => step(1)} aria-label={view === "week" ? t("schedule.nextWeek") : t("schedule.nextDay")}>
-                <Icon name="chevron-right" />
-              </button>
+      <div className={styles.head}>
+        <h1 id="page-title" className={styles.srOnly}>{t("nav.schedule")}</h1>
+        <div className={styles.top}>
+          <div className={styles.topMain}>
+            <div className={styles.segmented} data-view={view} role="group" aria-label={t("schedule.view.label")}>
+              <i aria-hidden="true" />
+              <button type="button" aria-pressed={view === "day"} onClick={() => setView("day")}>{t("schedule.view.day")}</button>
+              <button type="button" aria-pressed={view === "week"} onClick={() => setView("week")}>{t("schedule.view.week")}</button>
             </div>
-            {chosen !== undefined && (
-              <div className={styles.todayRow}>
-                <Button variant="ghost" onClick={() => setChosen(undefined)}>{t("schedule.backToToday")}</Button>
-              </div>
-            )}
-
-            {view === "week" ? (
-              <WeekGrid week={week} now={moment} teachers={schedule.allTeachers} onOpen={(item, day) => setPanel({ kind: "detail", item, date: day })} />
-            ) : (
-              <DayView week={week} date={shownDate} now={moment} teachers={schedule.allTeachers} onSelectDay={goTo} onOpen={(item) => setPanel({ kind: "detail", item, date: shownDate })} />
-            )}
+            {view === "week" && <WeekBadge letter={week.weekLetter} holiday={isHolidayWeek(schedule.data, week.monday)} onClick={() => setPanel({ kind: "weekLetter" })} />}
           </div>
-          <p className={styles.swipeHint}>{view === "week" ? t("schedule.swipeWeek") : t("schedule.swipeDay")}</p>
-
-          {/* Sans cours, il y a forcément des matières (sinon l'état « aucune matière ») : ajout possible */}
-          {!hasCourses && addCourse !== undefined && (
-            <EmptyState title={t("schedule.empty.title")} text={t("schedule.empty.text")} action={<Button onClick={addCourse}>{t("course.add")}</Button>} />
+          <Actions onAdd={addCourse} />
+        </div>
+        <div className={styles.titleRow}>
+          <FittedTitle text={view === "week" ? weekRangeLabel(week) : longDate(shownDate)} />
+          {view === "week" && (
+            <>
+              <button type="button" className={styles.round} onClick={() => step(-1)} aria-label={t("schedule.previousWeek")}><Icon name="chevron-left" /></button>
+              <button type="button" className={styles.round} onClick={() => step(1)} aria-label={t("schedule.nextWeek")}><Icon name="chevron-right" /></button>
+            </>
           )}
-        </>
-      )}
+        </div>
+      </div>
+      <DayStrip ref={strip} days={week.days} today={today} selected={view === "day" ? shownDate : undefined} onOpen={openDay} />
+      <div className={styles.stage}>
+        {view === "week" ? (
+          <div className={styles.weekPane} data-shrinks-bar="" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+            {notices}
+            {week.days.every((d) => d.schedule.kind === "outsideYear") && <p className={styles.dayNote}>{t("schedule.outsideYearWeek")}</p>}
+            {empty ?? <WeekGrid week={week} now={moment} teachers={schedule.allTeachers} onOpen={openDetail} />}
+          </div>
+        ) : (
+          <DayView
+            handle={pager}
+            week={week}
+            date={shownDate}
+            now={moment}
+            teachers={schedule.allTeachers}
+            notices={notices}
+            empty={empty}
+            onSelectDay={goTo}
+            onProgress={(position) => strip.current?.style.setProperty("--at", String(position))}
+            onOpen={openDetail}
+          />
+        )}
+      </div>
 
       {panel?.kind === "detail" && (
         <CourseDetail
@@ -273,7 +286,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           onEditHomework={(homework) => setPanel({ kind: "homework", item: panel.item, date: panel.date, homework })}
           onEdit={() => setPanel({ kind: "form", course: panel.item.course })}
           onMove={() => setPanel({ kind: "move", item: panel.item, date: sessionDateOf(panel.item, panel.date) })}
-          onDelete={() => setPanel({ kind: "delete", course: panel.item.course })}
+          onDelete={() => void remove(panel.item.course)}
         />
       )}
       {panel?.kind === "homework" && (
@@ -331,18 +344,6 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
           }}
         />
       )}
-      {panel?.kind === "delete" && (
-        <ConfirmDialog
-          open
-          danger
-          title={t("course.delete.title", { name: subjectName(subjectOf(schedule, panel.course)) })}
-          message={t("course.delete.text")}
-          confirmLabel={t("course.delete.confirm")}
-          busyLabel={t("course.delete.busy")}
-          onConfirm={() => remove(panel.course)}
-          onCancel={close}
-        />
-      )}
       {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
     </>
   );
@@ -375,13 +376,81 @@ function subjectOf(schedule: ScheduleData, course: Course): Subject {
 }
 
 function WeekBadge({ letter, holiday, onClick }: { letter: "A" | "B" | null; holiday: boolean; onClick: () => void }) {
-  const label = holiday ? t("schedule.week.holiday") : letter === null ? t("schedule.week.unknown") : t("schedule.week.letter", { letter });
+  const [label, short] = holiday
+    ? [t("schedule.week.holiday"), t("schedule.week.holiday")]
+    : letter === null
+      ? [t("schedule.week.unknown"), t("schedule.week.unknownShort")]
+      : [t("schedule.week.letter", { letter }), t("schedule.week.letterShort", { letter })];
   return (
-    <button type="button" className={letter === null && !holiday ? `${styles.badge} ${styles.badgeUnknown}` : styles.badge} onClick={onClick} aria-label={t("schedule.week.change", { label })}>
-      {label}
+    <button type="button" className={styles.badge} onClick={onClick}>
+      <span className={styles.srOnly}>{t("schedule.week.change", { label })}</span>
+      <span aria-hidden="true">{short}</span>
     </button>
   );
 }
+
+/** Titre toujours sur une ligne : réduit s'il est plus large que sa place (texte agrandi, petit écran). */
+function FittedTitle({ text }: { text: string }) {
+  const box = useRef<HTMLHeadingElement>(null);
+  const line = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const h = box.current as HTMLHeadingElement;
+    const span = line.current as HTMLSpanElement;
+    const fit = () => {
+      const k = h.clientWidth / (span.offsetWidth || 1); // offsetWidth ignore la réduction déjà appliquée
+      span.style.transform = k < 1 ? `scale(${k.toFixed(3)})` : "";
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(h);
+    observer.observe(span);
+    return () => observer.disconnect();
+  }, [text]);
+  return <h2 ref={box} className={styles.dateTitle}><span ref={line}>{text}</span></h2>;
+}
+
+interface DayStripProps {
+  days: readonly WeekDay[];
+  today: LocalDate;
+  /** Jour affiché ; absent en vue semaine, où aujourd'hui est marqué. */
+  selected: LocalDate | undefined;
+  onOpen: (date: LocalDate, index: number) => void;
+}
+
+/** Jours de la semaine ; le fond noir suit le doigt (--at, voir DayView). */
+const DayStrip = forwardRef<HTMLDivElement, DayStripProps>(function DayStrip({ days, today, selected, onOpen }, ref) {
+  const marked = days.findIndex((d) => d.date === (selected ?? today));
+  return (
+    <div
+      ref={ref}
+      className={selected === undefined ? `${styles.strip} ${styles.stripWeek}` : styles.strip}
+      style={{ "--n": days.length, ...(selected === undefined ? { "--at": marked } : {}) } as CSSProperties}
+      role="group"
+      aria-label={t("schedule.days")}
+    >
+      {marked >= 0 && <i className={styles.dot} aria-hidden="true" />}
+      {days.map((d, i) => {
+        const short = weekdayLabel(d.weekday, "medium");
+        const number = Number(d.date.slice(8, 10));
+        return (
+          <button
+            key={d.date}
+            type="button"
+            className={i === marked ? styles.marked : undefined}
+            {...(selected === undefined ? {} : { "aria-pressed": i === marked })}
+            {...(d.date === today ? { "aria-current": "date" as const } : {})}
+            // Commence par le texte visible (WCAG 2.5.3, commande vocale), puis la date complète
+            aria-label={`${short} ${String(number)} (${dayLabelOf(d.date)})`}
+            onClick={() => onOpen(d.date, i)}
+          >
+            <small aria-hidden="true">{short}</small>
+            <span aria-hidden="true">{number}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+});
 
 interface NoticesProps {
   schedule: ScheduleData;

@@ -47,4 +47,4 @@
 .reminderBody { flex: 1; min-width: 0; }
 .reminderTitle { font-weight: 700; }
 .reminderActions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; }
-.reminderLink { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 16px; border-radius: 14px; background: var(--color-accent-fill); color: #fff; font-weight: 700; }
+.reminderLink { display: inline-flex; align-items: center; min-height: var(--tap-min); padding: 0 16px; border-radius: 14px; background: var(--color-accent-fill); color: var(--color-on-accent); font-weight: 700; }

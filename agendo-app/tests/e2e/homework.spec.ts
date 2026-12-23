@@ -285,10 +285,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await box(page, "Exercices p. 52").click();
     await expect(toast).toContainText("fait.");
     await page.getByRole("link", { name: "Horaire" }).click();
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-    const [t2, n2] = [must(await toast.boundingBox()), must(await nav.boundingBox())];
-    expect(overlaps(t2, n2), "message sur la barre d'onglets (sans bouton « ＋ »)").toBe(false);
-    expect(n2.y - (t2.y + t2.height)).toBeLessThan(30);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaire");
+    const gap = async () => must(await nav.boundingBox()).y - must(await toast.boundingBox()).y - must(await toast.boundingBox()).height;
+    // Le message descend (0,2 s) une fois l'onglet affiché : on attend sa place finale
+    await expect.poll(gap).toBeLessThan(30);
+    expect(await gap(), "message sur la barre d'onglets (sans bouton « ＋ »)").toBeGreaterThanOrEqual(0);
   });
 }
 

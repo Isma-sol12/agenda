@@ -1,37 +1,22 @@
-/* Barre d'onglets du bas « Encre et ardoise » : fond opaque, onglet actif en encre, compteur rouge */
+/* Barre d'onglets flottante : noire dans les deux thèmes, onglet actif dans une pastille blanche (positions : TabBar.tsx).
+   Couleurs et police propres : la barre est la même sur tous les écrans. */
 .bar {
-  position: fixed;
-  z-index: 30;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  min-height: var(--tabbar-height);
-  /* Sur grand écran, les onglets restent groupés au-dessus du contenu (max 720 px),
-     le fond occupe toute la largeur comme sur téléphone */
-  padding: 8px max(4px, calc((100% - var(--content-max-width)) / 2)) calc(env(safe-area-inset-bottom) + 10px);
-  display: flex;
-  justify-content: space-around;
-  align-items: flex-start;
-  background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: fixed; z-index: 30; bottom: calc(20px + env(safe-area-inset-bottom)); height: 64px;
+  left: max(16px, calc((100% - 480px) / 2)); right: max(16px, calc((100% - 480px) / 2));
+  border-radius: 32px; background: #171717; color: #b9b9be; font-family: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  transition: clip-path 0.4s var(--ease), transform 0.4s var(--ease);
 }
-.tab {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  min-width: var(--tap-min);
-  min-height: var(--tap-min);
-  width: 70px;
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  color: var(--color-text-muted);
-  text-decoration: none;
-}
-.pill { position: relative; padding: 3px 16px; display: grid; place-items: center; }
-/* Compteur : rouge « stylo du prof », texte de la couleur du fond (contraste AA dans les deux thèmes) */
-.count { position: absolute; top: -3px; right: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font-size: 11px; font-weight: var(--weight-bold); line-height: 17px; text-align: center; color: var(--color-bg); background: var(--color-danger); }
+:global(:root[data-theme="dark"]) .bar { background: #262628; }
+.tab, .thumb { position: absolute; left: 0; top: 8px; height: 48px; border-radius: 24px; transition: transform 0.4s var(--ease), color 0.2s; }
+.tab { width: 44px; color: inherit; text-decoration: none; }
+.tab:focus-visible { outline: 2px solid #fff; outline-offset: 0; border-radius: 24px; }
+.thumb { width: var(--open); background: #fff; transform: translateX(var(--x)); }
+.icon { position: absolute; left: 11px; top: 13px; width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.label { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); font-size: 15px; font-weight: 600; line-height: 1.2; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
+.active { width: var(--open); color: #171717; }
+.active:focus-visible { outline-color: #171717; outline-offset: -4px; }
+.active .label { opacity: 1; transition: opacity 0.25s 0.12s; }
+/* Compteur, au coin de l'icône */
+.count { position: absolute; left: 24px; top: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 17px; text-align: center; color: #171717; background: #ff8f87; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.icon { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.active { color: var(--color-accent); }
-.active .icon { stroke-width: 2.4; }

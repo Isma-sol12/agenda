@@ -7,3 +7,8 @@
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 24px) var(--space-page) calc(var(--tabbar-height) + 24px);
 }
+/* Horaire : l'écran entier, l'en-tête reste en place et seuls les cours défilent. En dessous de 440 px de haut
+   (téléphone couché), la page défile en entier. */
+.main:has([data-look="horaire"]) { display: flex; flex-direction: column; height: 100dvh; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 16px) 0 0; }
+.main:has([data-look="horaire"]) > * { flex: none; margin-inline: var(--space-page); }
+.main > [data-look="horaire"] { flex: 1 0 440px; margin-inline: 0; min-height: 0; }

@@ -6,6 +6,7 @@
    matière d'un cours (D13) puis « Annuler » (liens rétablis, complet ou
    partiel), suppression du cours puis « Annuler » (D14).
    ========================================================= */
+import { hold } from "../../../tests/fixtures/hold";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -27,7 +28,7 @@ import { courseLabel } from "./HomeworkForm";
 /** Lundi 30 novembre 2026, 8h20 (heure de l'appareil). */
 const MONDAY = new Date(2026, 10, 30, 8, 20);
 const d = (s: string) => s as LocalDate;
-const MATHS_MONDAY = /^Mathématiques\b.*, lundi 30 nov\.$/;
+const MATHS_MONDAY = /^Math(?:s|ématiques)\b.*, lundi 30 nov\.$/;
 const FRENCH_TUESDAY = /^Français\b.*, mardi 1 déc\.$/;
 const LINKED = "Lié au cours du lundi 8h00.";
 const quota = () => new DOMException("plein", "QuotaExceededError");
@@ -38,7 +39,7 @@ afterEach(() => {
 
 function renderPage(db: ReadyDatabase, page: "schedule" | "homework" = "schedule") {
   return render(
-    <MemoryRouter initialEntries={[page === "schedule" ? "/schedule" : "/homework"]}>
+    <MemoryRouter initialEntries={[page === "schedule" ? "/schedule?view=week" : "/homework"]}>
       <DatabaseProvider opening={Promise.resolve(db)}>
         <ClockProvider now={() => MONDAY}>
           <ToastProvider>{page === "schedule" ? <SchedulePage /> : <HomeworkPage />}</ToastProvider>
@@ -397,8 +398,7 @@ describe("cours : changement de matière (D13) et suppression (D14)", () => {
     const { db, ids } = await device();
     renderPage(db);
     await openDetail(MATHS_MONDAY);
-    await userEvent.click(screen.getByRole("button", { name: "Supprimer le cours" }));
-    await userEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Supprimer" }));
+    await hold(screen.getByRole("button", { name: "Maintenir pour supprimer" }));
     await screen.findByText("Cours de Mathématiques supprimé.");
     const kept = must(await db.repositories.homework.get(ids.linkedHomework.id));
     expect(kept).not.toHaveProperty("courseId");

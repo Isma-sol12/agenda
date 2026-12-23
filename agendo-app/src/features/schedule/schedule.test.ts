@@ -1,4 +1,4 @@
-/* Logique de l'onglet Horaire : semaine, jour, placement, pauses, minuit, heure d'été/hiver */
+/* Logique de l'onglet Horaire : semaine, jour, carte du moment, cases, minuit, heure d'été/hiver */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { make, must } from "../../../tests/fixtures/domain";
 import { emptyDataset, type Dataset } from "../../domain/dataset";
@@ -6,33 +6,24 @@ import type { LocalDate, LocalTime } from "../../domain/schemas/common";
 import { localDateOf } from "../../domain/dates";
 import { localTimeOf } from "../../domain/times";
 import { daySchedule, type ScheduledCourse } from "../../services/queries/schedule";
-import { statusClass } from "./status-class";
 import {
   courseBadges,
   blockLabel,
   courseLabel,
   courseLine,
   coursesOf,
-  dayEntries,
+  dayCells,
   dayInWeek,
   dayLabelOf,
   exceptionSummary,
   itemKey,
+  longDate,
   moveWarnings,
   sessionDateOf,
-  DAY_MIN_WIDTH,
-  gridBounds,
-  gridMarks,
-  HOURS_COLUMN,
-  COLUMN_GAP,
-  LANE_MIN_WIDTH,
-  weekColumns,
-  isoWeekNumber,
-  nowPosition,
   patternLabel,
-  placeCourses,
   roomOf,
   shortDate,
+  splitDay,
   teacherOf,
   timingOf,
   weekdayLabel,
@@ -62,32 +53,26 @@ function dataset(extra: Partial<Dataset> = {}) {
 describe("textes", () => {
   it("jours, dates courtes, semaines", () => {
     expect(weekdayLabel(1)).toBe("Lu");
+    expect(weekdayLabel(1, "medium")).toBe("lun.");
     expect(weekdayLabel(7, "long")).toBe("dimanche");
+    expect(longDate(d("2026-12-01"))).toBe("Mardi 1er décembre");
+    expect(longDate(d("2026-12-31"))).toBe("Jeudi 31 décembre");
     expect(shortDate(d("2026-11-30"))).toBe("30 nov.");
     expect(shortDate(d("2027-01-04"))).toBe("4 janv.");
     expect(patternLabel("AB")).toBe("Toutes les semaines");
     expect(patternLabel("B")).toBe("Semaine B");
     expect(weekdayOf(d("2026-12-06"))).toBe(7);
   });
-
-  it("numéro de semaine ISO, y compris autour du Nouvel An", () => {
-    expect(isoWeekNumber(d("2026-11-30"))).toBe(49);
-    expect(isoWeekNumber(d("2026-12-31"))).toBe(53); // 2026 a 53 semaines
-    expect(isoWeekNumber(d("2027-01-03"))).toBe(53);
-    expect(isoWeekNumber(d("2027-01-04"))).toBe(1);
-    expect(isoWeekNumber(d("2025-12-29"))).toBe(1); // semaine 1 de 2026
-  });
 });
 
 describe("semaine", () => {
-  it("lundi à vendredi, numéro, période affichée, lettre inconnue", () => {
+  it("lundi à vendredi, période affichée, lettre inconnue", () => {
     const { data } = dataset();
     const week = weekView(data, d("2026-12-03"));
     expect(week.monday).toBe("2026-11-30");
     expect(week.days.map((x) => x.date)).toEqual(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]);
-    expect(week.weekNumber).toBe(49);
     expect(week.weekLetter).toBeNull();
-    expect(weekRangeLabel(week)).toBe("30 nov. – 4 déc.");
+    expect(weekRangeLabel(week)).toBe("30 nov. au 4 déc.");
     expect(coursesOf(must(week.days[1]).schedule).map((c) => c.start)).toEqual(["08:15", "10:10"]);
   });
 
@@ -111,7 +96,7 @@ describe("semaine", () => {
     const saturday = make.course({ yearId: year.id, subjectId: maths.id, weekday: 6, start: "09:00", end: "10:00" });
     const week = weekView({ ...data, courses: [...data.courses, saturday] }, d("2026-12-01"));
     expect(week.days.map((x) => x.weekday)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(weekRangeLabel(week)).toBe("30 nov. – 5 déc.");
+    expect(weekRangeLabel(week)).toBe("30 nov. au 5 déc.");
   });
 
   it("jour montré : le jour demandé s'il est dans la semaine, sinon lundi", () => {
@@ -151,103 +136,48 @@ describe("moment d'un cours (fini, en cours, à venir)", () => {
   });
 });
 
-describe("vue jour : pauses", () => {
-  it("pause affichée à partir de 10 minutes, pas pour un simple changement de salle", () => {
-    const { data } = dataset();
-    const courses = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule);
-    const entries = dayEntries(courses);
-    expect(entries.map((e) => e.kind)).toEqual(["course", "break", "course"]);
-    expect(entries[1]).toEqual({ kind: "break", start: "09:50", end: "10:10", minutes: 20 });
-    const close = [{ ...must(courses[0]), start: tm("08:00"), end: tm("08:45") }, { ...must(courses[1]), start: tm("08:50"), end: tm("09:35") }];
-    expect(dayEntries(close).map((e) => e.kind)).toEqual(["course", "course"]);
+describe("vue jour : ce qui compte maintenant, la suite, le passé", () => {
+  const { data } = dataset();
+  const [geo, maths] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
+  const tuesday = d("2026-12-01");
+  const at = (time: string, courses = [geo, maths], date = tuesday) => {
+    const split = splitDay(courses, tuesday, { date, time: tm(time) });
+    return [split.first?.start, split.next.map((c) => c.start), split.done.map((c) => c.start)];
+  };
+
+  it("cours en cours, sinon le prochain ; journée finie : tout est passé ; autre jour : le premier cours", () => {
+    expect(at("07:00")).toEqual(["08:15", ["10:10"], []]);
+    expect(at("09:49")).toEqual(["08:15", ["10:10"], []]);
+    expect(at("09:50")).toEqual(["10:10", [], ["08:15"]]); // pendant la pause : le suivant
+    expect(at("11:45")).toEqual([undefined, [], ["08:15", "10:10"]]);
+    expect(at("23:00", [geo, maths], d("2026-11-30"))).toEqual(["08:15", ["10:10"], []]);
+    expect(at("08:00", [])).toEqual([undefined, [], []]);
   });
 
-  it("cours qui se chevauchent : la pause part de la fin la plus tardive", () => {
-    const { data } = dataset();
-    const [a, b] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
-    const long = { ...a, start: tm("08:00"), end: tm("12:00") };
-    const inside = { ...b, start: tm("09:00"), end: tm("10:00") };
-    const after = { ...b, start: tm("12:30"), end: tm("13:00") };
-    expect(dayEntries([long, inside, after]).filter((e) => e.kind === "break")).toEqual([{ kind: "break", start: "12:00", end: "12:30", minutes: 30 }]);
+  it("un cours annulé n'est jamais la grande carte, mais reste dans la liste", () => {
+    const cancelled = { ...geo, status: "cancelled" as const };
+    expect(at("08:20", [cancelled, maths])).toEqual(["10:10", ["08:15"], []]);
+    expect(at("08:20", [cancelled])).toEqual([undefined, ["08:15"], []]);
   });
 });
 
-describe("vue semaine : placement", () => {
-  it("bornes à l'heure pleine ; cadre par défaut sans cours", () => {
-    const { data } = dataset();
-    const week = weekView(data, d("2026-12-01"));
-    expect(gridBounds(week.days)).toEqual({ start: 480, end: 720 });
-    expect(gridBounds(weekView(emptyDataset(), d("2026-12-01")).days)).toEqual({ start: 480, end: 1020 });
-  });
-
-  it("hauteur proportionnelle à la durée ; repères aux débuts des cours", () => {
-    const { data } = dataset();
-    const week = weekView(data, d("2026-12-01"));
-    const bounds = gridBounds(week.days);
-    const placed = placeCourses(coursesOf(must(week.days[1]).schedule), bounds);
-    expect(placed[0]).toMatchObject({ top: 15 / 240, height: 95 / 240, lane: 0, lanes: 1 });
-    expect(gridMarks(week.days, bounds)).toEqual([
-      { label: "8h15", top: 15 / 240 },
-      { label: "10h10", top: 130 / 240 },
-    ]);
-  });
-
-  it("cours qui se chevauchent : côte à côte ; colonne libérée ensuite", () => {
+describe("vue semaine : cases", () => {
+  it("matin et après-midi séparés à 13h00 ; cours à la même heure dans la même case", () => {
     const { data } = dataset();
     const [a, b] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
-    const list = [
-      { ...a, start: tm("08:00"), end: tm("10:00") },
-      { ...b, start: tm("08:30"), end: tm("09:00") },
-      { ...b, start: tm("09:15"), end: tm("09:45") },
-      { ...a, start: tm("11:00"), end: tm("12:00") },
-    ];
-    const placed = placeCourses(list, { start: 480, end: 720 });
-    expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 2], [1, 2], [1, 2], [0, 1]]);
+    const starts = (cells: ScheduledCourse[][]) => cells.map((cell) => cell.map((c) => c.start));
+    const list = [a, { ...b, start: tm("08:15") }, { ...b, start: tm("12:59") }, { ...a, start: tm("13:00") }, { ...b, start: tm("14:00") }];
+    const cells = dayCells(list);
+    expect(starts(cells.morning)).toEqual([["08:15", "08:15"], ["12:59"]]);
+    expect(starts(cells.afternoon)).toEqual([["13:00"], ["14:00"]]);
+    expect(dayCells([])).toEqual({ morning: [], afternoon: [] });
   });
 
-  it("durée réelle conservée : un cours de 10 minutes est dessiné sur 10 minutes, sans bousculer ses voisins", () => {
+  it("période de la semaine : le mois n'est écrit qu'une fois s'il ne change pas ; « 1er »", () => {
     const { data } = dataset();
-    const [a, b] = coursesOf(must(weekView(data, d("2026-12-01")).days[1]).schedule) as [ScheduledCourse, ScheduledCourse];
-    const list = [
-      { ...a, start: tm("10:00"), end: tm("10:10") },
-      { ...b, start: tm("10:20"), end: tm("10:35") },
-      { ...a, start: tm("10:50"), end: tm("11:20") },
-    ];
-    const placed = placeCourses(list, { start: 480, end: 720 });
-    expect(placed.map((p) => [p.lane, p.lanes])).toEqual([[0, 1], [0, 1], [0, 1]]); // aucun chevauchement réel : pleine largeur
-    expect(placed.map((p) => p.height)).toEqual([10 / 240, 15 / 240, 30 / 240]);
-    expect(placed.map((p) => p.item.end)).toEqual(["10:10", "10:35", "11:20"]);
-  });
-
-  it("bornes de la grille : de l'heure pleine du premier début à l'heure pleine de la dernière fin réelle", () => {
-    const { data, year, maths } = dataset();
-    const late = make.course({ yearId: year.id, subjectId: maths.id, weekday: 3, start: "15:50", end: "16:00" });
-    const week = weekView({ ...data, courses: [...data.courses, late] }, d("2026-12-01"));
-    expect(gridBounds(week.days)).toEqual({ start: 480, end: 960 });
-  });
-
-  it("colonnes : cinq jours égaux, un jour à plusieurs cours côte à côte plus large, au-delà de cinq jours défilement", () => {
-    // cinq jours sans cours simultanés : largeur égale, pas de défilement forcé
-    const five = weekColumns([1, 1, 1, 1, 1]);
-    expect(five.template).toBe(`${HOURS_COLUMN}px ${Array(5).fill(`minmax(${DAY_MIN_WIDTH}px, 1fr)`).join(" ")}`);
-    expect(five.minWidth).toBe(HOURS_COLUMN + 5 * DAY_MIN_WIDTH + 5 * COLUMN_GAP);
-    expect(five.minWidth).toBeLessThanOrEqual(300); // tient dans un iPhone SE sans défiler
-    // trois cours côte à côte un jour : ce jour prend 3 × la largeur d'un cours, les autres gardent leur minimum
-    const lanes = weekColumns([1, 2, 3, 1, 1]);
-    expect(lanes.template).toContain(`minmax(${2 * LANE_MIN_WIDTH}px, 2fr)`);
-    expect(lanes.template).toContain(`minmax(${3 * LANE_MIN_WIDTH}px, 3fr)`);
-    expect(lanes.minWidth).toBe(HOURS_COLUMN + 3 * DAY_MIN_WIDTH + 5 * LANE_MIN_WIDTH + 5 * COLUMN_GAP);
-    // sept jours : chaque jour a au moins la largeur d'un cours lisible, la grille défile
-    const seven = weekColumns([1, 1, 1, 1, 1, 1, 1]);
-    expect(seven.template).toBe(`${HOURS_COLUMN}px ${Array(7).fill(`minmax(${LANE_MIN_WIDTH}px, 1fr)`).join(" ")}`);
-    expect(seven.minWidth).toBe(HOURS_COLUMN + 7 * LANE_MIN_WIDTH + 7 * COLUMN_GAP);
-    expect(seven.minWidth).toBeGreaterThan(370);
-  });
-
-  it("ligne « maintenant » seulement dans la grille", () => {
-    expect(nowPosition(tm("10:00"), { start: 480, end: 720 })).toBe(0.5);
-    expect(nowPosition(tm("07:59"), { start: 480, end: 720 })).toBeUndefined();
-    expect(nowPosition(tm("12:01"), { start: 480, end: 720 })).toBeUndefined();
+    expect(weekRangeLabel(weekView(data, d("2026-12-08")))).toBe("7 au 11 déc.");
+    expect(weekRangeLabel(weekView(data, d("2027-02-01")))).toBe("1er au 5 févr.");
+    expect(weekRangeLabel(weekView(data, d("2026-12-31")))).toBe("28 déc. au 1er janv.");
   });
 });
 
@@ -297,7 +227,6 @@ describe("changement d'heure (été/hiver) et minuit, à l'heure de Genève", ()
     const { data } = dataset();
     const monday = weekView(data, localDateOf(new Date("2027-03-29T06:00:00Z")));
     expect(monday.monday).toBe("2027-03-29");
-    expect(monday.weekNumber).toBe(13);
   });
 
   it("passage à l'heure d'hiver : 2h00 → 2h00 une deuxième fois ; même jour, cours aux mêmes heures", () => {
@@ -348,12 +277,6 @@ describe("cours déplacé vers un autre jour", () => {
     expect(itemKey(here)).toBe(`${base.courses.maths.id}:${exception.id}`);
     expect(sessionDateOf(away, d("2026-12-01"))).toBe("2026-12-01");
     expect(sessionDateOf(here, d("2026-12-03"))).toBe("2026-12-01");
-  });
-  it("classes d'affichage selon l'état", () => {
-    const classes = (["scheduled", "moved", "cancelled", "movedAway", "movedHere"] as const).map((status) => statusClass({ status }));
-    expect(classes[0]).toBe("");
-    expect(classes[1]).toBe(classes[4]);
-    expect(new Set(classes.slice(1, 4)).size).toBe(3);
   });
   it("samedi : la semaine affiche le samedi quand un cours y est déplacé", () => {
     const saturday = make.courseException({ courseId: base.courses.maths.id, date: "2026-12-01", kind: "moved", newDate: "2026-12-05" });
