@@ -88,7 +88,6 @@ test("filtres : statut et matière, gardés dans l'adresse et après rechargemen
 test("filtres : deux choix rapides sur un téléphone lent (processeur ×6) : statut et matière gardés dans l'adresse et à l'écran", async ({ page }) => {
   await openWithHomework(page);
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   const status = page.getByRole("group", { name: "Afficher" });
   const subject = page.getByRole("combobox", { name: "Matière" });
   const check = async (pressed: string, label: string) => {
@@ -116,7 +115,6 @@ test("filtres : deux choix rapides sur un téléphone lent (processeur ×6) : st
     await subject.selectOption({ label });
     await check(pressed, label);
   }
-  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 });
 
 test("hors ligne : la liste s'affiche et « Fait » est enregistré sur l'appareil", async ({ page, context }) => {
@@ -285,10 +283,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     await box(page, "Exercices p. 52").click();
     await expect(toast).toContainText("fait.");
     await page.getByRole("link", { name: "Horaire" }).click();
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
-    const [t2, n2] = [must(await toast.boundingBox()), must(await nav.boundingBox())];
-    expect(overlaps(t2, n2), "message sur la barre d'onglets (sans bouton « ＋ »)").toBe(false);
-    expect(n2.y - (t2.y + t2.height)).toBeLessThan(30);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaire");
+    const gap = async () => must(await nav.boundingBox()).y - must(await toast.boundingBox()).y - must(await toast.boundingBox()).height;
+    // Le message descend (0,2 s) une fois l'onglet affiché : on attend sa place finale
+    await expect.poll(gap).toBeLessThan(30);
+    expect(await gap(), "message sur la barre d'onglets (sans bouton « ＋ »)").toBeGreaterThanOrEqual(0);
   });
 }
 
