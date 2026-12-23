@@ -88,6 +88,7 @@ test("filtres : statut et matière, gardés dans l'adresse et après rechargemen
 test("filtres : deux choix rapides sur un téléphone lent (processeur ×6) : statut et matière gardés dans l'adresse et à l'écran", async ({ page }) => {
   await openWithHomework(page);
   const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 6 });
   const status = page.getByRole("group", { name: "Afficher" });
   const subject = page.getByRole("combobox", { name: "Matière" });
   const check = async (pressed: string, label: string) => {
@@ -115,6 +116,7 @@ test("filtres : deux choix rapides sur un téléphone lent (processeur ×6) : st
     await subject.selectOption({ label });
     await check(pressed, label);
   }
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
 });
 
 test("hors ligne : la liste s'affiche et « Fait » est enregistré sur l'appareil", async ({ page, context }) => {
