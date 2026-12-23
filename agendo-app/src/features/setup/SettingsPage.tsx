@@ -13,15 +13,18 @@ import { useDatabase } from "../../app/database";
 import { RescueNotice } from "../../app/RescueNotice";
 import { useToday } from "../../app/clock";
 import type { ReadyDatabase } from "../../db/open";
+import type { Theme } from "../../domain/schemas/settings";
 import type { StudentProfile } from "../../domain/schemas/student";
 import { loadCatalog, type ProfileCatalog } from "../../profiles/catalog";
 import { t } from "../../i18n";
 import { Button } from "../../ui/components/Button";
 import { Card } from "../../ui/components/Card";
+import { ChoiceGroup } from "../../ui/components/ChoiceGroup";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
 import { gradeLabel } from "./SchoolFields";
 import { NameSheet, SchoolSheet, SubjectsSheet, YearSheet } from "./SettingsSheets";
+import { settingsInputOf, setupErrorMessage } from "./save";
 import { OTHER_CANTON } from "./setup";
 import { useConfiguration, type Configuration } from "./useConfiguration";
 import { formatWhen } from "../backup/backup";
@@ -91,10 +94,27 @@ function SettingsContent({ db }: { db: ReadyDatabase }) {
     toast.show(t("settings.saved"));
   };
 
+  async function chooseTheme(theme: Theme) {
+    try {
+      // Relus juste avant d'écrire : les autres réglages ne reviennent jamais en arrière
+      await db.repositories.settings.save({ ...settingsInputOf(await db.repositories.settings.get()), theme });
+    } catch (error) {
+      toast.show(setupErrorMessage(error));
+    }
+  }
+
   return (
     <>
       <p className={styles.note}>{t("settings.intro")}</p>
       <div className={styles.settings}>
+        <ChoiceGroup
+          legend={t("settings.theme.title")}
+          variant="chips"
+          options={(["auto", "light", "dark"] as const).map((value) => ({ value, label: t(`settings.theme.${value}`) }))}
+          value={config.settings?.theme ?? "auto"}
+          onChange={(theme) => void chooseTheme(theme)}
+          hint={t("settings.theme.hint")}
+        />
         <Row icon="👋" title={t("settings.name.title")} value={profile.firstName ?? t("settings.name.empty")} action={edit("name", t("settings.name.edit"))} />
         <Row icon="🏫" title={t("settings.school.title")} value={`${school.name} · ${school.detail}`} action={edit("school", t("settings.school.edit"))} />
         <Row

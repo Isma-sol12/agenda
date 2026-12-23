@@ -245,3 +245,10 @@ décrit son portage dans l'app ; elle remplace l'étape 3 et la partie G6 ci-des
 - **Supprimer un cours** : maintenir le bouton 0,9 s (deux appuis au clavier), puis « Annuler » possible.
 - **Texte agrandi** : vérifié à 320, 375 et 393 px avec le texte à 100, 125 et 150 % (`week-grid.spec.ts`).
 - **Reste** : essai sur un vrai iPhone (tests faits sous Chromium seulement).
+
+### Mode clair, sombre ou automatique
+
+Réglages, « Apparence » : automatique (comme le téléphone, au départ), clair ou sombre. Le choix vaut pour toute l'app,
+reste sur l'appareil et suit une restauration de sauvegarde. Une copie dans `localStorage` l'applique dès le démarrage
+(`src/app/theme.ts`). Limite : si le choix est contraire au téléphone, le fond du téléphone peut se voir un instant à
+l'ouverture.

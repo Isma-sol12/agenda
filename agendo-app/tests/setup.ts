@@ -20,3 +20,5 @@ globalThis.ResizeObserver = class implements ResizeObserver {
   unobserve() { /* rien à mesurer */ }
   disconnect() { /* rien à mesurer */ }
 };
+// jsdom ne connaît pas les préférences du téléphone : mode clair
+window.matchMedia = (media) => Object.assign(new EventTarget(), { matches: false, media, onchange: null, addListener: () => undefined, removeListener: () => undefined });
