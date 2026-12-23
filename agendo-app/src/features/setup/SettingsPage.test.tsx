@@ -11,7 +11,7 @@ import type { OpenResult, ReadyDatabase } from "../../db/open";
 import type { Color, Icon, LocalDate, Timestamp } from "../../domain/schemas/common";
 import { loadCatalog } from "../../profiles/catalog";
 import { ToastProvider } from "../../ui/components/Toast";
-import { completeSetup, type SetupDraft } from "./save";
+import { completeSetup, setupErrorMessage, type SetupDraft } from "./save";
 import { schoolSummary, SettingsPage } from "./SettingsPage";
 
 /** Valeur attendue (échoue clairement si elle manque). */
@@ -119,6 +119,26 @@ describe("Réglages : sauvegarde (étape 3.2)", () => {
     const schedule = row("Horaire et vacances");
     expect(schedule).toHaveTextContent("Semaine A/B, plages horaires, vacances");
     expect(within(schedule).getByRole("link", { name: "Ouvrir : horaire et vacances" })).toHaveAttribute("href", "/schedule/settings");
+  });
+});
+
+describe("Réglages : apparence", () => {
+  it("automatique au départ ; choisir Sombre l'enregistre sans toucher aux autres réglages", async () => {
+    const db = await configured();
+    const before = await db.repositories.settings.get();
+    const group = within(screen.getByRole("group", { name: "Apparence" }));
+    expect(group.getByRole("radio", { name: "Automatique" })).toBeChecked();
+    await userEvent.click(group.getByRole("radio", { name: "Sombre" }));
+    await waitFor(() => expect(group.getByRole("radio", { name: "Sombre" })).toBeChecked());
+    expect(await db.repositories.settings.get()).toMatchObject({ theme: "dark", language: "fr", currentYearId: must(before).currentYearId });
+  });
+  it("enregistrement impossible : un message, et le choix affiché reste celui qui est enregistré", async () => {
+    const db = await configured();
+    vi.spyOn(db.repositories.settings, "save").mockRejectedValueOnce(new Error("disque"));
+    const group = within(screen.getByRole("group", { name: "Apparence" }));
+    await userEvent.click(group.getByRole("radio", { name: "Clair" }));
+    expect(await screen.findByText(setupErrorMessage(new Error("disque")))).toBeInTheDocument();
+    expect(group.getByRole("radio", { name: "Automatique" })).toBeChecked();
   });
 });
 

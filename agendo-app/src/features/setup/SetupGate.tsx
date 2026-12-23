@@ -10,9 +10,10 @@
    Une configuration interrompue reprend les réponses déjà enregistrées.
    À la fin, le stockage persistant est demandé au navigateur.
    ========================================================= */
-import { Fragment, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useDatabase } from "../../app/database";
+import { setTheme } from "../../app/theme";
 import type { ReadyDatabase } from "../../db/open";
 import type { Language } from "../../domain/schemas/settings";
 import { loadCatalog } from "../../profiles/catalog";
@@ -55,6 +56,11 @@ function ReadyGate({ db, children }: { db: ReadyDatabase; children: ReactNode })
   const catalog = useMemo(() => loadCatalog(), []);
   const navigate = useNavigate();
   const toast = useToast();
+  const theme = state.status === "ready" ? (state.data.settings?.theme ?? "auto") : undefined;
+  // Réglages, restauration d'une sauvegarde ou autre onglet : le thème suit toujours ce qui est enregistré
+  useEffect(() => {
+    if (theme !== undefined) setTheme(theme);
+  }, [theme]);
 
   if (state.status === "loading") return <Opening />;
   if (state.status === "error") {

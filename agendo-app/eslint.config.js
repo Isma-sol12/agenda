@@ -111,4 +111,9 @@ export default tseslint.config(
     files: ["*.config.{js,ts}", "scripts/**/*.mjs", "tests/e2e/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
+  {
+    // Scripts chargés tels quels par la page
+    files: ["public/**/*.js"],
+    languageOptions: { globals: globals.browser },
+  },
 );

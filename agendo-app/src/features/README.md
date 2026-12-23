@@ -76,12 +76,12 @@ Règles des devoirs :
 | `setup.ts` | Logique pure : choix (cantons, types, établissements, degrés), contrôles (prénom, école, année, périodes), résumé honnête des règles, découpage proposé des périodes, matières du catalogue |
 | `save.ts` | `completeSetup()` : tout le premier lancement en **une** transaction ; `updateProfile()` (prénom ou école, le reste du profil gardé, `expectedRev`) ; `setCurrentYear()` ; messages d'erreur |
 | `useConfiguration.ts` | Profil, réglages, année affichée et ses périodes, matières, relus après chaque écriture |
-| `SetupGate.tsx` | Base prête et configuration non terminée → premier lancement en plein écran ; sinon l'application. Reprend les réponses déjà enregistrées |
+| `SetupGate.tsx` | Base prête et configuration non terminée → premier lancement en plein écran ; sinon l'application. Reprend les réponses déjà enregistrées ; applique la langue et le thème enregistrés |
 | `Onboarding.tsx` | 6 étapes courtes (prénom facultatif, canton et type, établissement et degré, dates, périodes, matières) ; rien n'est écrit avant « Terminer » |
 | `SchoolFields.tsx` | Champs « école » et carte « Ce qu'Agendo sait de ton école » (statuts réels des règles) |
 | `YearFields.tsx` | Dates de l'année, nombre de périodes (aucun présélectionné), dates de chaque période |
 | `SubjectPicker.tsx` | Matières suggérées et options cochables, personnalisables (nom, couleur, icône) ; matières créées ; jamais de doublon |
-| `SettingsPage.tsx` | Réglages : résumé et modification de chaque partie, sans réinitialiser |
+| `SettingsPage.tsx` | Réglages : apparence (automatique, clair, sombre), résumé et modification de chaque partie, sans réinitialiser |
 | `SettingsSheets.tsx` | Feuilles de modification (prénom, école, année et périodes, ajout de matières) |
 | `Setup.module.css` | Styles (maquette `agendo/01-onboarding.html`) |
 
