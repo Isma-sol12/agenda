@@ -1,0 +1,117 @@
+{
+  "schoolTypeKey": "suisse-generique",
+  "source": "Valeurs d'exemple du fichier cantons/suisse.json : aucune règle n'est vérifiée.",
+  "rules": {
+    "scale": {
+      "min": 100,
+      "max": 600,
+      "step": 50,
+      "passing": 400
+    },
+    "rounding": {
+      "period": {
+        "step": 50,
+        "mode": "halfUp"
+      },
+      "annual": {
+        "step": 10,
+        "mode": "halfUp"
+      },
+      "general": {
+        "step": 10,
+        "mode": "halfUp"
+      }
+    },
+    "aggregation": {
+      "annualFrom": "rounded",
+      "generalFrom": "exact",
+      "subjectWeighting": "equal",
+      "emptyPeriod": "skip",
+      "emptySubject": "skip"
+    }
+  },
+  "generalAverage": {
+    "excludedCatalogKeys": []
+  },
+  "periodTemplate": {
+    "count": 2,
+    "weights": [
+      100,
+      100
+    ]
+  },
+  "status": {
+    "scale.min": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "scale.max": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "scale.step": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "scale.passing": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "rounding.period.step": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "rounding.period.mode": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "rounding.annual.step": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire (dixième)."
+    },
+    "rounding.annual.mode": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "rounding.general.step": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "rounding.general.mode": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "aggregation.annualFrom": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "aggregation.generalFrom": {
+      "status": "toConfirm",
+      "note": "Valeur d'exemple."
+    },
+    "aggregation.subjectWeighting": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "aggregation.emptyPeriod": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "aggregation.emptySubject": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : valeur provisoire."
+    },
+    "periodComputation": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : moyenne pondérée provisoire."
+    },
+    "generalAverage.excludedCatalogKeys": {
+      "status": "toConfirm",
+      "note": "Absent du fichier : aucune exclusion provisoire."
+    },
+    "periodTemplate": {
+      "status": "toConfirm",
+      "note": "2 semestres d'exemple ; poids absents du fichier : égaux à titre provisoire."
+    }
+  }
+}

@@ -45,6 +45,64 @@ export default tseslint.config(
     },
   },
   {
+    // Modèle de données : sans React, sans stockage ni interface (seul Zod est autorisé)
+    files: ["src/domain/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*", "*/services/*", "*/engine/*"],
+            message: "Le modèle de données ne dépend d'aucune autre couche." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB"],
+    },
+  },
+  {
+    // Requêtes métier : fonctions pures (pas d'horloge, pas de navigateur, pas de stockage direct)
+    files: ["src/services/queries/**/*.ts"],
+    ignores: ["src/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "fake-indexeddb", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*"],
+            message: "Les requêtes reçoivent un jeu de données : elles ne lisent ni la base ni l'interface." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB", "navigator"],
+      "no-restricted-properties": ["error", { object: "Date", property: "now", message: "Passer la date en paramètre." }],
+      "no-restricted-syntax": ["error", { selector: "NewExpression[callee.name='Date']", message: "Passer la date en paramètre." }],
+    },
+  },
+  {
+    // Sauvegarde et santé du stockage : lecture et contrôle des fichiers, sans écrire dans la base
+    // (l'écriture passe par src/db/backup.ts : une transaction, une copie de sécurité)
+    files: ["src/services/backup/**/*.ts", "src/services/storage-health.ts"],
+    ignores: ["src/**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["react", "react-*", "dexie", "fake-indexeddb", "*/db/*", "*/ui/*", "*/features/*", "*/pages/*", "*/app/*"],
+            message: "Ce service lit et contrôle ; l'écriture passe par src/db." },
+        ],
+      }],
+      "no-restricted-globals": ["error", "window", "document", "localStorage", "indexedDB"],
+      "no-restricted-properties": ["error", { object: "Date", property: "now", message: "Passer la date en paramètre." }],
+      "no-restricted-syntax": ["error", { selector: "NewExpression[callee.name='Date']", message: "Passer la date en paramètre." }],
+    },
+  },
+  {
+    // Stockage : seuls les fichiers de src/db parlent à Dexie (et donc à IndexedDB)
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/db/**", "src/engine/**", "src/domain/**", "src/services/queries/**", "src/services/backup/**", "src/services/storage-health.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [
+          { group: ["dexie", "fake-indexeddb"], message: "Passer par les dépôts de src/db (validation, transactions, journal)." },
+        ],
+      }],
+    },
+  },
+  {
     // Tests : les textes en dur sont autorisés
     files: ["src/**/*.test.{ts,tsx}", "tests/**/*.{ts,tsx}"],
     rules: { "react/jsx-no-literals": "off" },

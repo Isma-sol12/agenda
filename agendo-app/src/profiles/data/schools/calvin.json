@@ -1,0 +1,16 @@
+{
+  "id": "calvin",
+  "niveau": "etablissement",
+  "canton": "geneve",
+  "nom": "Collège Calvin",
+  "types": [
+    "college"
+  ],
+  "verifie": false,
+  "_note": "Horaires inconnus : l'élève les entre lui-même.",
+  "complet": false,
+  "periodes": [],
+  "pauses": [],
+  "periodesManquantes": [],
+  "suiteManquante": true
+}

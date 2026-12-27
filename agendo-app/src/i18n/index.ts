@@ -19,3 +19,8 @@ export function t(key: TranslationKey, values: Record<string, string | number> =
     name in values ? String(values[name]) : match,
   );
 }
+
+/** Vrai si la clé existe (pour les clés construites à partir des données, ex. une matière du catalogue). */
+export function isTranslationKey(key: string): key is TranslationKey {
+  return Object.prototype.hasOwnProperty.call(fr, key);
+}

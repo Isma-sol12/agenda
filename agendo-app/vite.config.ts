@@ -94,5 +94,18 @@ export default defineConfig({
     outDir: "../app",
     emptyOutDir: true, // obligatoire : outDir est hors du dossier du projet
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        // Bibliothèques dans des fichiers séparés : mises en cache indépendamment du code d'Agendo
+        // (une mise à jour de l'app ne fait pas retélécharger React, Zod ou Dexie)
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/node_modules\/(react|react-dom|react-router|scheduler)\//.test(id)) return "react";
+          if (id.includes("node_modules/zod/")) return "zod";
+          if (id.includes("node_modules/dexie/")) return "dexie";
+          return undefined;
+        },
+      },
+    },
   },
 });

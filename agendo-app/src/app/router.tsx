@@ -5,6 +5,7 @@
 import { createHashRouter } from "react-router";
 import { AppShell } from "./AppShell";
 import { PlaceholderPage } from "../pages/PlaceholderPage";
+import { SubjectsPage } from "../features/subjects/SubjectsPage";
 
 export const routes = [
   {
@@ -15,7 +16,7 @@ export const routes = [
       { path: "schedule", element: <PlaceholderPage titleKey="nav.schedule" /> },
       { path: "homework", element: <PlaceholderPage titleKey="nav.homework" /> },
       { path: "grades", element: <PlaceholderPage titleKey="nav.grades" /> },
-      { path: "subjects", element: <PlaceholderPage titleKey="nav.subjects" /> },
+      { path: "subjects", element: <SubjectsPage /> },
       { path: "*", element: <PlaceholderPage titleKey="nav.today" /> },
     ],
   },

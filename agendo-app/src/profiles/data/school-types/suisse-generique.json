@@ -1,0 +1,200 @@
+{
+  "id": "suisse-generique",
+  "niveau": "type",
+  "canton": "suisse",
+  "nom": "Secondaire II",
+  "exemple": true,
+  "_note": "Valeurs d'exemple : à remplacer par les vraies données.",
+  "annees": 4,
+  "matieres": [
+    {
+      "cle": "francais",
+      "icone": "📖",
+      "couleur": "#F472B6",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "allemand",
+      "icone": "🇩🇪",
+      "couleur": "#FB923C",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "anglais",
+      "icone": "🇬🇧",
+      "couleur": "#A78BFA",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "maths",
+      "icone": "📐",
+      "couleur": "#22D3EE",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "biologie",
+      "icone": "🧬",
+      "couleur": "#A3E635",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "chimie",
+      "icone": "🧪",
+      "couleur": "#2DD4BF",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "physique",
+      "icone": "⚛️",
+      "couleur": "#60A5FA",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "histoire",
+      "icone": "🏛️",
+      "couleur": "#FACC15",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "geographie",
+      "icone": "🌍",
+      "couleur": "#34D399",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "sport",
+      "icone": "🏃",
+      "couleur": "#FB923C",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "options": [
+    {
+      "cle": "italien",
+      "icone": "🇮🇹",
+      "couleur": "#34D399",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "latin",
+      "icone": "🏺",
+      "couleur": "#FACC15",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "arts_visuels",
+      "icone": "🎨",
+      "couleur": "#E879F9",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "musique",
+      "icone": "🎵",
+      "couleur": "#F87171",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "philosophie",
+      "icone": "💭",
+      "couleur": "#94A3B8",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "economie_droit",
+      "icone": "⚖️",
+      "couleur": "#60A5FA",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "cle": "informatique",
+      "icone": "💻",
+      "couleur": "#22D3EE",
+      "annees": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}
