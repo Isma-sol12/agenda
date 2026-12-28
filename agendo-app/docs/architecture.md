@@ -53,7 +53,7 @@ Exclus pour l'instant, comme décidé : **Supabase** (comptes et serveur) et **C
 5. **Aucun texte en dur dans l'interface** : une règle ESLint (`react/jsx-no-literals`) l'interdit, et un test vérifie que les 6 langues ont les mêmes clés.
 
 ### 1.3 Emplacement et publication (décision A)
-✅ **Vérifié dans le dépôt** : GitHub Pages publie la **branche `main` à la racine**. L'ancienne app est servie sur `/agenda/` et les maquettes sur `/agenda/agendo/`. Il n'y a pas de fichier `.nojekyll` : Jekyll traite donc le site, ce qui ignore les fichiers et dossiers dont le nom **commence par `_`**.
+✅ **Vérifié dans le dépôt** : GitHub Pages publie la **branche `main` à la racine**. L'ancienne app est servie sur `/agenda/` et l'app sur `/agenda/app/`. Les maquettes HTML ont été retirées du site le 2026-12-28 (dernière version : commit `716afe0`) ; `agendo/` ne garde que `profils/` et `langues/`, comparés par les tests. Il n'y a pas de fichier `.nojekyll` : Jekyll traite donc le site, ce qui ignore les fichiers et dossiers dont le nom **commence par `_`**.
 
 **Séparation sources / fichiers compilés**
 | Dossier | Contenu | Modifié à la main ? | Publié ? |
