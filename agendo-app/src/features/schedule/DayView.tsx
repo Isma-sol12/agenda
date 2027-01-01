@@ -89,7 +89,7 @@ export function DayView({ handle, week, date, now, teachers, notices, empty, onS
   return (
     <div className={styles.pager} ref={pager} onScroll={onScroll}>
       {week.days.map((day, i) => (
-        <section key={day.date} className={styles.day} aria-label={dayLabelOf(day.date)} data-shrinks-bar="" {...(i === index ? {} : { "aria-hidden": true, inert: "" })}>
+        <section key={day.date} className={styles.day} aria-label={dayLabelOf(day.date)} {...(i === index ? {} : { "aria-hidden": true, inert: "" })}>
           {notices}
           {empty ?? <DayCourses day={day} now={now} teachers={teachers} onOpen={onOpen} />}
         </section>

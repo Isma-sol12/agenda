@@ -18,7 +18,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 
 | Fichier | Rôle | Maquette |
 |---|---|---|
-| `TabBar.tsx` | Barre noire flottante des 5 onglets : seul l'onglet actif montre son nom, dans une pastille blanche qui glisse ; onglet actif annoncé (`aria-current`) ; se réduit quand on descend dans une zone `data-shrinks-bar`, rouverte en remontant, au premier toucher ou au clavier ; pastille facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue) | prototype de décembre 2026 |
+| `TabBar.tsx` | Barre noire flottante des 5 onglets : seul l'onglet actif montre son nom, dans une pastille blanche qui glisse ; onglet actif annoncé (`aria-current`) ; ne change jamais pendant un défilement ; pastille facultative (nombre visible, « 99+ » au-delà de 99, phrase complète lue) | prototype de décembre 2026 |
 | `Button.tsx` | `primary` (encre unie), `secondary`, `danger`, `ghost` ; `block` ; `busy` (désactivé, annoncé occupé) ; `type="button"` par défaut | `.bouton-principal`, `.bouton-second` |
 | `Icon.tsx` | Icônes d'interface au trait (`settings`, `plus`, `chevron-left`, `chevron-right`, `clock`, `pin`, `person`, `calendar`, `coffee`, `close`, `swap`, `star`), décoratives (`aria-hidden`), couleur du texte courant ; les emoji restent réservés aux matières | — |
 | `Card.tsx` | Carte ; `accent` la teinte de la couleur d'une matière (`--c`) | `.carte` |

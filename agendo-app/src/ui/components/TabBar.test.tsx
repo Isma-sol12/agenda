@@ -1,6 +1,6 @@
-/* Barre d'onglets flottante : positions, réduction au défilement, réouverture */
+/* Barre d'onglets flottante : positions, onglet actif, texte agrandi */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { TEST_WIDTH } from "../../../tests/setup";
 import { barLayout, TabBar } from "./TabBar";
@@ -10,18 +10,10 @@ const items = ["Un", "Deux", "Trois", "Quatre", "Cinq"].map((label, i) => ({ to:
 function setup(path = "/1") {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <div data-testid="zone" data-shrinks-bar="" />
-      <div data-testid="autre" />
       <TabBar ariaLabel="Navigation" items={items} />
     </MemoryRouter>,
   );
-  const nav = screen.getByRole("navigation");
-  const scroll = (id: string, top: number, height = 1000) => {
-    const el = screen.getByTestId(id);
-    Object.defineProperties(el, { scrollHeight: { configurable: true, value: height }, clientHeight: { configurable: true, value: 400 } });
-    fireEvent.scroll(el, { target: { scrollTop: top } });
-  };
-  return { nav, scroll, isSmall: () => nav.style.transform !== "" };
+  return { nav: screen.getByRole("navigation") };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -41,63 +33,15 @@ describe("barLayout", () => {
   });
 });
 
-describe("réduction au défilement", () => {
-  it("descendre réduit, remonter rouvre ; petits mouvements et autres zones ignorés", () => {
-    const { scroll, isSmall } = setup();
-    scroll("autre", 300);
-    expect(isSmall()).toBe(false);
-    scroll("zone", 100);
-    expect(isSmall()).toBe(true);
-    scroll("zone", 97); // moins de 6 px : tremblement du doigt
-    expect(isSmall()).toBe(true);
-    scroll("zone", 60);
-    expect(isSmall()).toBe(false);
-  });
-  it("page à peine plus haute que l'écran, défilement de la fenêtre : jamais réduite", () => {
-    const { scroll, isSmall } = setup();
-    scroll("zone", 40, 440);
-    fireEvent.scroll(document);
-    expect(isSmall()).toBe(false);
-  });
-  it("réduite : le premier toucher rouvre sans changer d'onglet, le second navigue", () => {
-    const { nav, scroll, isSmall } = setup();
-    scroll("zone", 100);
-    fireEvent.click(screen.getByRole("link", { name: "Trois" }));
-    expect(isSmall()).toBe(false);
-    expect(screen.getByRole("link", { name: "Deux" })).toHaveAttribute("aria-current", "page");
-    fireEvent.click(screen.getByRole("link", { name: "Trois" }));
-    expect(screen.getByRole("link", { name: "Trois" })).toHaveAttribute("aria-current", "page");
-    expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
-  });
-  it("rouverte pendant que la liste glisse encore : reste ouverte jusqu'au geste suivant", () => {
-    const { nav, scroll, isSmall } = setup();
-    scroll("zone", 100);
-    fireEvent.pointerDown(nav);
-    fireEvent.click(screen.getByRole("link", { name: "Deux" }));
-    scroll("zone", 160); // élan
-    expect(isSmall()).toBe(false);
-    fireEvent.pointerDown(screen.getByTestId("zone"));
-    scroll("zone", 220);
-    expect(isSmall()).toBe(true);
-  });
-  it("réduite : y arriver au clavier la rouvre, un simple toucher ne compte pas comme clavier", () => {
-    const { scroll, isSmall } = setup();
-    scroll("zone", 100);
-    const link = screen.getByRole("link", { name: "Trois" });
-    const visible = vi.spyOn(link, "matches").mockReturnValue(false);
-    act(() => link.focus());
-    expect(isSmall()).toBe(true);
-    act(() => link.blur());
-    visible.mockReturnValue(true);
-    act(() => link.focus());
-    expect(isSmall()).toBe(false);
-  });
-  it("page sans onglet (réglages) : ni pastille ni réduction", () => {
-    const { nav, scroll, isSmall } = setup("/settings");
-    scroll("zone", 100);
-    expect(isSmall()).toBe(false);
-    expect(nav.querySelector("[aria-hidden]:not(svg)")).toBeNull();
-  });
+it("toucher un onglet l'ouvre du premier coup", () => {
+  const { nav } = setup();
+  fireEvent.click(screen.getByRole("link", { name: "Trois" }));
+  expect(screen.getByRole("link", { name: "Trois" })).toHaveAttribute("aria-current", "page");
+  expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
+});
+
+it("page sans onglet (réglages) : pas de pastille", () => {
+  expect(setup("/settings").nav.querySelector("[aria-hidden]:not(svg)")).toBeNull();
 });
 
 it("nom trop large (texte agrandi) : réduit pour laisser les autres onglets visibles", () => {

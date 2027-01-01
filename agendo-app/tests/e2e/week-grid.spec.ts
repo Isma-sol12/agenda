@@ -5,7 +5,7 @@
      ou sept jours, des noms longs et des cours simultanés ;
    - cases d'au moins 44 px de haut, sans chevauchement ;
    - vue semaine : balayer change de semaine ; vue jour : glisser change
-     de jour, et la barre d'onglets se réduit en descendant.
+     de jour, et la barre d'onglets ne bouge pas en descendant.
    Les règles de placement sont dans schedule.test.ts et WeekGrid.test.tsx.
    ========================================================= */
 import { expect, test, type Page } from "@playwright/test";
@@ -189,24 +189,27 @@ test("vue jour, téléphone lent : toucher un jour éloigné y va, sans s'arrêt
     await page.getByRole("button", { name: day }).tap();
     await expect(title).toHaveText(shown);
     await expect.poll(() => page.evaluate(() => {
-      const el = document.querySelector("section[data-shrinks-bar]")?.parentElement as HTMLElement;
+      const el = document.querySelector("section[aria-label]")?.parentElement as HTMLElement;
       return el.scrollLeft / el.clientWidth;
     })).toBe(day === "lun. 30" ? 0 : 4);
   }
 });
 
-test("barre d'onglets : réduite en descendant, le premier toucher la rouvre, le second change d'onglet", async ({ page }) => {
+test("barre d'onglets : ne change pas en descendant, et le premier toucher change d'onglet", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 560 });
   const hours = [["8h15", "9h00"], ["9h05", "9h50"], ["10h10", "10h55"], ["11h00", "11h45"], ["13h30", "14h15"], ["14h20", "15h05"]] as const;
   await open(page, hours.map(([from, to]) => ({ subject: "📐 Mathématiques", day: "mercredi", from, to, room: "B204" })));
   const nav = page.getByRole("navigation");
-  const small = () => nav.evaluate((el) => el.style.transform !== "");
+  // Place et forme de la barre et de tous ses onglets
+  const shape = () => nav.evaluate((el) => JSON.stringify([el, ...Array.from(el.querySelectorAll("a, span"))].map((e) => [e.getBoundingClientRect(), getComputedStyle(e).clipPath])));
+  const list = page.getByRole("region", { name: /mercredi/ });
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
+  const before = await shape();
   await drag(page, { x: 180, y: 370 }, { y: -160 });
-  await expect.poll(small).toBe(true);
+  await expect.poll(() => list.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+  expect(await shape()).toBe(before);
   await page.waitForTimeout(600); // fin de l'élan : pendant l'élan, un toucher ne fait qu'arrêter la liste
-  await page.getByRole("link", { name: "Horaire", exact: true }).tap();
-  await expect.poll(small).toBe(false);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Horaire");
+  expect(await shape()).toBe(before);
   await page.getByRole("link", { name: "Matières" }).tap();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Matières");
 });

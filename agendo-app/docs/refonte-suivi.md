@@ -268,6 +268,6 @@ Premier écran porté du prototype après l'Horaire (Bao : « laisse le prototyp
 - **Pas encore là** : les absences (« Un cours manqué ? » et la rubrique Absences). Il faut d'abord un nouveau type de
   données, dans la base et dans la sauvegarde.
 - **Devoirs passés** : pas montrés ici ; ils restent dans l'onglet Devoirs, sous « En retard », jusqu'à son portage.
-- **Barre d'onglets** : elle ne se réduit pas sur cet écran. Sur l'iPhone de Bao, cela bloquait le défilement du
-  prototype ; l'Horaire se réduit encore, à corriger à part.
+- **Barre d'onglets** : elle ne se réduit plus en descendant, dans aucun onglet. Dans le prototype, sur l'iPhone de Bao,
+  ce changement de taille bloquait le défilement ; une barre fixe l'a réglé.
 - **Reste** : essai sur un vrai iPhone.

@@ -3,7 +3,6 @@
 .topline { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-right: -10px; color: var(--color-text-muted); }
 .title { display: flex; align-items: center; min-height: 48px; margin-top: 8px; font-size: 30px; font-weight: var(--weight-bold); letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
 .pending { opacity: 0; }
-/* Pas de data-shrinks-bar : sur iPhone, une barre qui change de taille pendant le défilement le bloque */
 .scroll { position: absolute; inset: 0; overflow-y: auto; scrollbar-width: none; padding: 24px var(--space-page) calc(104px + env(safe-area-inset-bottom)); scroll-padding: 28px 0 calc(104px + env(safe-area-inset-bottom)); }
 .scroll::-webkit-scrollbar { display: none; }
 /* La liste s'efface au-dessus du bouton flottant : il ne cache rien */

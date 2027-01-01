@@ -204,7 +204,7 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
       <DayStrip ref={strip} days={week.days} today={today} selected={view === "day" ? shownDate : undefined} onOpen={openDay} />
       <div className={styles.stage}>
         {view === "week" ? (
-          <div className={styles.weekPane} data-shrinks-bar="" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          <div className={styles.weekPane} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             {notices}
             {week.days.every((d) => d.schedule.kind === "outsideYear") && <p className={styles.dayNote}>{t("schedule.outsideYearWeek")}</p>}
             {empty ?? <WeekGrid week={week} now={moment} teachers={schedule.allTeachers} onOpen={openDetail} />}
