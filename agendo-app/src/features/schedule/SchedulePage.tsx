@@ -21,9 +21,6 @@ import { RescueNotice } from "../../app/RescueNotice";
 import type { ReadyDatabase } from "../../db/open";
 import { addDays } from "../../domain/dates";
 import type { LocalDate, WeekLetter } from "../../domain/schemas/common";
-import type { Course } from "../../domain/schemas/course";
-import type { Homework } from "../../domain/schemas/homework";
-import type { Subject } from "../../domain/schemas/subject";
 import { localTimeOf } from "../../domain/times";
 import type { ScheduledCourse } from "../../services/queries/schedule";
 import { live } from "../../services/queries/common";
@@ -32,18 +29,11 @@ import { Button } from "../../ui/components/Button";
 import { Icon } from "../../ui/components/Icon";
 import { EmptyState, ErrorState, LoadingState } from "../../ui/components/States";
 import { useToast } from "../../ui/components/Toast";
-import { restoreHomework } from "../homework/actions";
-import type { CourseHomeworkNotice } from "../homework/CourseHomework";
-import { excerpt } from "../homework/homework-text";
-import { HomeworkForm, type SavedKind } from "../homework/HomeworkForm";
-import { subjectName } from "../subjects/subjects";
-import { deleteCourse, restoreCourse, restoreWeekLetters, setWeekLetter, undoCourseChange, type CourseChange, type CourseUndo } from "./actions";
-import { CourseDetail } from "./CourseDetail";
-import { CourseForm } from "./CourseForm";
+import { restoreWeekLetters, setWeekLetter } from "./actions";
+import { CoursePanels, type CoursePanel } from "./CoursePanels";
 import { scheduleErrorMessage } from "./course-form";
 import { DayView, type DayViewHandle } from "./DayView";
-import { MoveForm } from "./MoveForm";
-import { dayInWeek, dayLabelOf, longDate, sessionDateOf, shortDate, weekdayLabel, weekdayOf, weekRangeLabel, weekView, type Moment, type WeekDay } from "./schedule";
+import { dayInWeek, dayLabelOf, longDate, shortDate, weekdayLabel, weekdayOf, weekRangeLabel, weekView, type Moment, type WeekDay } from "./schedule";
 import { isHolidayWeek, otherLetter, resumptionNotice, type Resumption, type WeekLetterSettings } from "./week-letter";
 import { useSchedule, type ScheduleData } from "./useSchedule";
 import { WeekGrid } from "./WeekGrid";
@@ -95,14 +85,7 @@ function Actions({ onAdd }: { onAdd?: (() => void) | undefined }) {
 
 export type View = "week" | "day";
 
-type Panel =
-  | { kind: "detail"; item: ScheduledCourse; date: LocalDate; notice?: CourseHomeworkNotice }
-  /** Feuille d'un devoir ouverte depuis la fiche (nouveau devoir lié au cours, ou modification) ; on revient ensuite à la fiche. */
-  | { kind: "homework"; item: ScheduledCourse; date: LocalDate; homework?: Homework }
-  | { kind: "form"; course?: Course; weekday?: number | undefined }
-  | { kind: "move"; item: ScheduledCourse; date: LocalDate }
-  | { kind: "weekLetter" }
-  | undefined;
+type Panel = CoursePanel | { kind: "weekLetter" } | undefined;
 
 function ScheduleContent({ db }: { db: ReadyDatabase }) {
   const { state, retry } = useSchedule(db);
@@ -181,37 +164,6 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
     });
   }
 
-  function homeworkSaved(from: HomeworkPanel, homework: Homework, kind: SavedKind) {
-    setPanel(detailOf(from, { message: t(kind === "added" ? "homework.toast.added" : "homework.toast.updated", { text: excerpt(homework.text) }) }));
-  }
-
-  function homeworkDeleted(from: HomeworkPanel, homework: Homework) {
-    setPanel(detailOf(from, { message: t("homework.toast.deleted", { text: excerpt(homework.text) }), undo: () => restoreHomework(db, homework.id) }));
-  }
-
-  async function remove(course: Course) {
-    try {
-      await deleteCourse(db, course);
-    } catch (error) {
-      close();
-      toast.show(scheduleErrorMessage(error));
-      return;
-    }
-    close();
-    toast.show(t("course.deleted", { name: subjectName(subjectOf(schedule, course)) }), {
-      action: {
-        label: t("common.undo"),
-        onAction: async () => {
-          try {
-            await restoreCourse(db, course.id);
-          } catch (error) {
-            toast.show(scheduleErrorMessage(error));
-          }
-        },
-      },
-    });
-  }
-
   const notices = <Notices schedule={schedule} weekUncertain={week.uncertain} resumption={resumptionNotice(schedule.data, today, shownDate)} onWeekLetter={() => setPanel({ kind: "weekLetter" })} onResumption={confirmResumption} />;
 
   if (schedule.year === undefined) {
@@ -273,106 +225,10 @@ function ScheduleContent({ db }: { db: ReadyDatabase }) {
         )}
       </div>
 
-      {panel?.kind === "detail" && (
-        <CourseDetail
-          db={db}
-          schedule={schedule}
-          item={panel.item}
-          date={panel.date}
-          today={today}
-          homeworkNotice={panel.notice}
-          onClose={close}
-          onAddHomework={() => setPanel({ kind: "homework", item: panel.item, date: panel.date })}
-          onEditHomework={(homework) => setPanel({ kind: "homework", item: panel.item, date: panel.date, homework })}
-          onEdit={() => setPanel({ kind: "form", course: panel.item.course })}
-          onMove={() => setPanel({ kind: "move", item: panel.item, date: sessionDateOf(panel.item, panel.date) })}
-          onDelete={() => void remove(panel.item.course)}
-        />
-      )}
-      {panel?.kind === "homework" && (
-        <HomeworkForm
-          db={db}
-          data={schedule.data}
-          now={now}
-          {...(panel.homework === undefined ? { course: panel.item.course } : { homework: panel.homework })}
-          onClose={() => setPanel(detailOf(panel))}
-          onSaved={(homework, kind) => homeworkSaved(panel, homework, kind)}
-          onDeleted={(homework) => homeworkDeleted(panel, homework)}
-        />
-      )}
-      {panel?.kind === "form" && (
-        <CourseForm
-          db={db}
-          schedule={schedule}
-          {...(panel.course === undefined ? {} : { course: panel.course })}
-          {...(panel.weekday === undefined ? {} : { weekday: panel.weekday })}
-          onClose={close}
-          onSaved={(saved, change) => {
-            close();
-            const name = subjectName(subjectOf(schedule, saved));
-            if (change === undefined) {
-              toast.show(t(panel.course === undefined ? "course.added" : "course.updated", { name }));
-              return;
-            }
-            toast.show(changeMessage(name, change), {
-              action: {
-                label: t("common.undo"),
-                onAction: async () => {
-                  try {
-                    const undone = await undoCourseChange(db, change);
-                    // Liens en jeu : résultat toujours annoncé (complet ou partiel)
-                    if (change.unlinked.length > 0) toast.show(undoMessage(undone));
-                  } catch (error) {
-                    toast.show(scheduleErrorMessage(error));
-                  }
-                },
-              },
-            });
-          }}
-        />
-      )}
-      {panel?.kind === "move" && (
-        <MoveForm
-          db={db}
-          schedule={schedule}
-          item={panel.item}
-          date={panel.date}
-          onClose={close}
-          onSaved={() => {
-            close();
-            toast.show(t("exception.moved", { name: subjectName(panel.item.subject) }));
-          }}
-        />
-      )}
+      {panel !== undefined && panel.kind !== "weekLetter" && <CoursePanels db={db} schedule={schedule} panel={panel} now={now} today={today} onChange={setPanel} />}
       {panel?.kind === "weekLetter" && <WeekLetterSheet db={db} date={shownDate} current={week.weekLetter} settings={schedule.data.settings} onClose={close} onSaved={close} />}
     </>
   );
-}
-
-/** Message après une modification annulable : exceptions retirées (jour), liens retirés (matière), ou les deux. */
-export function changeMessage(name: string, change: CourseChange): string {
-  const links = change.unlinked.length;
-  if (links === 0) return t("course.dayChange.done", { name, count: change.removed.length });
-  if (change.removed.length === 0) return t("course.subjectChange.done", { name, links });
-  return t("course.subjectChange.doneWithDay", { name, count: change.removed.length, links });
-}
-
-/** Résultat d'« Annuler » quand des liens étaient en jeu : tous rétablis, ou certains laissés (devoirs modifiés entre-temps). */
-export function undoMessage(undone: CourseUndo): string {
-  if (undone.skipped.length === 0) return t("course.subjectChange.undone", { links: undone.relinked.length });
-  return t("course.subjectChange.undonePartly", { links: undone.relinked.length, skipped: undone.skipped.length });
-}
-
-type HomeworkPanel = Extract<Panel, { kind: "homework" }>;
-
-/** Retour à la fiche du cours d'où vient la feuille d'un devoir (avec un message, s'il y en a un). */
-function detailOf(panel: HomeworkPanel, notice?: CourseHomeworkNotice): Panel {
-  return { kind: "detail", item: panel.item, date: panel.date, ...(notice === undefined ? {} : { notice }) };
-}
-
-function subjectOf(schedule: ScheduleData, course: Course): Subject {
-  // Le cours vient de la base : sa matière existe (garde d'intégrité), archivée ou non
-  return schedule.data.subjects.find((s) => s.id === course.subjectId) as Subject;
 }
 
 function WeekBadge({ letter, holiday, onClick }: { letter: "A" | "B" | null; holiday: boolean; onClick: () => void }) {

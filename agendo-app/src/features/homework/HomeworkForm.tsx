@@ -25,7 +25,7 @@
      matière prévient que le lien sera retiré (D12) — le dépôt refuse de
      toute façon un lien vers un cours d'une autre matière.
    ========================================================= */
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { ReadyDatabase } from "../../db/open";
 import type { Dataset } from "../../domain/dataset";
 import { isoWeekday, localDateOf } from "../../domain/dates";
@@ -42,7 +42,6 @@ import { Sheet } from "../../ui/components/Sheet";
 import { TextField } from "../../ui/components/TextField";
 import { live } from "../../services/queries/common";
 import { shortDate, weekdayLabel } from "../schedule/schedule";
-import { subjectName } from "../subjects/subjects";
 import { addHomework, deleteHomework, updateHomework } from "./actions";
 import { formSubjects } from "./homework";
 import { excerpt } from "./homework-text";
@@ -57,6 +56,7 @@ import {
   type HomeworkFormValues,
   type Priority,
 } from "./homework-form";
+import { SubjectPills } from "./SubjectPills";
 import styles from "./Homework.module.css";
 
 /** Compteur affiché à partir de ce nombre de caractères. */
@@ -111,16 +111,8 @@ export function HomeworkForm({ db, data, homework, subjectId, course, now, onClo
   const [failure, setFailure] = useState<string>();
   const [saving, setSaving] = useState(false);
   const [confirm, setConfirm] = useState<"discard" | "delete">();
-  const pills = useRef<HTMLDivElement>(null);
   // Focus de départ : la matière choisie (comme tout groupe de boutons radio), sinon le premier champ
   const chosenPill = useRef<HTMLInputElement>(null);
-
-  // Matière déjà choisie (modification, liste filtrée) : sa pastille est montrée, même loin dans la ligne
-  useEffect(() => {
-    const row = pills.current;
-    const chosen = row?.querySelector("input:checked")?.parentElement;
-    if (row && chosen) row.scrollLeft = Math.max(0, chosen.offsetLeft - row.offsetLeft - 16);
-  }, [confirm]);
 
   const editing = homework !== undefined;
   const title = editing ? t("homework.form.editTitle") : t("homework.form.newTitle");
@@ -219,29 +211,13 @@ export function HomeworkForm({ db, data, homework, subjectId, course, now, onClo
   return (
     <Sheet open title={title} onClose={close} dismissible={!saving} initialFocus={chosenPill}>
       <form aria-label={title} onSubmit={(e) => void submit(e)} noValidate className={styles.form}>
-        <fieldset className={styles.fieldset} aria-describedby={errors.subjectId === undefined ? undefined : "homework-subject-error"} aria-invalid={errors.subjectId !== undefined}>
-          <legend className={styles.legend}>{t("homework.form.subject")}</legend>
-          <div className={styles.subjectPills} ref={pills}>
-            {subjects.map((s) => (
-              <label key={s.id} className={styles.subjectPill} style={{ "--c": s.color } as CSSProperties}>
-                <input
-                  type="radio"
-                  name="homework-subject-choice"
-                  ref={s.id === initial.subjectId ? chosenPill : undefined}
-                  checked={values.subjectId === s.id} onChange={() => chooseSubject(s.id)} disabled={saving} />
-                <span aria-hidden="true">{s.icon}</span>
-                {subjectName(s)}
-                {s.archivedAt !== undefined && t("homework.archivedSuffix")}
-              </label>
-            ))}
-          </div>
-          {errors.subjectId !== undefined && <p id="homework-subject-error" role="alert" className={styles.error}>{errors.subjectId}</p>}
+        <SubjectPills name="homework-subject" legend={t("homework.form.subject")} subjects={subjects} value={values.subjectId} initial={initial.subjectId} chosen={chosenPill} error={errors.subjectId} disabled={saving} onChange={chooseSubject}>
           {linked !== undefined && (
             <p className={keepsLink ? styles.courseLink : styles.notice} role="status">
               {keepsLink ? t("homework.form.course", { course: courseLabel(linked) }) : t("homework.form.courseUnlink", { course: courseLabel(linked) })}
             </p>
           )}
-        </fieldset>
+        </SubjectPills>
 
         <TextField
           multiline
