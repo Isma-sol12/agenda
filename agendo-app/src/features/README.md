@@ -15,6 +15,23 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `edit.ts` | Modifier (nom du catalogue gardé traduit s'il n'est pas changé ; enseignant retrouvé ou créé dans la même transaction), archiver, réactiver ; rien n'est supprimé |
 | `AppearanceFields.tsx` | Choix de la couleur et de l'icône (boutons radio), partagé avec la configuration ; garde une valeur hors palette |
 
+## `today/` — onglet Aujourd'hui (prototype de décembre 2026)
+
+| Fichier | Rôle |
+|---|---|
+| `today.ts` | Logique pure : cours restants du jour (annulés et partis un autre jour exclus) et phrase quand il n'y en a plus, devoirs à faire pour aujourd'hui et demain, épreuves à venir |
+| `TodayPage.tsx` | Écran `#/` : date, « Salut … », cours du moment et suivant, « À rendre », « Prochaines épreuves », « ＋ » pour un devoir ; les feuilles sont celles des autres onglets |
+| `TodayHomework.tsx` | Ligne d'un devoir : « Pour aujourd'hui » ou « Pour demain », « Important », case « Fait » |
+| `Today.module.css` | Styles propres à cet écran ; le reste vient de `Schedule.module.css` |
+
+## `assessments/` — épreuves
+
+| Fichier | Rôle |
+|---|---|
+| `assessment-form.ts` | Jours proposés (trois prochains cours de la matière), contrôles (matière, date non passée), messages d'échec |
+| `actions.ts` | Ajouter (coefficient 1) ou modifier (`expectedRev`) par le dépôt des évaluations |
+| `AssessmentForm.tsx` | Feuille « Nouvelle épreuve » / « Modifier l'épreuve » ; supprimer en maintenant le bouton (« Annuler » ensuite) |
+
 ## `schedule/` — Horaire (étape 3.3 ; présentation validée par Bao en décembre 2026)
 
 | Fichier | Rôle |
@@ -27,6 +44,7 @@ Couverture de tests exigée : **100 %** (seuil bloquant dans `vitest.config.ts`)
 | `SchedulePage.tsx` | Écran `#/schedule` (vue jour ; `?view=week` : vue semaine) : bascule Jour/Semaine, bande des jours, flèches et balayage entre semaines ; suit minuit tant que l'élève n'a pas choisi un autre jour ; avertissements « À vérifier », états vides, panneaux ; feuille d'un devoir ouverte depuis la fiche, qui y ramène avec son message ; messages d'une modification annulable (exceptions et liens retirés) et résultat de « Annuler » (complet ou partiel) |
 | `WeekGrid.tsx` | Vue semaine : une colonne par jour, cases égales (matin en haut, après-midi alignée), aujourd'hui en couleur pleine et entouré ; cours à la même heure dans une même case, un bouton chacun ; « annulé » et « déplacé » écrits ; taille des noms mesurée (`fitNames`) |
 | `DayView.tsx` | Vue jour : les jours côte à côte, on glisse de l'un à l'autre ; grande carte du cours en cours ou du prochain, puis « Ensuite » et « Déjà passé » |
+| `CoursePanels.tsx` | Feuilles d'un cours (fiche, devoir lié, formulaire, déplacement), leurs messages et « Annuler » ; partagées avec Aujourd'hui |
 | `CourseDetail.tsx` | Fiche d'un cours : salle, enseignant, horaire, « Devoirs pour ce cours », état du jour ; annuler, déplacer, rétablir, modifier ; supprimer en maintenant le bouton (« Annuler » ensuite) |
 | `CourseForm.tsx` | Feuille « Ajouter / Modifier un cours » ; changer la matière d'un cours qui a des devoirs liés : avertissement d'abord (D13), puis « Annuler » proposé dans le message |
 | `MoveForm.tsx` | Feuille « Déplacé ce jour-là » : le même jour ou un autre jour (samedi, dimanche compris), nouvel horaire et/ou nouvelle salle, pour UNE séance ; avertissements vacances (case à cocher) et conflit |
@@ -57,6 +75,8 @@ Règles de l'horaire :
 | `useHomework.ts` | Données de l'onglet (tout le jeu de données, validé), relues après chaque écriture, dans cet onglet ou un autre |
 | `HomeworkPage.tsx` | Écran `#/homework` : filtres statut (À faire, En retard · n, Faits, Tous) et matière, gardés dans l'adresse ; groupes ; « Fait » d'un toucher avec « Annuler » ; états (ouverture, secours, chargement, erreur avec « Réessayer », aucune matière, aucun devoir, filtre sans résultat avec retour au filtre par défaut, avec « Ajouter un devoir ») ; suit minuit ; bouton flottant « ＋ » (absent si aucune matière ne peut être proposée ; `data-floating-action` : le message temporaire passe au-dessus) ; toucher un devoir le modifie ; messages « ajouté », « modifié », « supprimé » avec « Annuler » |
 | `HomeworkForm.tsx` | Feuille « Nouveau devoir » / « Modifier le devoir » : pastilles de matière (radios natifs ; matière du filtre déjà choisie ; matière archivée seulement pour le devoir qui l'a), « À faire » sur plusieurs lignes (compteur dès 400 caractères, texte trop long jamais tronqué), « Pour le » (« Prochain cours » si l'horaire en connaît un et qui suit la matière choisie ensuite, « Demain », « Autre » avec date JJ.MM.AAAA ; rien de choisi d'office ; en modification, carte de la date existante), priorité Haute / Normale / Basse, avertissement de date passée ; depuis la fiche d'un cours : matière choisie et devoir lié au cours ; devoir lié : son cours indiqué, avertissement si une autre matière retire le lien ; erreurs à côté des champs, échec d'écriture affiché dans la feuille (saisie gardée), feuille non fermable et envoi unique pendant l'enregistrement, confirmation avant d'abandonner une saisie modifiée ; « Supprimer le devoir » avec confirmation |
+| `SubjectPills.tsx` | Choix de la matière en pastilles, partagé avec le formulaire d'une épreuve |
+| `useHomeworkActions.ts` | « Fait », messages et « Annuler » d'un devoir, partagés avec Aujourd'hui |
 | `CourseHomework.tsx` | « Devoirs pour ce cours » dans la fiche d'un cours : devoirs à faire liés au cours ou de la matière à rendre ce jour-là, chacun une fois ; lignes de l'onglet Devoirs (« Fait », modifier) ; « ＋ » (pas si la matière est archivée) ; messages et « Annuler » DANS la fiche ; lien vers l'onglet Devoirs filtré |
 | `HomeworkRow.tsx` | Ligne d'un devoir : case « Fait » native (44 px), description (bouton « Modifier : … », séparé de la case), matière (archivée signalée), priorité écrite (« ! » haute, « Basse »), date limite (année affichée si elle diffère) ; en retard : date et bord rouges |
 | `homework-text.ts` | Extrait court d'une description (première ligne, 40 caractères) pour les messages et noms accessibles |

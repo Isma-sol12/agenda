@@ -89,7 +89,7 @@ export function DayView({ handle, week, date, now, teachers, notices, empty, onS
   return (
     <div className={styles.pager} ref={pager} onScroll={onScroll}>
       {week.days.map((day, i) => (
-        <section key={day.date} className={styles.day} aria-label={dayLabelOf(day.date)} data-shrinks-bar="" {...(i === index ? {} : { "aria-hidden": true, inert: "" })}>
+        <section key={day.date} className={styles.day} aria-label={dayLabelOf(day.date)} {...(i === index ? {} : { "aria-hidden": true, inert: "" })}>
           {notices}
           {empty ?? <DayCourses day={day} now={now} teachers={teachers} onOpen={onOpen} />}
         </section>
@@ -135,7 +135,7 @@ function roomText(room: string): string {
   return /^\S*\d\S*$/.test(room) ? t("schedule.roomNamed", { room }) : room;
 }
 
-function BigCourse({ item, date, now, teachers, onOpen }: CourseProps) {
+export function BigCourse({ item, date, now, teachers, onOpen }: CourseProps) {
   const timing = timingOf(date, item, now);
   const name = subjectName(item.subject);
   const room = roomOf(item);
@@ -178,7 +178,7 @@ function BigName({ name }: { name: string }) {
   return <b ref={text} className={styles.bigName} aria-hidden="true"><span>{name}</span></b>;
 }
 
-function CourseRow({ item, date, now, teachers, onOpen }: CourseProps) {
+export function CourseRow({ item, date, now, teachers, onOpen }: CourseProps) {
   const timing = timingOf(date, item, now);
   const name = subjectName(item.subject);
   const quiet = timing === "past" || isAbsent(item);

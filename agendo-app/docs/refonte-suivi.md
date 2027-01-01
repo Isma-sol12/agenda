@@ -252,3 +252,22 @@ Réglages, « Apparence » : automatique (comme le téléphone, au départ), cla
 reste sur l'appareil et suit une restauration de sauvegarde. Une copie dans `localStorage` l'applique dès le démarrage
 (`src/app/theme.ts`),
 lue avant le premier affichage par `public/theme-start.js` : le fond du téléphone n'apparaît pas à l'ouverture.
+
+## Aujourd'hui (1er janvier 2027)
+
+Premier écran porté du prototype après l'Horaire (Bao : « laisse le prototype », puis « ok on avance »). Il remplace
+« Bientôt ici ».
+
+- **Cours** : celui en cours ou le prochain en grand, puis le suivant. **Devoirs** : aujourd'hui (rouge) et demain
+  (orange), toujours écrits ; un devoir de priorité haute est « Important ». **Épreuves** : à venir, avec ajout,
+  modification et suppression annulable.
+- **Données** : aucune nouvelle version de la base ni de la sauvegarde ; les épreuves utilisent le type « évaluation »
+  du lot 2 (coefficient 1, non demandé).
+- **Couleurs** : les jetons `data-look="horaire"` prennent les valeurs actuelles du prototype (fond clair `#e9e8e4`,
+  moins blanc ; feuilles plus claires que le fond en sombre). L'Horaire change donc aussi.
+- **Pas encore là** : les absences (« Un cours manqué ? » et la rubrique Absences). Il faut d'abord un nouveau type de
+  données, dans la base et dans la sauvegarde.
+- **Devoirs passés** : pas montrés ici ; ils restent dans l'onglet Devoirs, sous « En retard », jusqu'à son portage.
+- **Barre d'onglets** : elle ne se réduit plus en descendant, dans aucun onglet. Dans le prototype, sur l'iPhone de Bao,
+  ce changement de taille bloquait le défilement ; une barre fixe l'a réglé.
+- **Reste** : essai sur un vrai iPhone.

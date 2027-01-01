@@ -10,7 +10,7 @@
 import type { ReactNode } from "react";
 import styles from "./Icon.module.css";
 
-export type IconName = "settings" | "plus" | "chevron-left" | "chevron-right" | "clock" | "pin" | "person" | "calendar" | "coffee" | "close" | "swap";
+export type IconName = "settings" | "plus" | "chevron-left" | "chevron-right" | "clock" | "pin" | "person" | "calendar" | "coffee" | "close" | "swap" | "star";
 
 const DRAWINGS: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
@@ -53,6 +53,8 @@ const DRAWINGS: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   /** Cours déplacé : deux flèches opposées. */
   swap: <path d="M7 4L3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7" />,
+  /** Devoir important (Lucide). */
+  star: <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />,
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />
